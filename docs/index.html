@@ -14,7 +14,8 @@
 <title>Lulu's World</title>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;800&display=swap"></noscript>
 <style>
 /* Layout: one full-bleed canvas scene, a thin HUD of pills over it, and a room-picker overlay. Single warm look in both themes by choice. */
 :root{
@@ -175,6 +176,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
     <button class="btn back" id="dropBack" type="button">Back</button>
   </section>
   <button class="btn" id="updateBtn" type="button" hidden>New version ready &middot; tap to update</button>
+  <p id="offlineNote" hidden style="font:700 12px var(--body);opacity:.8;margin:0">Saved for offline play</p>
 </div>
 
 <script>
@@ -932,6 +934,9 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     reg.addEventListener('updatefound',()=>{ const nw=reg.installing; if(nw) nw.addEventListener('statechange',()=>{ if(nw.state==='installed') show(); }); });
     document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&navigator.onLine) reg.update().catch(()=>{}); });
   }).catch(()=>{});
+  const offlineOk=()=>{ if(navigator.serviceWorker.controller) $('offlineNote').hidden=false; };
+  navigator.serviceWorker.ready.then(offlineOk).catch(()=>{});
+  navigator.serviceWorker.addEventListener('controllerchange',offlineOk);
   let reloading=false;
   navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||reloading) return; reloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent='Updating…'; navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });

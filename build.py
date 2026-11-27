@@ -80,7 +80,8 @@ async function cacheFonts(cache) {
 
 self.addEventListener('install', e => {
   // No skipWaiting here: a new version waits until the player taps "update".
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(CORE).then(() => cacheFonts(c))));
+  e.waitUntil(caches.open(VERSION).then(c =>
+    c.addAll(CORE.map(u => new Request(u, { cache: 'reload' }))).then(() => cacheFonts(c))));
 });
 
 self.addEventListener('activate', e => {
@@ -93,17 +94,32 @@ self.addEventListener('activate', e => {
 
 self.addEventListener('message', e => { if (e.data === 'skipWaiting') self.skipWaiting(); });
 
+function netWithTimeout(req, ms) {
+  return Promise.race([
+    fetch(req),
+    new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), ms))
+  ]);
+}
+
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (req.mode === 'navigate') {
+    e.respondWith(
+      caches.match('./index.html').then(hit => hit || netWithTimeout(req, 4000)
+        .catch(() => caches.match('./index.html'))
+        .then(r => r || new Response('', { status: 504, statusText: 'offline' })))
+    );
+    return;
+  }
   e.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(hit => hit || fetch(req).then(res => {
+    caches.match(req, { ignoreSearch: true }).then(hit => hit || netWithTimeout(req, 4000).then(res => {
       if (res && (res.ok || res.type === 'opaque')) {
         const copy = res.clone();
         caches.open(VERSION).then(c => c.put(req, copy));
       }
       return res;
-    }).catch(() => req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))
+    })).catch(() => new Response('', { status: 504, statusText: 'offline' }))
   );
 });
 """.replace("__VERSION__", version).replace("__FONT_CSS__", font_css)
