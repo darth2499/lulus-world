@@ -1271,7 +1271,8 @@ const saveStats=()=>{ try{ localStorage.setItem('luluHopStats',JSON.stringify(st
 // ---------- generation (pure: only touches the state and output it is given) ----------
 // Guaranteed chain: normal / sliding / bed / cloud platforms, each at most 0.8 jumps above the last and within REACH sideways
 // (centre distance with wrap-around, plus both slide amplitudes). Crackers and vacuums are never part of that chain.
-function newGen(y0,id0){ return {y:y0,x:0.5,amp:0,id:id0||1,lastBalloon:-99,lastBed:false,first:true}; }
+function newGen(y0,id0){ return {y:y0,x:0.5,amp:0,id:id0||1,lastBalloon:-99,lastVac:-99,lastBed:false,first:true}; }
+const vy10=y=>y*10;
 function diffAt(y){ return clamp(y*10/2000,0,1); }
 function gen(st,yTo,out){
   while(st.y<yTo){
@@ -1281,13 +1282,14 @@ function gen(st,yTo,out){
       const p={id:st.id++,type:'normal',cx:0.5,x:0.5,amp:0,om:0,ph:0,y:st.y,w:0.62,h:0.07,color:COLORS[2],guar:true,sq:0,state:'',fade:1,ct:0,start:true};
       out.plats.push(p); st.rec.push({x:0.5,amp:0,y:st.y,w:0.62}); continue; }
     // pick the next chain platform
-    const gap=Math.min(MAXGAP,lerp(0.10,MAXGAP,d)*rf(0.8,1.0));
+    let gap=Math.min(MAXGAP,lerp(0.10,MAXGAP,d)*rf(0.8,1.0)); const opening=m<60; if(opening) gap=Math.max(gap,0.15+rf(0,0.03));
     let type='normal'; const r=Math.random();
     const pS=m>100?clamp((m-100)/1800,0,1)*0.32:0, pB=m>60&&!st.lastBed?0.05+0.05*d:0, pC=m>250?clamp((m-250)/1500,0,1)*0.22:0;
     if(r<pB) type='bed'; else if(r<pB+pS) type='sliding'; else if(r<pB+pS+pC) type='cloud';
     const amp=type==='sliding'?0.11:0, w=type==='bed'?0.24:0.22;
     const lim=Math.min(lerp(0.18,0.30,d),REACH-st.amp-amp);
-    const off=rf(-1,1)*Math.max(0,lim);
+    let off=rf(-1,1)*Math.max(0,lim);
+    if(opening){ const mn=0.15; const hi=Math.max(mn,lim); const mag=rf(mn,Math.min(hi,mn+0.1)); off=(Math.random()<0.5?-1:1)*Math.min(mag,Math.max(0,lim)); if(Math.abs(st.x+off-clamp(st.x+off,0.12+amp,0.88-amp))>0) off=-off; }
     let nx=st.x+off;
     if(Math.random()<0.5){ const wx=((nx%1)+1)%1; if(wx>=0.12+amp&&wx<=0.88-amp&&wdist(wx,st.x)+st.amp+amp<=REACH) nx=wx; }
     nx=clamp(nx,0.12+amp,0.88-amp);
@@ -1301,11 +1303,11 @@ function gen(st,yTo,out){
         out.plats.push({id:st.id++,type:'cracker',cx,x:cx,amp:0,om:0,ph:0,y:cy,w:0.21,h:0.04,color:'',guar:false,sq:0,state:'',fade:1,ct:0});
     }
     // vacuum between the two (never on a landing zone of the chain)
-    if(m>300&&Math.random()<0.06+clamp((m-300)/3000,0,1)*0.22){
+    if(m>300&&vy10(st.y+gap*0.5)-st.lastVac*10>=Math.max(25,80-(m-300)/40)&&Math.random()<0.02+clamp((m-300)/3000,0,1)*0.06){
       const vy=st.y+gap*0.5, vamp=Math.random()<0.5?0.1:0, vx=rf(0.15+vamp,0.85-vamp);
       const vv={x:vx,amp:vamp,y:vy};
       if(!st.rec.some(z=>vacHitsZone(vv,z))&&!vacHitsZone(vv,{x:nx,amp:amp,y:ny,w:w}))
-        out.vacs.push({id:st.id++,cx:vx,x:vx,amp:vamp,om:rf(0.5,0.9),ph:rf(0,6.28),by:vy,y:vy,dir:1,dead:false,vx:0,vy:0,rot:0});
+        { st.lastVac=vy; out.vacs.push({id:st.id++,cx:vx,x:vx,amp:vamp,om:rf(0.5,0.9),ph:rf(0,6.28),by:vy,y:vy,dir:1,dead:false,vx:0,vy:0,rot:0}); }
     }
     out.plats.push(p);
     // pickups
@@ -1640,6 +1642,7 @@ function render(time){
 }
 
 window.LuluHop={best:()=>stats.best,start,checkFair,
+  sample:maxM=>{ const st=newGen(0),out={plats:[],picks:[],vacs:[]}; gen(st,maxM/10+1,out); return out; },
   debug:()=>({state,deadKind,lulu,maxY,camB,bonus,balloonT,score:score(),plats:plats&&plats.length,vacs:vacs&&vacs.length,ctlMode,VH,S,
     die:k=>{ if(state==='ready') begin(); die(k||'fall'); lulu.y=camB-1; },
     step:n=>{ for(let i=0;i<n;i++){ advance(DT); } },
