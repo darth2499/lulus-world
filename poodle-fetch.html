@@ -954,25 +954,63 @@ function drawMenuDog(){
   const d={mood:barking?'catch':'happy',look:barking?0:Math.sin(time)*0.5,blink:!barking&&(time%3.7)<0.13,wag:Math.sin(time*(barking?24:12))};
   drawTail(mc,d); mc.drawImage(dogSprite,0,0,300,360); drawFace(mc,d); mc.restore();
 }
-let tapN=0, tapLast=0;
+let tapN=0, tapLast=0, swReloading=false;
+const withTimeout=(p,ms)=>Promise.race([p,new Promise((_,rej)=>setTimeout(()=>rej(new Error('timeout')),ms))]);
+// Safe forced update: nothing is deleted or unregistered here; a new copy is fully downloaded before it replaces anything.
 async function forceUpdate(){
+  const say=m=>{ toast(m); toastT=2.5; };
+  const OFFLINE="You're offline. Connect to the internet to update.", FAIL="Couldn't update. Try again with internet.";
   try{
-    const say=m=>{ toast(m); toastT=2.5; };
+    if(navigator.onLine===false){ say(OFFLINE); return; }
     say('Checking for updates…');
-    try{ const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) throw 0; }
-    catch(e){ say("You're offline. Connect to the internet to update."); return; }
-    say('Updating…');
-    if('serviceWorker' in navigator) for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
-    if(window.caches) for(const k of await caches.keys()) await caches.delete(k);
-    location.replace(location.pathname+'?v='+Date.now());
-  }catch(e){ toast('Update failed. Try again.'); toastT=2.5; }
+    const reg=('serviceWorker' in navigator)?await navigator.serviceWorker.getRegistration():null;
+    if(!reg){
+      try{ const r=await withTimeout(fetch(location.pathname+'?bypass='+Date.now(),{cache:'no-store'}),8000); if(!r.ok) throw 0; }
+      catch(e){ say(OFFLINE); return; }
+      location.reload(); return;
+    }
+    try{ await withTimeout(reg.update(),10000); }catch(e){ say(FAIL); return; }
+    if(reg.installing||reg.waiting){
+      let ok=!!reg.waiting;
+      if(!ok){
+        const nw=reg.installing;
+        ok=await new Promise(res=>{
+          const t=setTimeout(()=>res(false),30000);
+          const chk=()=>{ if(nw.state==='installed'){ clearTimeout(t); res(true); } else if(nw.state==='redundant'){ clearTimeout(t); res(false); } };
+          nw.addEventListener('statechange',chk); chk();
+        });
+        ok=ok&&!!reg.waiting;
+      }
+      if(!ok){ say(FAIL); return; }
+      say('Updating…');
+      // reload once the new worker takes over, even if this page had no controller before
+      navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(swReloading) return; swReloading=true; location.reload(); });
+      reg.waiting.postMessage('skipWaiting');
+      return;
+    }
+    // Already on the latest version: refresh the cached core files, replacing them only once all are downloaded.
+    const core=['./','./index.html','./manifest.webmanifest','./icon-180.png','./icon-192.png','./icon-512.png'];
+    const got=[];
+    for(const u of core){
+      let r;
+      try{ r=await withTimeout(fetch(u+'?bypass='+Date.now(),{cache:'reload'}),8000); }catch(e){ say(FAIL); return; }
+      if(!r.ok){ say(FAIL); return; }
+      got.push([u,r]);
+    }
+    if(!window.caches){ say(FAIL); return; }
+    const keys=(await caches.keys()).filter(k=>k.startsWith('lulus-fetch-'));
+    if(!keys.length){ say(FAIL); return; }
+    for(const k of keys){ const c=await caches.open(k); for(const [u,r] of got) await c.put(new Request(u),r.clone()); }
+    say('Up to date ✓');
+    swReloading=true; location.reload();
+  }catch(e){ toast(FAIL); toastT=2.5; }
 }
 function menuBark(){
   audio(); sfx.bark(); menuBarkT=time;
   const now=Date.now(); tapN=(now-tapLast>1500)?1:tapN+1; tapLast=now;
   if(tapN>=5){ tapN=0; forceUpdate(); }
 }
-if(/[?&](v|check)=/.test(location.search)&&history.replaceState) try{ history.replaceState(null,'',location.pathname); }catch(e){}
+if(/[?&](v|check|bypass)=/.test(location.search)&&history.replaceState) try{ history.replaceState(null,'',location.pathname); }catch(e){}
 $('menuPortrait').addEventListener('click',menuBark);
 $('menuPortrait').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); menuBark(); } });
 // iOS ignores user-scalable=no, so block its zoom gestures directly
@@ -1026,8 +1064,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
   const offlineOk=()=>{ if(navigator.serviceWorker.controller) $('offlineNote').hidden=false; };
   navigator.serviceWorker.ready.then(offlineOk).catch(()=>{});
   navigator.serviceWorker.addEventListener('controllerchange',offlineOk);
-  let reloading=false;
-  navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||reloading) return; reloading=true; location.reload(); });
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent='Updating…'; navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
 window.LuluShared={dogSprite,drawFace,drawTail,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};

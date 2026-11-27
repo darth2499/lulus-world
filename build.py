@@ -104,6 +104,7 @@ function netWithTimeout(req, ms) {
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
+  if (new URL(req.url).searchParams.has('bypass')) return; // straight to the network, uncached
   if (req.mode === 'navigate') {
     e.respondWith(
       caches.match('./index.html').then(hit => hit || netWithTimeout(req, 4000)
