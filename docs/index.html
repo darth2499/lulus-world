@@ -70,7 +70,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 .btn[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
 #roomName{font:700 13px var(--display);opacity:.8}
 #toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);font:700 clamp(28px,7vw,48px)/1 var(--display);color:var(--cream);
-  text-shadow:0 3px 0 var(--apricot-deep),0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;white-space:nowrap;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+  text-shadow:0 3px 0 var(--apricot-deep),0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:100;width:max-content;max-width:90vw;text-align:center;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #hint,#hopHint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);font:800 14px var(--body);color:var(--cream);
   background:rgba(43,29,20,.55);padding:8px 14px;border-radius:999px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
@@ -155,7 +155,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 <div id="toast"></div>
 
 <div id="menu">
-  <div class="portrait" id="menuPortrait" role="button" tabindex="0" aria-label="Lulu. Tap to hear her bark."><canvas id="menuDog" width="340" height="408"></canvas></div>
+  <div class="portrait" id="menuPortrait" role="button" tabindex="0" aria-label="Lulu. Tap to hear her bark. Tap five times to check for updates."><canvas id="menuDog" width="340" height="408"></canvas></div>
   <h1>Lulu&rsquo;s World</h1>
   <section class="screen" id="homeScreen">
     <p>Three games starring Lulu. Pick one.</p>
@@ -884,7 +884,25 @@ function drawMenuDog(){
   const d={mood:barking?'catch':'happy',look:barking?0:Math.sin(time)*0.5,blink:!barking&&(time%3.7)<0.13,wag:Math.sin(time*(barking?24:12))};
   drawTail(mc,d); mc.drawImage(dogSprite,0,0,300,360); drawFace(mc,d); mc.restore();
 }
-function menuBark(){ audio(); sfx.bark(); menuBarkT=time; }
+let tapN=0, tapLast=0;
+async function forceUpdate(){
+  try{
+    const say=m=>{ toast(m); toastT=2.5; };
+    say('Checking for updates…');
+    try{ const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'}); if(!r.ok) throw 0; }
+    catch(e){ say("You're offline. Connect to the internet to update."); return; }
+    say('Updating…');
+    if('serviceWorker' in navigator) for(const r of await navigator.serviceWorker.getRegistrations()) await r.unregister();
+    if(window.caches) for(const k of await caches.keys()) await caches.delete(k);
+    location.replace(location.pathname+'?v='+Date.now());
+  }catch(e){ toast('Update failed. Try again.'); toastT=2.5; }
+}
+function menuBark(){
+  audio(); sfx.bark(); menuBarkT=time;
+  const now=Date.now(); tapN=(now-tapLast>1500)?1:tapN+1; tapLast=now;
+  if(tapN>=5){ tapN=0; forceUpdate(); }
+}
+if(/[?&](v|check)=/.test(location.search)&&history.replaceState) try{ history.replaceState(null,'',location.pathname); }catch(e){}
 $('menuPortrait').addEventListener('click',menuBark);
 $('menuPortrait').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); menuBark(); } });
 // iOS ignores user-scalable=no, so block its zoom gestures directly
