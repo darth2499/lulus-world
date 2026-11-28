@@ -134,6 +134,8 @@ html:lang(ja) .bk-ch h3{font-size:18px}
 .set-row .set-lbl{min-width:0;overflow-wrap:anywhere}
 .set-row small{grid-column:1/-1;font:700 12px/1.3 var(--body);opacity:.65;overflow-wrap:anywhere}
 .set-row.upd{grid-template-columns:1fr}
+.set-row.upd[hidden]{display:none}
+#settings.ingame .set-row:nth-last-child(2){border-bottom:0}
 .set-chk{width:26px;height:26px;margin:0;accent-color:var(--apricot-deep);cursor:pointer}
 .set-sel{font:700 15px var(--body);color:var(--ink);background:#fff;border:2px solid rgba(142,79,37,.35);border-radius:10px;padding:7px 8px;min-height:40px;max-width:150px}
 .set-sel:focus-visible,.set-chk:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
@@ -3689,7 +3691,7 @@ const gm=(()=>{
   function reset(){ if(isOpen()) release(); }
   $('gmResume').addEventListener('click',()=>{ sfx.click(); resume(); });
   $('gmBack').addEventListener('click',()=>{ sfx.click(); back(); });
-  $('gmSet').addEventListener('click',()=>{ sfx.click(); setw.open(); });
+  $('gmSet').addEventListener('click',()=>{ sfx.click(); setw.open(null,true); });
   $('gmBook').addEventListener('click',()=>{ sfx.click(); root.hidden=true; scrapbook.open('',()=>{ root.hidden=false; focusResume(); }); });
   // capture phase: while the window is open no key reaches the game; Esc (and P in Pillow Hop) open or close it
   document.addEventListener('keydown',e=>{
@@ -3723,8 +3725,9 @@ const setw=(()=>{
     else if(e.key==='Tab'){ const f=[...root.querySelectorAll('button,input,select')].filter(b=>!b.disabled&&b.offsetParent); if(!f.length) return; const i=f.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i===f.length-1||i<0)){ e.preventDefault(); f[0].focus(); } }
   }
-  function open(cb){
-    if(isOpen) return false; isOpen=true; onClose=cb||null; from=document.activeElement; sync(); root.hidden=false;
+  // inGame: opened from a game's menu window. The update check (button, status and version) is only offered from the title screen.
+  function open(cb,inGame){
+    if(isOpen) return false; isOpen=true; onClose=cb||null; from=document.activeElement; inGame=!!inGame; root.classList.toggle('ingame',inGame); root.querySelector('.set-row.upd').hidden=inGame; sync(); root.hidden=false;
     addEventListener('keydown',onKey,true); try{ $('setClose').focus({preventScroll:true}); }catch(e){} return true;
   }
   function close(){
@@ -5915,6 +5918,8 @@ function handleEvents(){
 }
 function tick(){
   time+=DT;
+  // movers are placed from the clock every tick (stepBall does it too while rolling), so they animate while aiming/idle and the drawn slider matches its collision box
+  if(st!=='roll'&&hole.movers.length) moversAt(hole,time);
   for(const b of hole.bumpers) if(b.p>0) b.p=Math.max(0,b.p-DT*5);
   if(st!=='roll') return;
   rollT+=DT; const px=ball.x, py=ball.y;
