@@ -206,7 +206,7 @@ table.card9 .blank{opacity:.3}
   #menu h1{font-size:30px}
   .num{font-size:24px}.card h2{font-size:26px}
   #gmenu .card{width:min(100%,520px);padding:14px 18px;gap:8px}#gmenu h2{font-size:22px}
-  #gmenu .gm-resume,#gmenu .gm-back{grid-column:auto}
+  #gmenu .gm-resume,#gmenu #gmBook{grid-column:auto}
 }
 @media (prefers-reduced-motion:reduce){#toast,.room,#windArrow{transition:none}}
 /* ===== Achievements: unlock card, scrapbook, menu entry ===== */
@@ -514,10 +514,10 @@ table.card9 .blank{opacity:.3}
   <div class="card" role="dialog" aria-modal="true" aria-labelledby="gmTitle">
     <h2 id="gmTitle">Paused</h2>
     <button class="btn primary wide gm-resume" id="gmResume" type="button">Resume</button>
-    <button class="btn wide gm-back" id="gmBack" type="button">Back to title</button>
+    <button class="btn wide" id="gmBook" type="button">Lulu&rsquo;s Scrapbook</button>
     <button class="btn gm-tg" id="gmMusic" type="button" aria-pressed="true" aria-label="Music"><span>Music</span></button>
     <button class="btn gm-tg" id="gmSound" type="button" aria-pressed="true" aria-label="Sound"><span>Sound</span></button>
-    <button class="btn wide" id="gmBook" type="button">Lulu&rsquo;s Scrapbook</button>
+    <button class="btn wide gm-back" id="gmBack" type="button">Back to title</button>
   </div>
 </div>
 <div id="hint" hidden>Flick toward Lulu. Harder goes farther. Aim into the wind.</div>
