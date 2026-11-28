@@ -60,13 +60,12 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 #hopPow canvas{width:28px;height:28px}
 #hopPow .bar{width:58px;height:8px;border-radius:4px;background:rgba(43,29,20,.18);overflow:hidden}
 #hopPow i{display:block;height:100%;width:100%;background:var(--leaf);border-radius:4px}
-#hopPause{padding:9px 12px;letter-spacing:.1em}
 .hearts{display:flex;gap:4px;align-items:center;padding:9px 12px}
 .hearts svg{width:22px;height:20px}
 .hearts svg path{fill:rgba(43,29,20,.18)}
 .hearts svg.got path{fill:#E84D74}
 #dropLabel{font:700 18px/1.1 var(--display)}
-#result,#hopResult,#hopPaused{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,29,20,.35);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+#result,#hopResult,#gmenu{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,29,20,.35);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
 .card{background:var(--cream);color:var(--ink);border-radius:24px;padding:22px 26px;display:grid;gap:12px;justify-items:center;box-shadow:0 10px 40px rgba(40,20,5,.35);width:min(100%,320px);box-sizing:border-box;max-height:calc(100% - 24px);overflow-y:auto;text-align:center}
 .card h2{margin:0;font:700 38px/1 var(--display);color:var(--apricot-deep)}
 .card p{margin:0;font:700 15px/1.4 var(--body);opacity:.75}
@@ -109,6 +108,20 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 .room small{grid-column:1;font:700 13px var(--body);opacity:.65}
 .room .best{grid-row:1/3;grid-column:2;text-align:center;font:700 26px/1 var(--display);color:var(--apricot-deep);font-variant-numeric:tabular-nums}
 .room .best span{display:block;font:800 9px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--ink);opacity:.55}
+.room.ico{grid-template-columns:auto 1fr auto}
+.room.ico .bdg{grid-row:1/3;grid-column:1;width:44px;height:44px;align-self:center}
+.room.ico .bdg svg{width:24px;height:24px}
+.room.ico b,.room.ico small{grid-column:2}
+.room.ico .best{grid-column:3}
+/* in-game menu window */
+#gmenu{z-index:200;background:rgba(43,29,20,.5);touch-action:none;overscroll-behavior:contain}
+#gmenu .card{grid-template-columns:1fr 1fr;justify-items:stretch;gap:10px;width:min(100%,340px)}
+#gmenu h2{grid-column:1/-1;font-size:28px;line-height:1.1;text-wrap:balance;justify-self:center}
+#gmenu .btn{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px}
+#gmenu .wide{grid-column:1/-1}
+#gmenu .gm-tg svg{width:20px;height:20px;flex:none}
+#gmenu .gm-tg .slash{display:none}
+#gmenu .gm-tg[aria-pressed="false"] .slash{display:block}
 
 #golf{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
 #golfHud .pill{min-width:70px}
@@ -160,6 +173,7 @@ table.card9 .blank{opacity:.3}
 .md.g{background:#FFD24A}.md.s{background:#DDE3EC}.md.b{background:#E39A5B}
 /* Small-screen tiers */
 @media (max-width:420px){
+  .room.ico .bdg{width:36px;height:36px}.room.ico .bdg svg{width:20px;height:20px}
   .hud{gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
   .bottom{gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:calc(max(10px,env(safe-area-inset-right,0px)) + var(--tg))}
   .toggles{right:max(10px,env(safe-area-inset-right,0px));gap:4px}
@@ -169,7 +183,6 @@ table.card9 .blank{opacity:.3}
   #wind{gap:6px;padding:5px 10px}#wind .num{font-size:20px}#windArrow{width:32px;height:16px}
   .btn{padding:9px 11px;font-size:13px}
   #golfBottom .btn{padding:9px 8px;font-size:12.5px}
-  #hopPause{padding:9px 11px}
   #golfHud .pill{min-width:0}#golfHud .num{font-size:20px}
   #hopPow{padding:4px 10px 4px 6px;gap:6px}#hopPow .bar{width:40px}
   .hearts{padding:9px 10px;gap:3px}.hearts svg{width:20px;height:18px}
@@ -195,6 +208,7 @@ table.card9 .blank{opacity:.3}
   .rooms{gap:8px}
   .room{padding:10px 16px}
   .card{gap:8px;padding:16px 18px}.card h2{font-size:30px}
+  #gmenu .card{gap:8px}#gmenu h2{font-size:24px}
   .card .hearts svg{width:28px;height:25px}
   #hint,#hopHint,#golfHint{bottom:calc(env(safe-area-inset-bottom,0px) + 62px)}
 }
@@ -204,6 +218,8 @@ table.card9 .blank{opacity:.3}
   #menu{flex-direction:column;gap:8px}
   #menu h1{font-size:30px}
   .num{font-size:24px}.card h2{font-size:26px}
+  #gmenu .card{width:min(100%,520px);padding:14px 18px;gap:8px}#gmenu h2{font-size:22px}
+  #gmenu .gm-resume,#gmenu .gm-back{grid-column:auto}
 }
 @media (prefers-reduced-motion:reduce){#toast,.room,#windArrow{transition:none}}
 /* ===== Achievements: unlock card, scrapbook, menu entry ===== */
@@ -360,11 +376,10 @@ table.card9 .blank{opacity:.3}
   <div class="pill"><div class="label">Best</div><div class="num" id="hopBestNum">0</div></div>
 </div>
 <div class="bottom" id="hopBottom" hidden>
-  <span class="left"><button class="btn" id="hopMenuBtn" type="button">Menu</button><button class="btn" id="hopCtl" type="button">Touch</button><button class="btn" id="hopPause" type="button" aria-label="Pause">II</button></span>
+  <span class="left"><button class="btn" id="hopMenuBtn" type="button">Menu</button><button class="btn" id="hopCtl" type="button">Touch</button></span>
 </div>
 <div class="pill" id="hopPow" hidden><canvas id="hopPowIcon" width="28" height="28"></canvas><div class="bar"><i id="hopPowFill"></i></div></div>
 <div id="hopHint" hidden>Tilt or hold a side to steer. Tap to bark at critters.</div>
-<div id="hopPaused" hidden><div class="card"><h2>Paused</h2><div class="row"><button class="btn primary" id="hopResume" type="button">Resume</button><button class="btn" id="hopPausedMenu" type="button">Menu</button></div></div></div>
 <div id="hopResult" hidden>
   <div class="card">
     <h2 id="hopTitle">Ruff landing!</h2>
@@ -389,6 +404,16 @@ table.card9 .blank{opacity:.3}
 <div id="golfHint" hidden>Drag back anywhere, then let go to putt.</div>
 <div class="toggles bl" id="bookWrap"><button class="btn" id="bookBtn" type="button" aria-label="Lulu&rsquo;s Scrapbook" title="Lulu&rsquo;s Scrapbook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h12.5A1.5 1.5 0 0 1 19 5v13.5H6.8A1.8 1.8 0 0 0 5 20.3z" fill="currentColor"/><path d="M5 20.3A1.8 1.8 0 0 0 6.8 22H19v-3.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M13.5 3.5v7l1.8-1.3 1.8 1.3v-7z" fill="#FFF7EC"/></svg><span class="bk-badge" id="homeAch">0</span></button></div>
 <div class="toggles"><button class="btn" id="musicBtn" type="button" aria-pressed="true" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="18" r="2.6" fill="currentColor"/><circle cx="17" cy="16" r="2.6" fill="currentColor"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button class="btn" id="muteBtn" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
+<div id="gmenu" hidden>
+  <div class="card" role="dialog" aria-modal="true" aria-labelledby="gmTitle">
+    <h2 id="gmTitle">Paused</h2>
+    <button class="btn primary wide gm-resume" id="gmResume" type="button">Resume</button>
+    <button class="btn wide gm-back" id="gmBack" type="button">Back to title</button>
+    <button class="btn gm-tg" id="gmMusic" type="button" aria-pressed="true" aria-label="Music"><span>Music</span></button>
+    <button class="btn gm-tg" id="gmSound" type="button" aria-pressed="true" aria-label="Sound"><span>Sound</span></button>
+    <button class="btn wide" id="gmBook" type="button">Lulu&rsquo;s Scrapbook</button>
+  </div>
+</div>
 <div id="hint" hidden>Flick toward Lulu. Harder goes farther. Aim into the wind.</div>
 <div id="toast"></div>
 
@@ -435,24 +460,42 @@ const $=id=>document.getElementById(id);
 
 // ---------- shared frame scheduler ----------
 // One rAF chain for the whole app. Only the active game's frame runs (the menu counts as a "game" that just redraws the
-// portrait), rendering is capped near 60 fps (games keep their own timestamp/fixed-step maths), and nothing is scheduled
-// while the page is hidden.
+// portrait at ~30 fps), games render on every rAF (120 Hz on ProMotion) and keep their own fixed-step physics, and nothing
+// is scheduled while the page is hidden or the in-game menu window has the game paused.
 const Loop=(()=>{
-  const games={}; let raf=0, cur=null, lastRun=0, off=false;
+  const games={}; let raf=0, cur=null, lastRun=0, prev=0, off=false, paused=false;
   function pump(now){
     raf=0; if(off||document.hidden) return;
+    if(paused){ cur=null; return; }
     const k=window.activeGame||'menu', g=games[k];
     if(g){
-      if(k!==cur){ cur=k; lastRun=0; if(g.wake) g.wake(now); }
-      if(now-lastRun>=g.min){ lastRun=now; g.fn(now); }
-    }
+      if(k!==cur){ cur=k; lastRun=now; prev=now; if(g.wake) g.wake(now); g.fn(now); }
+      else {
+        // the shared clock (blinks, wags, pulses) keeps running in every game; fetch and menu advance it themselves
+        if(k!=='fetch'&&k!=='menu') time+=Math.min(0.05,(now-prev)/1000);
+        prev=now;
+        if(now-lastRun>=g.min){ lastRun=now; g.fn(now); }
+      }
+    } else cur=null;
     kick();
   }
-  function kick(){ if(!raf&&!off&&!document.hidden) raf=requestAnimationFrame(pump); }
+  function kick(){ if(!raf&&!off&&!paused&&!document.hidden) raf=requestAnimationFrame(pump); }
   document.addEventListener('visibilitychange',()=>{ cur=null; if(!document.hidden) kick(); });
   addEventListener('pagehide',()=>{ off=true; cur=null; });
   addEventListener('pageshow',()=>{ off=false; cur=null; kick(); });
-  return {add(name,fn,min,wake){ games[name]={fn,min:min||12,wake}; }, kick};
+  return {add(name,fn,min,wake){ games[name]={fn,min:min||0,wake}; },
+    // pause(true) freezes the active game (no frames, no scheduling); pause(false) resumes with its timestamps reset
+    pause(on){ on=!!on; if(on===paused) return; paused=on; cur=null; if(on){ if(raf){ cancelAnimationFrame(raf); raf=0; } } else kick(); },
+    isPaused:()=>paused, kick};
+})();
+
+// Timeouts that stand still while the in-game menu window has the game paused.
+const Later=(()=>{
+  const act=new Set(); let paused=false;
+  const arm=t=>{ t.start=performance.now(); t.id=setTimeout(()=>{ act.delete(t); t.fn(); },t.left); };
+  return {set(fn,ms){ const t={fn,left:ms,id:0,start:0}; act.add(t); if(!paused) arm(t); return t; },
+    clear(t){ if(t){ clearTimeout(t.id); act.delete(t); } },
+    pause(on){ if(on===paused) return; paused=on; for(const t of act){ if(on){ clearTimeout(t.id); t.left=Math.max(0,t.left-(performance.now()-t.start)); } else arm(t); } }};
 })();
 
 // ---------- constants ----------
@@ -1157,7 +1200,9 @@ const scrapbook=(()=>{
     else if(e.key==='Tab'){ const f=[...root.querySelectorAll('button:not(:disabled)')]; if(!f.length) return; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus(); } }
   }
   const onResize=()=>{ clearTimeout(resizeT); resizeT=setTimeout(()=>{ if(isOpen&&!flipping){ layout(); paint(); } },120); };
-  function open(id){
+  let onClose=null;
+  function open(id,cb){
+    onClose=cb||null;
     if(!root) build();
     anchor=id||'';
     if(isOpen){ goTo(id); return; }
@@ -1171,6 +1216,7 @@ const scrapbook=(()=>{
     document.removeEventListener('keydown',onKey); removeEventListener('resize',onResize);
     if(window.activeGame===null&&prevGame) window.activeGame=prevGame; prevGame=null; anchor='';
     Loop.kick(); try{ if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true}); }catch(e){}
+    if(onClose){ const f=onClose; onClose=null; f(); }
   }
   function goTo(id){ if(!id) return; hlId=id; const k=pages.findIndex(pg=>pg.ids&&pg.ids.includes(id)); if(k>=0) setPos(two?k&~1:k); }
   function toChapter(g){ const k=pages.findIndex(pg=>pg.g===g); if(k>=0) setPos(k); }
@@ -1215,6 +1261,8 @@ const scrapbook=(()=>{
   return {open,close,refresh,isOpen:()=>isOpen,debug:()=>({pos,pages:pages.map(p=>p.blank?'blank':p.g+':'+p.ids.length),two,flipping})};
 })();
 ach.setBook(scrapbook);
+// game icons on the home cards, the same badge art the achievements use
+for(const [id,g] of [['pickFetch','fetch'],['pickDrop','drop'],['pickHop','hop'],['pickGolf','golf']]){ const b=$(id); b.classList.add('ico'); b.insertAdjacentHTML('afterbegin',ach.badge(g)); }
 
 // ---------- achievement hooks: Fetch the Ball ----------
 const fl={miss:0,run:0,last:false,sign:0}, sess={bonks:0,silent:0};
@@ -1253,9 +1301,14 @@ cv.addEventListener('pointerdown',e=>{
   try{cv.setPointerCapture(e.pointerId)}catch(err){} const t=performance.now();
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,pts:[{x:e.clientX,y:e.clientY,t}]};
 });
+// every intermediate touch sample counts: coalesced events carry the touches between two frames
+function samples(e){ const c=e.getCoalescedEvents?e.getCoalescedEvents():null; return c&&c.length>1?c:null; }
 cv.addEventListener('pointermove',e=>{
   if(!drag||drag.id!==e.pointerId) return;
-  drag.pts.push({x:e.clientX,y:e.clientY,t:performance.now()}); if(drag.pts.length>40) drag.pts.shift();
+  const c=samples(e);
+  if(c){ for(const q of c) drag.pts.push({x:q.clientX,y:q.clientY,t:q.timeStamp}); }
+  else drag.pts.push({x:e.clientX,y:e.clientY,t:performance.now()});
+  if(drag.pts.length>60) drag.pts.splice(0,drag.pts.length-60);
 });
 cv.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId) return;
@@ -1325,7 +1378,6 @@ function update(dt){
     q.vy+=q.g*dt; q.x+=q.vx*dt; q.y+=q.vy*dt; q.vx*=Math.exp(-2*dt); if(q.type!=='confetti') q.vy*=Math.exp(-2*dt); q.rot+=q.vr*dt; }
   dog.blink=(time%3.7)<0.13;
   dog.wag=Math.sin(time*(dog.mood==='sad'?3:(ret||ball.phase==='caught'?22:12)));
-  if(ball.phase==='flight'||ball.phase==='loose'){ trail.push({x:ball.x,y:ball.y,z:ball.z}); if(trail.length>9) trail.shift(); } else if(trail.length) trail.shift();
   setAmbience();
   if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').classList.remove('show'); }
   if(mode!=='play') return;
@@ -1344,19 +1396,15 @@ function update(dt){
       if(tau<LEAP){ const u=1-Math.max(tau,0)/LEAP, e=1-(1-u)*(1-u); dog.oy=pl.j*e; dog.ox=dog.hx+pl.ox*e; dog.squash=0; }
       else if(tau<LEAP+0.18) dog.squash=0.08;
     } else if(pl){ dog.ox+=(dog.hx+pl.ox-dog.ox)*Math.min(1,dt*4); }
-    if(ball.t>=ball.T) resolve();
-  } else if(ball.phase==='loose'){
-    for(let i=0;i<4;i++) stepLoose(dt/4);
+    if(ball.t>=ball.T){ const over=Math.min(ball.t-ball.T,dt); resolve(); fAcc=over-dt; } // time past touchdown carries into the loose-ball physics
   } else if(ball.phase==='caught'){
     ball.x=dog.ox; ball.y=dog.oy+MOUTH_Y; ball.z=dog.z-0.08;
   }
 
+  // fixed-step physics (loose-ball bounces, the dog's hops, the trail): identical at 60 and 120 Hz
+  fAcc+=dt;
+  while(fAcc>=FDT*0.75){ fAcc-=FDT; fixedStep(); }
   // dog body
-  if(dog.air){
-    dog.vy-=G*dt; dog.oy+=dog.vy*dt;
-    if(dog.oy<=0){ dog.oy=0; dog.squash=0.12;
-      if(dog.hops>0){dog.hops--; dog.vy=1.45;} else {dog.air=false; dog.vy=0;} }
-  }
   if(!ret&&ball.phase!=='flight'&&!dog.air) dog.ox+=(dog.hx-dog.ox)*(1-Math.exp(-2.2*dt));
   dog.squash*=Math.exp(-9*dt);
   dog.sy=1-dog.squash+0.012*Math.sin(time*3); dog.sx=1+dog.squash*0.6;
@@ -1369,6 +1417,18 @@ function update(dt){
   if(resetTimer>0){ resetTimer-=dt; if(resetTimer<=0) beginMove(); }
 }
 
+const FDT=1/480; let fAcc=0, fTick=0;
+function fixedStep(){
+  if(ball.phase==='loose') stepLoose(FDT);
+  if(dog.air){
+    dog.vy-=G*FDT; dog.oy+=dog.vy*FDT;
+    if(dog.oy<=0){ dog.oy=0; dog.squash=0.12;
+      if(dog.hops>0){dog.hops--; dog.vy=1.45;} else {dog.air=false; dog.vy=0;} }
+  }
+  if((++fTick&3)===0){ // one trail point per 1/120 s
+    if(ball.phase==='flight'||ball.phase==='loose'){ trail.push({x:ball.x,y:ball.y,z:ball.z}); if(trail.length>9) trail.shift(); } else if(trail.length) trail.shift();
+  }
+}
 const ease=u=>u*u*(3-2*u), lerp=(a,b,u)=>a+(b-a)*u;
 function updateReturn(dt){
   ret.t+=dt;
@@ -1670,7 +1730,8 @@ function drawScene(){
   if(scn.b){ ctx.setTransform(dpr,0,0,dpr,0,0); drawClouds(); ctx.setTransform(1,0,0,1,0,0); ctx.drawImage(scn.b,0,0); }
   ctx.setTransform(dpr,0,0,dpr,0,0);
 }
-const ITEMS=[{z:0,d:drawDog},{z:0,d:drawFan},{z:0,d:drawWindsock},{z:0,d:()=>drawBall(ball.x,ball.y,ball.z)}];
+const drawBallItem=()=>drawBall(ball.x,ball.y,ball.z);
+const ITEMS=[{z:0,d:drawDog},{z:0,d:drawFan},{z:0,d:drawWindsock},{z:0,d:drawBallItem}];
 function render(){
   ctx.setTransform(dpr,0,0,dpr,0,0);
   drawScene();
@@ -1679,7 +1740,7 @@ function render(){
   if(ball.phase!=='ready'&&ball.phase!=='waiting') shadow(ball.x,ball.z,BALL_R*1.1,clamp(0.35-ball.y*0.15,0.06,0.35));
   ITEMS[0].z=dog.z; ITEMS[1].z=Math.max(1.8,D*0.55); ITEMS[2].z=sc.back-0.3; ITEMS[3].z=ball.phase==='caught'?0:ball.z;
   drawTrail();
-  ITEMS.sort((a,b)=>b.z-a.z); for(let i=0;i<4;i++) ITEMS[i].d();
+  ITEMS[0].d=drawDog; ITEMS[1].d=drawFan; ITEMS[2].d=drawWindsock; ITEMS[3].d=drawBallItem; ITEMS.sort((a,b)=>b.z-a.z); for(let i=0;i<4;i++) ITEMS[i].d();
   drawLight();
   drawParticles();
   drawFx();
@@ -1690,7 +1751,7 @@ function frame(now){
   const dt=Math.min(0.05,(now-last)/1000); last=now;
   update(dt); render();
 }
-Loop.add('fetch',frame,12,now=>{ last=now; });
+Loop.add('fetch',frame,0,now=>{ last=now; });
 // on the menu only the portrait moves (about 30 fps, as before)
 let menuLast=performance.now(), menuDogCtx=null;
 function menuFrame(now){
@@ -1698,7 +1759,7 @@ function menuFrame(now){
   time+=dt; if(toastT>0){ toastT-=dt; if(toastT<=0) $('toast').classList.remove('show'); }
   if(mode==='menu'&&!$('menu').hidden) drawMenuDog();
 }
-Loop.add('menu',menuFrame,29,now=>{ menuLast=now; });
+Loop.add('menu',menuFrame,28,now=>{ menuLast=now; });
 
 // ---------- menu ----------
 function buildMenu(){
@@ -1783,8 +1844,8 @@ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 let lastTouchEnd=0;
 document.addEventListener('touchend',e=>{ const now=Date.now(); if(now-lastTouchEnd<350&&e.target.closest&&!e.target.closest('input,textarea,#menuPortrait')) e.preventDefault(); lastTouchEnd=now; },{passive:false});
 function showMenu(screen){
-  window.activeGame=null; mode='menu'; buildMenu();
-  for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making','hop','hopHud','hopBottom','hopResult','hopHint','hopPow','hopPaused','golf','golfHud','golfBottom','golfIntro','golfBanner','golfCard','golfMaking','golfHint']) $(id).hidden=true; $('game').hidden=false;
+  gm.reset(); window.activeGame=null; mode='menu'; buildMenu();
+  for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making','hop','hopHud','hopBottom','hopResult','hopHint','hopPow','golf','golfHud','golfBottom','golfIntro','golfBanner','golfCard','golfMaking','golfHint']) $(id).hidden=true; $('game').hidden=false;
   $('menu').hidden=false;
   for(const sc of ['home','fetch','drop','golf']) $(sc+'Screen').hidden=sc!==screen;
   $('homeFetchBest').textContent=Math.max(0,...Object.values(best).map(Number).filter(n=>!isNaN(n)));
@@ -1794,16 +1855,58 @@ function showMenu(screen){
   ach.refreshHome(); setAmbience();
 }
 $('bookBtn').addEventListener('click',()=>{ sfx.click(); scrapbook.open(); });
-$('roomsBtn').addEventListener('click',()=>{ sfx.click(); showMenu('fetch'); });
+$('roomsBtn').addEventListener('click',()=>{ sfx.click(); gm.open('fetch'); });
 $('pickFetch').addEventListener('click',()=>{ sfx.click(); showMenu('fetch'); });
 $('pickDrop').addEventListener('click',()=>{ sfx.click(); showMenu('drop'); });
 $('fetchBack').addEventListener('click',()=>{ sfx.click(); showMenu('home'); });
 $('dropBack').addEventListener('click',()=>{ sfx.click(); showMenu('home'); });
-function setMuteLabel(){ $('muteBtn').setAttribute('aria-pressed',String(!muted)); $('musicBtn').setAttribute('aria-pressed',String(musicOn)); }
-$('muteBtn').addEventListener('click',()=>{ muted=!muted; try{localStorage.setItem('poodleFetchMute',muted?'1':'0')}catch(e){} setMuteLabel(); audio(); sfx.click(); });
-$('musicBtn').addEventListener('click',()=>{ musicOn=!musicOn; try{localStorage.setItem('poodleFetchMusic',musicOn?'1':'0')}catch(e){} setMuteLabel(); audio(); });
+function setMuteLabel(){ for(const id of ['muteBtn','gmSound']) $(id).setAttribute('aria-pressed',String(!muted)); for(const id of ['musicBtn','gmMusic']) $(id).setAttribute('aria-pressed',String(musicOn)); }
+function toggleMute(){ muted=!muted; try{localStorage.setItem('poodleFetchMute',muted?'1':'0')}catch(e){} setMuteLabel(); audio(); sfx.click(); }
+function toggleMusic(){ musicOn=!musicOn; try{localStorage.setItem('poodleFetchMusic',musicOn?'1':'0')}catch(e){} setMuteLabel(); audio(); }
+$('muteBtn').addEventListener('click',toggleMute); $('musicBtn').addEventListener('click',toggleMusic);
+$('gmSound').addEventListener('click',toggleMute); $('gmMusic').addEventListener('click',toggleMusic);
 document.addEventListener('pointerdown',()=>audio(),{passive:true});
+$('gmMusic').insertAdjacentHTML('afterbegin',$('musicBtn').innerHTML); $('gmSound').insertAdjacentHTML('afterbegin',$('muteBtn').innerHTML);
 setMuteLabel();
+
+// ---------- in-game menu window: pauses the game (frames, physics and timers) and offers resume / title / sound / scrapbook ----------
+const gm=(()=>{
+  const root=$('gmenu'), games={}; let cur=null, from=null;
+  const isOpen=()=>!root.hidden;
+  const focusResume=()=>{ try{ $('gmResume').focus({preventScroll:true}); }catch(e){} };
+  function open(id){
+    id=id||window.activeGame; const g=games[id]; if(!g||isOpen()||scrapbook.isOpen()) return;
+    cur=id; from=document.activeElement; $('gmTitle').textContent=g.name+' \u00B7 Paused';
+    Loop.pause(true); Later.pause(true); if(g.onOpen) g.onOpen();
+    root.hidden=false; focusResume();
+  }
+  function release(){ root.hidden=true; Later.pause(false); Loop.pause(false); }
+  function resume(){
+    if(!isOpen()) return; const g=games[cur]; release(); if(g&&g.onResume) g.onResume();
+    try{ if(from&&from.focus&&document.contains(from)) from.focus({preventScroll:true}); }catch(e){}
+  }
+  function back(){ if(!isOpen()) return; const g=games[cur]; release(); if(g&&g.onBack) g.onBack(); }
+  // a hard stop used by showMenu so nothing stays paused behind the title screen
+  function reset(){ if(isOpen()) release(); }
+  $('gmResume').addEventListener('click',()=>{ sfx.click(); resume(); });
+  $('gmBack').addEventListener('click',()=>{ sfx.click(); back(); });
+  $('gmBook').addEventListener('click',()=>{ sfx.click(); root.hidden=true; scrapbook.open('',()=>{ root.hidden=false; focusResume(); }); });
+  // capture phase: while the window is open no key reaches the game; Esc (and P in Pillow Hop) open or close it
+  document.addEventListener('keydown',e=>{
+    if(scrapbook.isOpen()) return;
+    const k=e.key, toggleKey=k==='Escape'||((k==='p'||k==='P')&&window.activeGame==='hop');
+    if(isOpen()){
+      e.stopPropagation();
+      if(toggleKey){ e.preventDefault(); resume(); }
+      else if(k==='Tab'){ const f=[...root.querySelectorAll('button')]; const i=f.indexOf(document.activeElement); const n=(i+(e.shiftKey?-1:1)+f.length)%f.length; e.preventDefault(); f[n].focus(); }
+      return;
+    }
+    const g=games[window.activeGame];
+    if(toggleKey&&g&&(!g.canKey||g.canKey())){ e.preventDefault(); e.stopPropagation(); open(); }
+  },true);
+  return {register(id,cfg){ games[id]=cfg; },open,resume,reset,isOpen};
+})();
+gm.register('fetch',{name:'Fetch the Ball',onOpen(){ drag=null; },onBack(){ showMenu('fetch'); }});
 
 showMenu('home');
 setupScene(); dog.hx=dog.ox=0; dog.hz=dog.z=level.dist; PLANE=level.dist-0.06; ballHome('ready'); newWind(); buildMenu();
@@ -1830,7 +1933,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent='Updating…'; navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
-window.LuluShared={ach,scrapbook,loop:Loop,dogSprite,drawFace,drawTail,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
+window.LuluShared={ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,drawFace,drawTail,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
 window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_K; } if(o.hx!=null) dog.hx=o.hx; if(o.hz!=null) dog.hz=o.hz; ball.T=0.5; launch.vx=0; launch.vy=0; launch.vz=1;
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
@@ -2023,7 +2126,7 @@ function finish(kind){
     const m={x:X(lv.mouth),y:Y(MOUTH_Y)}; for(let i=0;i<10;i++) fxs.push({k:'heart',x:m.x,y:m.y,vx:rf(-90,90),vy:rf(-160,-60),life:0,max:rf(0.8,1.3),size:rf(7,12)});
   } else { lulu.mood='sad'; if(kind==='spike'){ L.sfx.pop(); const t=s.t; for(let i=0;i<14;i++) fxs.push({k:'crumb',x:X(t.x),y:Y(t.y),vx:rf(-140,140),vy:rf(-180,40),life:0,max:rf(0.6,1),size:rf(3,6)}); } L.sfx.aww(); }
   achFinish(kind,got);
-  setTimeout(()=>{ if(state!==kind) return;
+  L.later.set(()=>{ if(state!==kind) return;
     const won=kind==='won';
     $('resultTitle').textContent=won?(got===3?'Perfect!':'Yum!'):(kind==='spike'?'Crunch!':'Missed');
     $('resultHearts').innerHTML=heartsHTML(got); $('resultHearts').hidden=!won;
@@ -2036,7 +2139,8 @@ $('resultPrimary').addEventListener('click',()=>{ L.sfx.click(); if(state==='won
 $('resultSecondary').addEventListener('click',()=>{ L.sfx.click(); if(state==='won'){ dr.replayWon=true; restart(); } else { skipped(); newLevel(); } });
 $('dropRetryBtn').addEventListener('click',()=>{ L.sfx.click(); restart(); });
 $('dropNewBtn').addEventListener('click',()=>{ L.sfx.click(); skipped(); newLevel(); });
-$('dropMenuBtn').addEventListener('click',()=>{ L.sfx.click(); state='idle'; showUI(false); L.showMenu('drop'); });
+$('dropMenuBtn').addEventListener('click',()=>{ L.sfx.click(); L.gameMenu.open('drop'); });
+L.gameMenu.register('drop',{name:'Treat Drop',onOpen(){ down=false; swipe=[]; },onBack(){ state='idle'; showUI(false); L.showMenu('drop'); }});
 
 // ---------- achievement hooks (run at level end and on cuts only) ----------
 function achFinish(kind,got){
@@ -2076,11 +2180,17 @@ function skipped(){ if(state==='play'||state==='out'||state==='spike') L.ach.bum
 const toBoard=(cx,cy)=>({x:(cx-OX)/S,y:(cy-OY)/S});
 let down=false;
 cv.addEventListener('pointerdown',e=>{ L.audio(); down=true; dr.swipeCuts=0; try{cv.setPointerCapture(e.pointerId)}catch(err){} swipe=[{...toBoard(e.clientX,e.clientY),t:performance.now()}]; });
-cv.addEventListener('pointermove',e=>{ if(!down) return; const p={...toBoard(e.clientX,e.clientY),t:performance.now()}, q=swipe[swipe.length-1]; swipe.push(p); if(swipe.length>24) swipe.shift();
-  if(state!=='play'||!q) return;
+// every coalesced touch sample is tested against the ropes, so a fast swipe between two frames cannot skip over one
+function cutSeg(q,p){
   for(const r of s.ropes){ if(r.cut>=0) continue;
     const P=[{x:r.ax,y:r.ay},...r.nodes,s.t];
     for(let i=0;i<P.length-1;i++) if(segHit(q,p,P[i],P[i+1])){ r.cut=i; L.sfx.snip(); onCut(); for(let k=0;k<5;k++) fxs.push({k:'fiber',x:X(P[i].x),y:Y(P[i].y),vx:rf(-60,60),vy:rf(-60,30),life:0,max:0.5,size:3}); break; } }
+}
+cv.addEventListener('pointermove',e=>{ if(!down) return;
+  const c=L.samples(e)||[e], now=performance.now();
+  for(let n=0;n<c.length;n++){ const ev=c[n], p={...toBoard(ev.clientX,ev.clientY),t:c.length>1?ev.timeStamp:now}, q=swipe[swipe.length-1];
+    swipe.push(p); if(swipe.length>40) swipe.shift();
+    if(state==='play'&&q) cutSeg(q,p); }
 });
 const up=()=>{ down=false; };
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
@@ -2092,7 +2202,7 @@ function frame(now){
   stateT+=dt;
   if(state==='play'||state==='out'||state==='won'){
     acc+=dt;
-    while(acc>=DT){ acc-=DT;
+    while(acc>=DT*0.75){ acc-=DT;
       if(state==='won') break;
       step(s,true);
       if(state==='play'){ const r=check(s,lv);
@@ -2106,7 +2216,7 @@ function frame(now){
   if(state==='play'){ const t=s.t; lulu.look=Math.max(-1,Math.min(1,(t.x-lv.mouth)/0.3)); lulu.mood=dist(t.x,t.y,lv.mouth,MOUTH_Y)<0.4?'catch':'happy'; }
   render();
 }
-L.loop.add('drop',frame,12,now=>{ last=now; });
+L.loop.add('drop',frame,0,now=>{ last=now; });
 
 // ---------- drawing ----------
 // the whole backdrop is static: painted once per layout into an offscreen canvas, then blitted
@@ -2344,13 +2454,12 @@ const X=x=>OX+x*S, Y=y=>H-(y-camB)*S;
 
 const score=()=>Math.floor(maxY*10)+bonus;
 function updateHud(){ const sc=score(); if(sc!==shownScore){ shownScore=sc; $('hopNum').textContent=sc; } $('hopBestNum').textContent=Math.max(stats.best,sc); }
-function showUI(on){ for(const id of ['hop','hopHud','hopBottom']) $(id).hidden=!on; $('game').hidden=on; $('menu').hidden=on; for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making']) $(id).hidden=true; if(!on){ for(const id of ['hopHint','hopResult','hopPaused','hopPow']) $(id).hidden=true; } }
+function showUI(on){ for(const id of ['hop','hopHud','hopBottom']) $(id).hidden=!on; $('game').hidden=on; $('menu').hidden=on; for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making']) $(id).hidden=true; if(!on){ for(const id of ['hopHint','hopResult','hopPow']) $(id).hidden=true; } }
 function setMode(m,save){ ctlMode=m; $('hopCtl').textContent=m==='tilt'?'Tilt':'Touch'; $('hopCtl').setAttribute('aria-label','Controls: '+(m==='tilt'?'tilt':'touch')); if(save){ try{localStorage.setItem('luluHopCtl',m)}catch(e){} } }
 function askTilt(){
   if(ctlMode!=='tilt'||tiltAsked) return; tiltAsked=true; const D=window.DeviceOrientationEvent;
   if(D&&typeof D.requestPermission==='function'){ try{ D.requestPermission().then(r=>{ if(r!=='granted') setMode('touch',false); }).catch(()=>setMode('touch',false)); }catch(e){ setMode('touch',false); } }
 }
-function setPaused(p){ if(p&&state!=='play') return; const was=paused; paused=p; if(was&&!p&&state==='play'&&++rn.pauses>=5) L.ach.unlock('pause_master'); $('hopPaused').hidden=!p; if(p) $('hopResume').focus(); }
 
 function reset(m){
   startY=(m||0)/10; gst=newGen(startY); world={plats:[],picks:[],enemies:[]}; parts=[]; rings=[];
@@ -2358,7 +2467,7 @@ function reset(m){
   rn=newRun(); rn.mi=MS.findIndex(x=>x[0]>startY*10); if(rn.mi<0) rn.mi=MS.length;
   lulu={x:0.5,y:startY,vx:0,vy:0,rot:0,spin:-1}; maxY=startY; bonus=0; squash=0; treatN=0; deadT=0; shownScore=-1; barkCd=0; mouthT=0; pw=null; bootsLeft=0; shield=0; ride=null; paused=false;
   camB=startY-0.26*VH; t=0; acc=0;
-  state='ready'; $('hopResult').hidden=true; $('hopPaused').hidden=true; $('hopHint').hidden=false; $('hopPow').hidden=true; updateHud();
+  state='ready'; $('hopResult').hidden=true; $('hopHint').hidden=false; $('hopPow').hidden=true; updateHud();
 }
 function start(m){
   window.activeGame='hop'; L.ach.played('hop'); showUI(true); L.audio(); askTilt();
@@ -2405,14 +2514,13 @@ addEventListener('keydown',e=>{
   else if(e.key==='ArrowRight'||e.key==='d'||e.key==='D'){ keyR=true; e.preventDefault(); if(state==='ready') begin(); }
   else if(e.key===' '||e.key==='ArrowUp'){ e.preventDefault(); if(state==='ready') begin(); else bark(null); }
   else if(e.key==='Enter'&&state==='ready'){ e.preventDefault(); begin(); }
-  else if(e.key==='p'||e.key==='P'||e.key==='Escape'){ if(state==='play') setPaused(!paused); }
 });
 addEventListener('keyup',e=>{
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keyL=false;
   if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keyR=false;
 });
 addEventListener('blur',()=>{ keyL=keyR=false; touchDir=0; touchId=null; });
-document.addEventListener('visibilitychange',()=>{ if(document.hidden&&window.activeGame==='hop') setPaused(true); });
+document.addEventListener('visibilitychange',()=>{ if(document.hidden&&window.activeGame==='hop'&&state==='play') L.gameMenu.open('hop'); });
 const steerByTouch=()=>ctlMode==='touch'||!haveTilt;
 const zoneDir=x=>x<W*0.4?-1:x>W*0.6?1:0;
 cv.addEventListener('pointerdown',e=>{ L.audio(); touchId=e.pointerId; tap={t:performance.now(),x:e.clientX,y:e.clientY,moved:false}; touchDir=steerByTouch()?zoneDir(e.clientX):0; try{cv.setPointerCapture(e.pointerId)}catch(err){} });
@@ -2428,10 +2536,12 @@ function inputDir(){
   return 0;
 }
 $('hopCtl').addEventListener('click',()=>{ L.sfx.click(); setMode(ctlMode==='tilt'?'touch':'tilt',true); if(ctlMode==='tilt'){ tiltAsked=false; askTilt(); } });
-$('hopPause').addEventListener('click',()=>{ L.sfx.click(); setPaused(!paused); });
-$('hopResume').addEventListener('click',()=>{ L.sfx.click(); setPaused(false); last=performance.now(); });
 const toMenu=()=>{ L.sfx.click(); state='idle'; paused=false; showUI(false); L.showMenu('home'); };
-$('hopMenuBtn').addEventListener('click',toMenu); $('hopResultMenu').addEventListener('click',toMenu); $('hopPausedMenu').addEventListener('click',toMenu);
+$('hopMenuBtn').addEventListener('click',()=>{ L.sfx.click(); L.gameMenu.open('hop'); }); $('hopResultMenu').addEventListener('click',toMenu);
+L.gameMenu.register('hop',{name:'Pillow Hop',canKey:()=>state==='play'||state==='ready',
+  onOpen(){ paused=true; keyL=keyR=false; touchDir=0; touchId=null; tap=null; },
+  onResume(){ paused=false; if(state==='play'&&++rn.pauses>=5) L.ach.unlock('pause_master'); },
+  onBack:toMenu});
 $('hopAgain').addEventListener('click',()=>{ L.sfx.click(); reset(0); });
 $('pickHop').addEventListener('click',()=>{ L.sfx.click(); start(0); });
 
@@ -2552,7 +2662,7 @@ function stepPhys(dt){
   if(lulu.y+LH<camB) die('fall');
 }
 function advance(dt){
-  acc+=dt; while(acc>=DT){ acc-=DT; stepPhys(DT); }
+  acc+=dt; while(acc>=DT*0.75){ acc-=DT; stepPhys(DT); }
   gen(gst,camB+VH*1.8+0.5,world);
   const lo=camB-0.5;
   world.plats=world.plats.filter(p=>!p.dead&&p.y>lo); world.picks=world.picks.filter(k=>!k.got&&k.y>lo); world.enemies=world.enemies.filter(e=>(e.dead?e.y>lo:e.by>lo-0.3)&&e.by<camB+VH*3);
@@ -2572,7 +2682,7 @@ function frame(now){
   if(pw&&pw.kind!==lastPowKind){ $('hopPow').hidden=true; } lastPowKind=pw?pw.kind:null;
   updatePowHud(); render(now/1000);
 }
-L.loop.add('hop',frame,12,now=>{ last=now; });
+L.loop.add('hop',frame,0,now=>{ last=now; });
 
 // ---------- drawing helpers ----------
 const hexC=new Map(), shadeC=new Map();
@@ -2825,7 +2935,7 @@ window.LuluHop={best:()=>stats.best,start,checkFair,
     begin,setMeters:m=>{ maxY=m/10; lulu.y=Math.max(lulu.y,maxY); camB=Math.max(camB,maxY-0.6*VH); },
     power:k=>{ activate(k); },
     bark:(x,y)=>bark(x,y),
-    pause:p=>setPaused(p),
+    pause:p=>p?L.gameMenu.open('hop'):L.gameMenu.resume(),
     list:()=>world,
     render:()=>render(t)})};
 $('homeHopBest').textContent=stats.best;
@@ -3400,8 +3510,8 @@ function buildDecor(){
 let mode='random', round=null, sessionVs=0, st='idle', strokes=0, picked=false, time=0, acc=0, introP=0, introT=0;
 let lastRec=null, ball=newBall(0,0), lastRest={x:0,y:0}, trail=[], fx=[], evs=[], rollT=0, sinkT=0, sinkInfo=null, splashT=0, flagLift=0, flagA=1, lastClack=0, timers=[], aim=null, hintOn=true, restartCount=0;
 let pf={b:0,bump:0,ice:0,portal:0,pad:0,spin:0,d0:0}, holeSplashes=0; // per-putt and per-hole achievement flags
-const later=(fn,ms)=>{ const t=setTimeout(fn,ms); timers.push(t); return t; };
-const clearTimers=()=>{ timers.forEach(clearTimeout); timers=[]; };
+const later=(fn,ms)=>{ const t=L.later.set(fn,ms); timers.push(t); return t; };
+const clearTimers=()=>{ timers.forEach(L.later.clear); timers=[]; };
 
 const MEDAL={gold:['#FFD24A','#C98B0B'],silver:['#E3E8F0','#8D98A8'],bronze:['#E39A5B','#8A4F22']};
 function medalSVG(kind){ const [a,b]=MEDAL[kind]; return `<svg viewBox="0 0 48 62" width="46" height="60" aria-hidden="true"><path d="M13 0l9 22h-9zM35 0l-9 22h9z" fill="#E4505F"/><path d="M19 0l5 16 5-16z" fill="#FFF7EC"/><circle cx="24" cy="39" r="19" fill="${a}" stroke="${b}" stroke-width="3"/><circle cx="24" cy="39" r="14" fill="none" stroke="${b}" stroke-opacity=".35" stroke-width="1.5"/><g fill="${b}"><ellipse cx="24" cy="44" rx="6.5" ry="5"/><circle cx="16.5" cy="37" r="2.6"/><circle cx="21" cy="31.5" r="2.6"/><circle cx="27" cy="31.5" r="2.6"/><circle cx="31.5" cy="37" r="2.6"/></g></svg>`; }
@@ -3833,7 +3943,7 @@ function achRound(){
 }
 function showUI(on){
   for(const id of ['golf','golfHud','golfBottom']) $(id).hidden=!on; $('game').hidden=on; $('menu').hidden=on;
-  for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making','hop','hopHud','hopBottom','hopResult','hopHint','hopPow','hopPaused']) $(id).hidden=true;
+  for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making','hop','hopHud','hopBottom','hopResult','hopHint','hopPow']) $(id).hidden=true;
   if(!on) for(const id of ['golfBanner','golfCard','golfIntro','golfHint','golfMaking']) $(id).hidden=true;
 }
 function toMenu(){ L.sfx.click(); clearTimers(); ft=null; st='idle'; showUI(false); L.showMenu('golf'); }
@@ -3959,10 +4069,10 @@ function releaseAim(e){
 }
 cv.addEventListener('pointerup',e=>{ if(aim&&aim.id===e.pointerId){ aim.sx=e.clientX; aim.sy=e.clientY; } releaseAim(e); });
 cv.addEventListener('pointercancel',e=>{ if(aim&&aim.id===e.pointerId) aim=null; });
-$('golfMenuBtn').addEventListener('click',toMenu);
+$('golfMenuBtn').addEventListener('click',()=>{ L.sfx.click(); L.gameMenu.open('golf'); });
+L.gameMenu.register('golf',{name:'Paw Putt',onOpen(){ aim=null; },onBack:toMenu});
 $('golfRestartBtn').addEventListener('click',()=>{ L.sfx.click(); restartHole(); });
 $('golfNewBtn').addEventListener('click',nextHole);
-addEventListener('keydown',e=>{ if(window.activeGame==='golf'&&e.key==='Escape') toMenu(); });
 
 // ---------- loop ----------
 let last=performance.now();
@@ -3973,10 +4083,9 @@ function frame(now){
 }
 function advance(dt){
   if(st==='making'||!hole) return;
-  acc+=dt; let n=0; while(acc>=DT&&n<12){ acc-=DT; n++; tick(); } if(n>=12) acc=0;
+  acc+=dt; let n=0; while(acc>=DT*0.75&&n<12){ acc-=DT; n++; tick(); if(st==='roll'||st==='sink'){ trail.push({x:ball.x,y:ball.y}); if(trail.length>12) trail.shift(); } else if(trail.length) trail.shift(); } if(n>=12) acc=0;
   introT+=dt; introP=clamp(introT/0.9,0,1);
   updateFx(dt); luluUpdate(dt);
-  if(st==='roll'||st==='sink'){ if(st==='roll'||st==='sink'){ trail.push({x:ball.x,y:ball.y}); if(trail.length>12) trail.shift(); } } else if(trail.length) trail.shift();
   // flag lifts when the ball heads for the cup
   const dx=hole.cup.x-ball.x, dy=hole.cup.y-ball.y, d=Math.hypot(dx,dy);
   const toward=(st==='roll'&&(ball.vx*dx+ball.vy*dy)>0&&d<90)||st==='sink'||(st==='aim'&&d<45)||(ft&&ft.carry&&d<70);
@@ -4004,7 +4113,7 @@ $('golf18').addEventListener('click',()=>{ L.sfx.click(); startMode(18); });
 const homeBest=()=>{ $('homeGolfBest').textContent=stats.best9===null?'–':fmtVs(stats.best9); };
 
 addEventListener('resize',resize); resize();
-L.loop.add('golf',frame,12,now=>{ last=now; }); homeBest();
+L.loop.add('golf',frame,0,now=>{ last=now; }); homeBest();
 
 // ---------- debug helpers ----------
 const OBS_KINDS=['bumper','bank','sand','slope','bowl','mound','island','ice','pad','gate','water','spinner','slider','portal'];
