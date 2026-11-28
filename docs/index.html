@@ -28,6 +28,7 @@
   --display:"Fredoka","Baloo 2","Trebuchet MS",system-ui,sans-serif;
   --body:"Nunito","Segoe UI",system-ui,sans-serif;
   color-scheme:light;
+  --tg:98px;
 }
 [hidden]{display:none!important}
 html,body,button,canvas{touch-action:manipulation}
@@ -42,11 +43,16 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 #wind{display:flex;align-items:center;gap:8px;padding:8px 14px}
 #wind .num{font-size:24px}
 #windArrow{width:46px;height:20px;transition:transform .25s}
-.bottom{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:1fr auto 1fr;align-items:end;gap:8px;
-  padding:0 max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));pointer-events:none}
+.bottom{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-between;align-items:flex-end;gap:8px;
+  padding:0 calc(max(16px,env(safe-area-inset-right,0px)) + var(--tg))  calc(env(safe-area-inset-bottom,0px) + 14px) max(16px,env(safe-area-inset-left,0px));pointer-events:none}
 .btn{pointer-events:auto;font:700 14px var(--display);color:var(--ink);background:var(--pill);border:0;border-radius:14px;padding:9px 14px;box-shadow:0 2px 10px rgba(60,30,10,.18);cursor:pointer}
 .btn:focus-visible,.room:focus-visible{outline:3px solid var(--leaf);outline-offset:2px}
+.bottom .btn,.card .btn,.paper .btn,#updateBtn{min-height:40px;min-width:40px}
 .bottom .left{display:flex;gap:6px;justify-self:start}
+.toggles .btn{width:42px;height:42px;padding:0;display:grid;place-items:center;text-decoration:none!important}
+.toggles svg{width:22px;height:22px;display:block}
+.toggles .slash{display:none}
+.toggles [aria-pressed="false"] .slash{display:block}
 .toggles{position:fixed;right:max(16px,env(safe-area-inset-right,0px));bottom:calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:6px;z-index:5}
 #drop{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
 #hop{position:fixed;inset:0;display:block;touch-action:none}
@@ -61,7 +67,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 .hearts svg.got path{fill:#E84D74}
 #dropLabel{font:700 18px/1.1 var(--display)}
 #result,#hopResult,#hopPaused{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(43,29,20,.35);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
-.card{background:var(--cream);color:var(--ink);border-radius:24px;padding:22px 26px;display:grid;gap:12px;justify-items:center;box-shadow:0 10px 40px rgba(40,20,5,.35);width:min(100%,320px);text-align:center}
+.card{background:var(--cream);color:var(--ink);border-radius:24px;padding:22px 26px;display:grid;gap:12px;justify-items:center;box-shadow:0 10px 40px rgba(40,20,5,.35);width:min(100%,320px);box-sizing:border-box;max-height:calc(100% - 24px);overflow-y:auto;text-align:center}
 .card h2{margin:0;font:700 38px/1 var(--display);color:var(--apricot-deep)}
 .card p{margin:0;font:700 15px/1.4 var(--body);opacity:.75}
 .card .hearts{padding:0}
@@ -74,16 +80,18 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 .room .tag{font:800 10px var(--body);letter-spacing:.14em;text-transform:uppercase;color:var(--apricot-deep);opacity:.9}
 .btn[aria-pressed="false"]{opacity:.55;text-decoration:line-through}
 #roomName{font:700 13px var(--display);opacity:.8}
-#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);font:700 clamp(28px,7vw,48px)/1 var(--display);color:var(--cream);
-  text-shadow:0 3px 0 var(--apricot-deep),0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:100;width:max-content;max-width:90vw;text-align:center;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
+#toast{position:fixed;left:50%;top:30%;transform:translate(-50%,-50%) scale(.8);font:700 clamp(22px,7vw,48px)/1.1 var(--display);color:var(--cream);
+  text-shadow:0 3px 0 var(--apricot-deep),0 6px 18px rgba(0,0,0,.35);opacity:0;pointer-events:none;z-index:100;width:max-content;max-width:calc(100vw - 32px);text-align:center;transition:opacity .2s,transform .25s cubic-bezier(.3,1.6,.5,1)}
 #toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 #hint,#hopHint,#golfHint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);font:800 14px var(--body);color:var(--cream);
-  background:rgba(43,29,20,.55);padding:8px 14px;border-radius:999px;pointer-events:none;transition:opacity .4s;white-space:nowrap}
+  background:rgba(43,29,20,.55);padding:8px 14px;border-radius:999px;pointer-events:none;transition:opacity .4s;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;text-align:center;line-height:1.25}
 #menu{position:fixed;inset:0;overflow-y:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;
   padding:calc(env(safe-area-inset-top,0px) + 24px) max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 72px) max(16px,env(safe-area-inset-left,0px));
   background:radial-gradient(circle at 20% 15%,rgba(255,255,255,.12) 0 2px,transparent 3px) 0 0/34px 34px,
              radial-gradient(circle at 70% 60%,rgba(0,0,0,.07) 0 3px,transparent 4px) 0 0/46px 46px,
              linear-gradient(160deg,#D08A50,var(--apricot) 45%,var(--apricot-deep));color:var(--cream)}
+#menu::before,#menu::after{content:"";margin:auto 0}
+#menu{justify-content:flex-start}
 #menu h1{margin:0;font:700 clamp(40px,11vw,64px)/1 var(--display);letter-spacing:-.01em;text-shadow:0 4px 0 rgba(90,45,15,.45);text-wrap:balance;text-align:center}
 #menu p{margin:0;font:600 16px/1.4 var(--body);max-width:34ch;text-align:center;opacity:.95}
 .portrait{width:196px;height:196px;border-radius:50%;flex:none;display:flex;align-items:flex-end;justify-content:center;overflow:hidden;cursor:pointer;
@@ -121,7 +129,11 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--apricot-deep);co
 #golfMedal svg{filter:drop-shadow(0 4px 6px rgba(0,0,0,.3))}
 #golfCard{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;padding:0 max(10px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 10px) max(10px,env(safe-area-inset-left,0px));transform:translateY(110%);transition:transform .5s cubic-bezier(.2,1.1,.3,1);z-index:15;pointer-events:none}
 #golfCard.up{transform:none}
-.paper{pointer-events:auto;width:min(100%,400px);box-sizing:border-box;background:repeating-linear-gradient(#FBF3E1 0 27px,#EBDFC6 27px 28px);color:var(--ink);border-radius:14px 14px 18px 18px;padding:14px 12px 14px;box-shadow:0 -4px 30px rgba(30,50,10,.35),0 0 0 2px rgba(142,79,37,.25) inset;display:grid;gap:8px;justify-items:center;text-align:center;max-height:calc(100vh - 90px);overflow:auto}
+#golfCard{z-index:6}
+#golfCard.up ~ #golfHint{display:none}
+:root:has(#golfCard.up:not([hidden])) #golfBanner{opacity:0!important}
+:root:has(#golfCard.up:not([hidden])) #golfBottom{visibility:hidden}
+.paper{max-height:calc(100vh - 20px - env(safe-area-inset-bottom,0px));overflow-y:auto;pointer-events:auto;width:min(100%,400px);box-sizing:border-box;background:repeating-linear-gradient(#FBF3E1 0 27px,#EBDFC6 27px 28px);color:var(--ink);border-radius:14px 14px 18px 18px;padding:14px 12px 14px;box-shadow:0 -4px 30px rgba(30,50,10,.35),0 0 0 2px rgba(142,79,37,.25) inset;display:grid;gap:8px;justify-items:center;text-align:center;max-height:calc(100vh - 90px);overflow:auto}
 .paper h3{margin:0;font:700 24px/1.1 var(--display);color:var(--apricot-deep)}
 .paper .big{font:700 34px/1 var(--display)}.paper .big small{font:800 12px var(--body);opacity:.6;letter-spacing:.06em;text-transform:uppercase}.paper .big b{color:var(--apricot-deep);margin-left:6px}
 .paper .big.sm{font-size:26px}
@@ -144,6 +156,53 @@ table.card9 .blank{opacity:.3}
 #golfStats{font:800 14px var(--body)}
 .md{display:inline-block;width:11px;height:11px;border-radius:50%;margin:0 3px 0 6px;vertical-align:-1px;box-shadow:inset 0 0 0 2px rgba(0,0,0,.2)}
 .md.g{background:#FFD24A}.md.s{background:#DDE3EC}.md.b{background:#E39A5B}
+/* Small-screen tiers */
+@media (max-width:420px){
+  .hud{gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  .bottom{gap:6px;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:calc(max(10px,env(safe-area-inset-right,0px)) + var(--tg))}
+  .toggles{right:max(10px,env(safe-area-inset-right,0px));gap:4px}
+  :root{--tg:98px}
+  .pill{padding:5px 10px;border-radius:14px}
+  .num{font-size:26px}
+  #wind{gap:6px;padding:5px 10px}#wind .num{font-size:20px}#windArrow{width:32px;height:16px}
+  .btn{padding:9px 11px;font-size:13px}
+  #golfBottom .btn{padding:9px 8px;font-size:12.5px}
+  #hopPause{padding:9px 11px}
+  #golfHud .pill{min-width:0}#golfHud .num{font-size:20px}
+  #hopPow{padding:4px 10px 4px 6px;gap:6px}#hopPow .bar{width:40px}
+  .hearts{padding:9px 10px;gap:3px}.hearts svg{width:20px;height:18px}
+  #dropLabel{font-size:16px}
+  .card{padding:18px 18px}.card h2{font-size:32px}
+  .room{padding:11px 14px}.room b{font-size:18px}.room small{font-size:12px}.room .best{font-size:22px}
+  #menu p{font-size:15px}
+}
+@media (max-width:340px){
+  .pill{padding:5px 8px}.num{font-size:22px}
+  #wind .num{font-size:18px}#windArrow{width:26px}
+  #golfHud .num{font-size:18px}
+  #golfBottom .btn{padding:9px 6px;font-size:12px}
+  .toggles .btn{width:40px;height:40px}.toggles{gap:3px}
+  :root{--tg:92px}
+  .btn{padding:9px 9px}
+}
+@media (max-height:680px){
+  .portrait{width:132px;height:132px;border-width:5px}
+  #menuDog{width:114px;height:137px;margin-bottom:-15px}
+  #menu{gap:12px;padding-top:calc(env(safe-area-inset-top,0px) + 14px)}
+  #menu h1{font-size:clamp(32px,9vw,48px)}
+  .rooms{gap:8px}
+  .room{padding:10px 16px}
+  .card{gap:8px;padding:16px 18px}.card h2{font-size:30px}
+  .card .hearts svg{width:28px;height:25px}
+  #hint,#hopHint,#golfHint{bottom:calc(env(safe-area-inset-bottom,0px) + 62px)}
+}
+@media (max-height:420px){
+  .portrait{width:84px;height:84px;border-width:4px}
+  #menuDog{width:72px;height:86px;margin-bottom:-9px}
+  #menu{flex-direction:column;gap:8px}
+  #menu h1{font-size:30px}
+  .num{font-size:24px}.card h2{font-size:26px}
+}
 @media (prefers-reduced-motion:reduce){#toast,.room,#windArrow{transition:none}}
 </style>
 </head>
@@ -214,7 +273,7 @@ table.card9 .blank{opacity:.3}
 <div id="golfCard" hidden><div class="paper" id="golfPaper"></div></div>
 <div id="golfMaking" hidden>Making a new hole&hellip;</div>
 <div id="golfHint" hidden>Drag back anywhere, then let go to putt.</div>
-<div class="toggles"><button class="btn" id="musicBtn" type="button" aria-pressed="true">Music</button><button class="btn" id="muteBtn" type="button" aria-pressed="true">Sound</button></div>
+<div class="toggles"><button class="btn" id="musicBtn" type="button" aria-pressed="true" aria-label="Music" title="Music"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V6l10-2v12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="7" cy="18" r="2.6" fill="currentColor"/><circle cx="17" cy="16" r="2.6" fill="currentColor"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button><button class="btn" id="muteBtn" type="button" aria-pressed="true" aria-label="Sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path class="slash" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
 <div id="hint" hidden>Flick toward Lulu. Harder goes farther. Aim into the wind.</div>
 <div id="toast"></div>
 
@@ -1244,8 +1303,10 @@ function generate(diff,cleared,depth){
 // ---------- game state ----------
 let diff='easy', lv=null, s=null, state='idle', levelNo=1, stateT=0, swipe=[], fxs=[], acc=0, last=performance.now(), lulu={mood:'happy',squash:0,look:0};
 let W=0,H=0,dpr=1,S=1,OX=0,OY=0;
+function freeTop(id,fb){ let m=0; for(const e of $(id).children){ const r=e.getBoundingClientRect(); if(r.height) m=Math.max(m,r.bottom); } return m?m+6:fb; }
+function freeBot(id,fb){ let m=H; for(const e of $(id).querySelectorAll('.btn,.pill')){ const r=e.getBoundingClientRect(); if(r.height) m=Math.min(m,r.top); } return m<H?H-m+6:fb; }
 function resize(){ dpr=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
-  const top=84, bot=64; S=Math.min(W*0.96/BW,(H-top-bot)/BH); OX=(W-S*BW)/2; OY=top+((H-top-bot)-S*BH)/2; }
+  const top=freeTop('dropHud',84), bot=freeBot('dropBottom',64); S=Math.min(W*0.96/BW,(H-top-bot)/BH); OX=(W-S*BW)/2; OY=top+((H-top-bot)-S*BH)/2; }
 addEventListener('resize',resize); resize();
 const X=x=>OX+x*S, Y=y=>OY+y*S;
 
@@ -1254,7 +1315,7 @@ function heartsHTML(n){ let h=''; for(let i=0;i<3;i++) h+=HEART_SVG.replace('<sv
 function updateHud(){ $('dropDiff').textContent=NAMES[diff]; $('dropLabel').textContent='Level '+levelNo; const got=s?s.hearts.filter(h=>h.got).length:0; $('dropHearts').innerHTML=heartsHTML(got); }
 function showUI(on){ for(const id of ['drop','dropHud','dropBottom']) $(id).hidden=!on; $('game').hidden=on; $('menu').hidden=on; for(const id of ['hud','bottom','hint']) $(id).hidden=true; }
 
-function start(d){ diff=d; window.activeGame='drop'; showUI(true); L.audio(); newLevel(); }
+function start(d){ diff=d; window.activeGame='drop'; showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
 function newLevel(){
   $('result').hidden=true; $('making').hidden=false; state='idle';
   setTimeout(()=>{ lv=generate(diff); levelNo=st0(diff).cleared+1; $('making').hidden=true; restart(); },40);
@@ -2387,7 +2448,7 @@ let W=0,H=0,dpr=1,hole=null,cam={s:1,ox:0,oy:0},tab=null,decor=null,view={S:1,OX
 function resize(){ dpr=Math.min(2,window.devicePixelRatio||1); W=innerWidth; H=innerHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px'; if(hole) layoutCamera(); }
 function layoutCamera(){
   const b=hole.bb;
-  const top=(parseFloat(getComputedStyle($('golfHud')).paddingTop)||12)+66, bot=(parseFloat(getComputedStyle($('golfBottom')).paddingBottom)||14)+48, side=14;
+  let top=0, bot=0; for(const e of $('golfHud').children){ const r=e.getBoundingClientRect(); if(r.height) top=Math.max(top,r.bottom+6); } for(const e of $('golfBottom').querySelectorAll('.btn')){ const r=e.getBoundingClientRect(); if(r.height) bot=Math.max(bot,H-r.top+6); } if(!top) top=78; if(!bot) bot=62; const side=14;
   const aw=W-2*side, ah=H-top-bot, bw=b.x1-b.x0, bh=b.y1-b.y0;
   cam.s=Math.max(0.1,Math.min(aw/bw,ah/bh,1.45));
   cam.ox=side+aw/2-(b.x0+bw/2)*cam.s; cam.oy=top+ah/2-(b.y0+bh/2)*cam.s;
