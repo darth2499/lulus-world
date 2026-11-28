@@ -417,6 +417,9 @@ table.card9 .blank{opacity:.3}
 #box{position:fixed;inset:0;z-index:1001;display:flex;align-items:center;justify-content:center;color:#FFF7EC;overflow:hidden;touch-action:manipulation;
   background:radial-gradient(circle at 50% 36%,#8A4A22 0,#4D2610 55%,#25100A 100%)}
 .bx-fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:5}
+.bx-gift{position:absolute;left:50%;top:50%;width:min(62vw,64vh,250px);transform:translate(-50%,-52%);will-change:transform}
+.bx-gift svg{display:block;width:100%;overflow:visible}
+.bx-gift #bxLid,.bx-gift #bxBase{transform-box:view-box}
 .bx-reel{position:absolute;left:0;right:0;top:50%;height:164px;margin-top:-82px;overflow:hidden;opacity:0;transition:opacity .25s;
   -webkit-mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(90deg,transparent,#000 12%,#000 88%,transparent)}
 .bx-strip{position:absolute;left:0;top:14px;display:flex;gap:8px;will-change:transform}
@@ -1846,19 +1849,23 @@ function giveLoop(st){ window.activeGame=st.prev; if(st.wasPaused) Loop.pause(tr
 
 // ----- mystery box opening -----
 const mbox=(()=>{
-  const CW=104, GAP=8, P=CW+GAP, N=46, WIN=38, T_REEL=5.6, T_REV=0.9;
+  const CW=104, GAP=8, P=CW+GAP, N=46, WIN=38, T_SHAKE=0.45, T_POP=0.3, T_REEL=5.6, T_REV=0.9;
   let root=null, isOpen=false, st={}, phase='idle', pt=0, item=null, isNew=false, count=0, strip=null, reel=null, vw=0, x0=0, x1=0, lastIdx=-1, lastTick=0, wornDone=false;
   let forced='', fx=null, fg=null, parts=[], fxOn=false, onDone=null, lastFocus=null, sparkT=0;
   const $q=s=>root.querySelector(s);
   function build(){
     root=document.createElement('div'); root.id='box'; root.hidden=true; root.setAttribute('role','dialog'); root.setAttribute('aria-modal','true'); root.setAttribute('aria-label','Mystery box');
     root.innerHTML=`<canvas class="bx-fx"></canvas>
+<div class="bx-gift" aria-hidden="true"><svg viewBox="0 0 200 200"><defs><linearGradient id="bxg1" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#E9A25E"/><stop offset="1" stop-color="#B8672F"/></linearGradient><linearGradient id="bxg2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F2B877"/><stop offset="1" stop-color="#D98B4A"/></linearGradient></defs>
+<ellipse cx="100" cy="188" rx="74" ry="8" fill="rgba(0,0,0,.28)"/>
+<g id="bxBase"><rect x="30" y="92" width="140" height="94" rx="10" fill="url(#bxg1)" stroke="rgba(60,25,5,.45)" stroke-width="2"/><rect x="88" y="92" width="24" height="94" fill="#FFF3DC"/><path d="M52 150c0-6 4-9 7-9s7 3 7 9c0 4-3 6-7 6s-7-2-7-6z" fill="rgba(255,247,236,.85)"/><circle cx="46" cy="136" r="3.600" fill="rgba(255,247,236,.85)"/><circle cx="55" cy="130" r="3.600" fill="rgba(255,247,236,.85)"/><circle cx="65" cy="130" r="3.600" fill="rgba(255,247,236,.85)"/><circle cx="73" cy="136" r="3.600" fill="rgba(255,247,236,.85)"/></g>
+<g id="bxLid"><rect x="22" y="66" width="156" height="34" rx="10" fill="url(#bxg2)" stroke="rgba(60,25,5,.45)" stroke-width="2"/><rect x="88" y="66" width="24" height="34" fill="#FFF3DC"/><path d="M100 66C78 66 58 58 62 44s32-2 38 22zM100 66c22 0 42-8 38-22s-32-2-38 22z" fill="#FFF3DC" stroke="rgba(60,25,5,.4)" stroke-width="2" stroke-linejoin="round"/><circle cx="100" cy="62" r="9" fill="#F7A8C4" stroke="rgba(60,25,5,.4)" stroke-width="2"/></g></svg></div>
 <div class="bx-reel" aria-hidden="true"><div class="bx-strip"></div><div class="bx-mark"></div></div>
 <div class="bx-result"><div class="bx-big"><canvas width="224" height="224"></canvas><b></b><i></i><em class="bx-new"></em></div>
 <div class="bx-info"><div class="bx-rar"></div><div class="bx-nm"></div><div class="bx-ct"></div><div class="bx-btns"><button type="button" class="btn primary bx-wear">Wear it</button><button type="button" class="btn bx-another"></button><button type="button" class="btn bx-done">Done</button></div></div></div>
 <div class="bx-skip" aria-hidden="true">Tap to skip</div>`;
     document.body.appendChild(root); fx=$q('.bx-fx'); fg=fx.getContext('2d'); strip=$q('.bx-strip'); reel=$q('.bx-reel');
-    root.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; if(phase==='reel') skip(); });
+    root.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; if(phase==='gift'||phase==='pop'||phase==='reel') skip(); });
     $q('.bx-wear').addEventListener('click',()=>{ if(item&&dress.equip(item.id)){ wornDone=true; sfx.click(); const b=$q('.bx-wear'); b.textContent='Wearing it ✓'; b.disabled=true; } });
     $q('.bx-done').addEventListener('click',()=>{ sfx.click(); close(); });
     $q('.bx-another').addEventListener('click',()=>{ sfx.click(); start(); });
@@ -1867,7 +1874,7 @@ const mbox=(()=>{
   function onKey(e){
     if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); if(phase==='result') close(); else skip(); }
     else if(e.key==='Tab'){ e.stopPropagation(); const f=[...root.querySelectorAll('button:not(:disabled)')].filter(b=>b.offsetParent); if(!f.length) return; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus(); } }
-    else if((e.key===' '||e.key==='Enter')&&phase==='reel'){ e.preventDefault(); skip(); }
+    else if((e.key===' '||e.key==='Enter')&&(phase==='gift'||phase==='pop'||phase==='reel')){ e.preventDefault(); skip(); }
   }
   function open(cb){
     if(isOpen||dress.boxes()<1) return false;
@@ -1890,15 +1897,16 @@ const mbox=(()=>{
     rearm(); item=(forced&&ITEM_BY_ID[forced])||dress.rollItem(); forced=''; count=dress.commit(item); isNew=count===1; wornDone=false;
     strip.innerHTML=''; const frag=document.createDocumentFragment();
     for(let i=0;i<N;i++) frag.appendChild(card(i===WIN?item:dress.rollItem())); strip.appendChild(frag);
-    root.classList.remove('rev','sr','show');
+    root.classList.remove('rev','sr','show'); $q('.bx-gift').style.cssText=''; $q('#bxLid').style.cssText=''; $q('#bxBase').style.cssText='';
     reel.style.opacity='0'; $q('.bx-skip').style.opacity=reducedUI?'0':'0.7';
     vw=innerWidth; const off=CW*(0.14+0.72*Math.random()); x0=vw/2-CW/2; x1=vw/2-(WIN*P+off); strip.style.transform=`translate3d(${x0}px,0,0)`; lastIdx=-1; parts.length=0;
     const b=$q('.bx-wear'); b.textContent='Wear it'; b.disabled=false;
-    phase='reel'; pt=0; reel.style.opacity='1'; if(reducedUI) strip.style.transform=`translate3d(${x1}px,0,0)`;
-    sfx.popBox(); if(!reducedUI) burst(26,['#FFE08A','#FF9AB8','#FFFFFF','#8FD8F0'],220,innerWidth/2,innerHeight/2); Loop.kick();
+    phase=reducedUI?'reel':'gift'; pt=0; if(reducedUI){ $q('.bx-gift').style.display='none'; reel.style.opacity='1'; strip.style.transform=`translate3d(${x1}px,0,0)`; } else { $q('.bx-gift').style.display=''; sfx.rattle(); }
+    Loop.kick();
   }
   function skip(){
-    if(phase==='reel'){ strip.style.transform=`translate3d(${x1}px,0,0)`; reveal(); }
+    if(phase==='gift'||phase==='pop'){ $q('.bx-gift').style.display='none'; reel.style.opacity='1'; }
+    if(phase==='gift'||phase==='pop'||phase==='reel'){ strip.style.transform=`translate3d(${x1}px,0,0)`; reveal(); }
   }
   function burst(n,cols,speed,x,y){ for(let i=0;i<n;i++){ const a=Math.random()*TAU_, v=speed*(0.35+Math.random()*0.8); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-speed*0.25,g:520,life:0,max:0.7+Math.random()*0.7,r:2+Math.random()*4,c:cols[i%cols.length],k:Math.random()<0.5?0:1,rot:Math.random()*6,vr:(Math.random()-0.5)*12}); } fxOn=true; }
   function confetti(n,cols){ for(let i=0;i<n;i++) parts.push({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*0.5,vx:(Math.random()-0.5)*90,vy:90+Math.random()*160,g:60,life:0,max:2.6+Math.random()*1.4,r:4+Math.random()*5,c:cols[i%cols.length],k:2,rot:Math.random()*6,vr:(Math.random()-0.5)*9}); fxOn=true; }
@@ -1922,7 +1930,18 @@ const mbox=(()=>{
   function frame(now){
     if(!isOpen) return; if(!frame.last) frame.last=now; const dt=Math.min(0.05,Math.max(0,(now-frame.last)/1000)); frame.last=now;
     if(phase!=='idle'&&phase!=='result') pt+=dt;
-    if(phase==='reel'){
+    const gift=$q('.bx-gift');
+    if(phase==='gift'){
+      const u=Math.min(1,pt/T_SHAKE);
+      gift.style.transform=`translate(-50%,-52%) rotate(${(Math.sin(u*Math.PI*2)*10).toFixed(2)}deg) scale(${(1+0.06*Math.sin(u*Math.PI)).toFixed(3)})`;
+      if(u>=1){ phase='pop'; pt=0; sfx.popBox(); reel.style.opacity='1'; const gr=gift.getBoundingClientRect(); burst(34,['#FFE08A','#FF9AB8','#FFFFFF','#8FD8F0'],300,gr.left+gr.width/2,gr.top+gr.height*0.35); }
+    } else if(phase==='pop'){
+      const u=Math.min(1,pt/T_POP), lid=$q('#bxLid'), base=$q('#bxBase');
+      lid.style.transform=`translateY(${(-90*ease(u)).toFixed(1)}px) rotate(${(-24*u).toFixed(1)}deg)`; lid.style.opacity=String(1-u); lid.style.transformOrigin='100px 80px';
+      base.style.transformOrigin='100px 186px'; base.style.transform=`scale(${(1+0.12*Math.sin(u*Math.PI)).toFixed(3)})`; base.style.opacity=String(u<0.6?1:1-(u-0.6)/0.4);
+      gift.style.transform='translate(-50%,-52%)';
+      if(u>=1){ phase='reel'; pt=0; gift.style.display='none'; reel.style.opacity='1'; lastIdx=-1; }
+    } else if(phase==='reel'){
       const T=reducedUI?0.5:T_REEL, u=Math.min(1,pt/T);
       if(reducedUI){ strip.style.opacity=String(u); } else {
         const x=x0+(x1-x0)*ease(u); strip.style.transform=`translate3d(${x.toFixed(1)}px,0,0)`;
