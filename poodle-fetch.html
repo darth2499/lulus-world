@@ -376,9 +376,11 @@ table.card9 .blank{opacity:.3}
 .wd-tile.lock{background:rgba(255,255,255,.35);border-style:dashed;border-color:color-mix(in srgb,var(--rc) 45%,transparent);box-shadow:none;cursor:default}
 .wd-q{position:absolute;inset:0;display:grid;place-items:center;font:700 30px/1 var(--display);color:rgba(142,79,37,.3)}
 .wd-tile.eq{box-shadow:0 0 0 3px #fff,0 0 0 6px var(--leaf)}
-.wd-n,.wd-on{position:absolute;font:700 11px/1 var(--display);color:#fff;border-radius:9px;padding:3px 6px}
-.wd-n{right:3px;bottom:3px;background:rgba(43,29,20,.78)}
+.wd-on{position:absolute;font:700 11px/1 var(--display);color:#fff;border-radius:9px;padding:3px 6px}
 .wd-on{left:3px;top:3px;background:var(--leaf);padding:3px 5px}
+.wd-new{background:#E84D74;font:800 9px/1 var(--body);letter-spacing:.06em;padding:3px 5px;box-shadow:0 1px 0 rgba(90,20,40,.35)}
+.wd-tab{position:relative}
+.wd-tab.hasnew::before{content:"";position:absolute;top:3px;right:6px;width:9px;height:9px;border-radius:50%;background:#E84D74;box-shadow:0 0 0 2px #fff}
 .wd-tile.sr::after,.bx-big.sr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 34%,rgba(255,255,255,.7) 50%,transparent 66%);transform:translateX(-130%);animation:wdsh 2.6s ease-in-out infinite}
 @keyframes wdsh{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media (min-width:400px){.wd-grid{--cols:4}}
@@ -444,6 +446,12 @@ table.card9 .blank{opacity:.3}
 }
 @media (prefers-reduced-motion:reduce){.wd-tile.sr::after,.bx-big.sr::after{animation:none;display:none}.bx-info{transition:opacity .2s;transform:none}}
 /* DRESSCSS>> */
+#daily{position:fixed;inset:0;z-index:300;display:flex;align-items:center;justify-content:center;background:rgba(43,29,20,.5);padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+#daily[hidden]{display:none}
+#daily .card{gap:10px}
+#daily h2{font-size:28px;line-height:1.1;text-wrap:balance}
+#daily .btn{min-height:44px;min-width:96px}
+@media (max-height:430px){#daily .card{padding:12px 18px;gap:6px}#daily h2{font-size:22px}}
 </style>
 
 <canvas id="game" aria-label="Fetch the Ball: flick the ball toward Lulu"></canvas>
@@ -1038,12 +1046,23 @@ BS(S_,'Golden Glitter Boots',g=>{ const gold=grad_(g,-26,-28,26,18,['#FFF0B0','#
 
 // ----- wardrobe state (saved) -----
 const WKEY='luluWardrobe';
-let wd={owned:{},equipped:{},opened:0};
+let wd={owned:{},equipped:{},opened:0,worn:{}};
 try{ const o=JSON.parse(localStorage.getItem(WKEY)||'null'); if(o&&typeof o==='object'){
   if(o.owned&&typeof o.owned==='object') for(const k in o.owned) if(ITEM_BY_ID[k]&&+o.owned[k]>0) wd.owned[k]=Math.floor(+o.owned[k]);
   if(o.equipped&&typeof o.equipped==='object') for(const c in o.equipped){ const it=ITEM_BY_ID[o.equipped[c]]; if(it&&it.cat===c&&wd.owned[it.id]) wd.equipped[c]=it.id; }
-  wd.opened=Math.max(0,Math.floor(+o.opened||0)); } }catch(e){}
+  wd.opened=Math.max(0,Math.floor(+o.opened||0));
+  // 'worn' = worn at least once; a box item that isn't in it is "new". Saves from before this existed count everything owned as worn.
+  if(o.worn&&typeof o.worn==='object'){ for(const k in o.worn) if(wd.owned[k]&&o.worn[k]) wd.worn[k]=1; } else for(const k in wd.owned) wd.worn[k]=1;
+  for(const c in wd.equipped) wd.worn[wd.equipped[c]]=1; } }catch(e){}
 const saveWd=()=>{ try{ localStorage.setItem(WKEY,JSON.stringify(wd)); }catch(e){} };
+// ----- daily mystery box: device clock + localStorage only (works offline); missed days stack up -----
+const DKEY='luluDaily';
+const dayStr=d=>{ d=d||new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
+const dayNum=str=>{ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(str||''); return m?Math.round(Date.UTC(+m[1],+m[2]-1,+m[3])/864e5):NaN; };
+let daily={start:dayStr(),claimed:0}, dailyOk=false;
+try{ const o=JSON.parse(localStorage.getItem(DKEY)||'null'); if(o&&typeof o==='object'&&isFinite(dayNum(o.start))){ daily.start=o.start; daily.claimed=Math.max(0,Math.floor(+o.claimed||0)); } else localStorage.setItem(DKEY,JSON.stringify(daily)); dailyOk=true; }catch(e){}
+const saveDaily=()=>{ try{ localStorage.setItem(DKEY,JSON.stringify(daily)); }catch(e){} };
+const dailyAvail=()=>{ if(!dailyOk) return 0; const n=dayNum(dayStr())-dayNum(daily.start)+1-daily.claimed; return isFinite(n)?Math.max(0,n):0; };
 let dbuilds=0, equip={}, dressSig='', dressed=null, dressedFor='', dressedOn=false;
 function syncEquip(){ equip={}; for(const c in wd.equipped){ const it=ITEM_BY_ID[wd.equipped[c]]; if(it) equip[c]=it; } dressSig=CATS.map(c=>wd.equipped[c[0]]||'').join('|'); }
 syncEquip();
@@ -1119,11 +1138,12 @@ const itemsOf=cat=>WARD_ITEMS.filter(i=>i.cat===cat), itemsOfRarity=r=>WARD_ITEM
 function rollRarity(rnd){ let x=(rnd||Math.random)(), a=0; for(const r of RAR_ORDER){ a+=RAR[r].p; if(x<a) return r; } return 'common'; }
 function rollItem(rnd){ rnd=rnd||Math.random; const l=itemsOfRarity(rollRarity(rnd)); return l[Math.floor(rnd()*l.length)%l.length]; }
 const dress={ITEMS:WARD_ITEMS,BY_ID:ITEM_BY_ID,CATS,RAR,RAR_ORDER,itemsOf,itemsOfRarity,rollRarity,rollItem,itemIcon,itemAloneIcon,
-  owned:id=>wd.owned[id]||0, ownedKinds:()=>Object.keys(wd.owned).length, opened:()=>wd.opened, equippedId:cat=>wd.equipped[cat]||'',
-  boxes:()=>Math.max(0,ach.count()-wd.opened),
+  owned:id=>wd.owned[id]||0, isNew:id=>!!wd.owned[id]&&!wd.worn[id], newIn:cat=>WARD_ITEMS.some(i=>i.cat===cat&&!!wd.owned[i.id]&&!wd.worn[i.id]), ownedKinds:()=>Object.keys(wd.owned).length, opened:()=>wd.opened, equippedId:cat=>wd.equipped[cat]||'',
+  dailyAvail,dayStr,
+  boxes:()=>Math.max(0,ach.count()-wd.opened)+dailyAvail(),
   // commit one opened box: counts it, adds the item, returns how many she now owns
-  commit(it){ wd.opened++; wd.owned[it.id]=(wd.owned[it.id]||0)+1; saveWd(); return wd.owned[it.id]; },
-  equip(id){ const it=ITEM_BY_ID[id]; if(!it||!wd.owned[id]) return false; wd.equipped[it.cat]=id; saveWd(); syncEquip(); return true; },
+  commit(it){ const useDaily=dailyAvail()>0; if(!useDaily) wd.opened++; wd.owned[it.id]=(wd.owned[it.id]||0)+1; saveWd(); if(useDaily){ daily.claimed++; saveDaily(); } return wd.owned[it.id]; },
+  equip(id){ const it=ITEM_BY_ID[id]; if(!it||!wd.owned[id]) return false; wd.equipped[it.cat]=id; wd.worn[id]=1; saveWd(); syncEquip(); return true; },
   unequip(cat){ delete wd.equipped[cat]; saveWd(); syncEquip(); },
   clearAll(){ wd.equipped={}; saveWd(); syncEquip(); },
   state:()=>wd, dressedBuilds:()=>dbuilds, sig:()=>dressSig};
@@ -1984,14 +2004,14 @@ const wardrobe=(()=>{
     else { dress.equip(id); say(`<b>${escH(it.name)}</b> <span style="color:${col}">${RAR[it.rarity].name}</span>`); sfx.pop(); }
     renderGrid();
   }
-  function renderTabs(){ root.querySelectorAll('.wd-tab').forEach(b=>{ const c=b.dataset.c, l=itemsOf(c); b.setAttribute('aria-selected',String(c===cat)); b.querySelector('small').textContent=l.filter(i=>dress.owned(i.id)).length+'/'+l.length; b.classList.toggle('wearing',!!dress.equippedId(c)); }); }
+  function renderTabs(){ root.querySelectorAll('.wd-tab').forEach(b=>{ const c=b.dataset.c, l=itemsOf(c); b.setAttribute('aria-selected',String(c===cat)); b.querySelector('small').textContent=l.filter(i=>dress.owned(i.id)).length+'/'+l.length; b.classList.toggle('wearing',!!dress.equippedId(c)); const nw=dress.newIn(c); b.classList.toggle('hasnew',nw); b.setAttribute('aria-label',nw?(b.title+', has new items'):b.title); }); }
   function renderGrid(){
     const grid=$q('.wd-grid'); grid.innerHTML=''; const frag=document.createDocumentFragment();
     for(const it of itemsOf(cat)){
       const n=dress.owned(it.id), eq=dress.equippedId(cat)===it.id, col=RAR[it.rarity].col, b=document.createElement('button'); b.type='button'; b.className='wd-tile'+(n?'':' lock')+(eq?' eq':'')+(it.rarity==='super'&&n?' sr':''); b.dataset.id=it.id; b.setAttribute('role','listitem');
       b.style.setProperty('--rc',col); b.setAttribute('aria-pressed',String(eq));
-      b.setAttribute('aria-label',n?`${it.name}, ${RAR[it.rarity].name}${n>1?', '+n+' owned':''}${eq?', worn':''}`:`Not found yet, ${RAR[it.rarity].name}`);
-      if(n){ const c=document.createElement('canvas'); c.width=c.height=112; c.getContext('2d').drawImage(itemIcon(it),0,0); b.appendChild(c); if(n>1){ const k=document.createElement('span'); k.className='wd-n'; k.textContent='×'+n; b.appendChild(k); } if(eq){ const k=document.createElement('span'); k.className='wd-on'; k.textContent='✓'; b.appendChild(k); } }
+      b.setAttribute('aria-label',n?`${it.name}, ${RAR[it.rarity].name}${n>1?', '+n+' owned':''}${eq?', worn':''}${dress.isNew(it.id)?', new':''}`:`Not found yet, ${RAR[it.rarity].name}`);
+      if(n){ const c=document.createElement('canvas'); c.width=c.height=112; c.getContext('2d').drawImage(itemIcon(it),0,0); b.appendChild(c); if(eq){ const k=document.createElement('span'); k.className='wd-on'; k.textContent='✓'; b.appendChild(k); } else if(dress.isNew(it.id)){ const k=document.createElement('span'); k.className='wd-on wd-new'; k.textContent='NEW'; k.setAttribute('aria-hidden','true'); b.appendChild(k); } }
       else b.innerHTML='<span class="wd-q">?</span>';
       frag.appendChild(b);
     }
@@ -2697,6 +2717,28 @@ window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
 Loop.kick();
+// ----- daily box pop-up: once per launch on the home screen, and again when a new day is seen on return -----
+(()=>{
+  let card=null, lastDay='', lastFocus=null;
+  const free=()=>{ const q=id=>document.getElementById(id); const hid=id=>{ const e=q(id); return !e||e.hidden; };
+    return mode==='menu'&&!$('menu').hidden&&!$('homeScreen').hidden&&hid('book')&&hid('box')&&hid('ward')&&hid('gmenu')&&!(q('toast')&&q('toast').classList.contains('show')); };
+  function close(){ if(!card) return; card.hidden=true; removeEventListener('keydown',onKey,true); try{ if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true}); }catch(e){} }
+  function onKey(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); sfx.click(); close(); }
+    else if(e.key==='Tab'){ e.stopPropagation(); const f=[...card.querySelectorAll('button')]; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i===f.length-1||i<0)){ e.preventDefault(); f[0].focus(); } } }
+  function show(){
+    const n=dress.boxes()>0?dailyAvail():0; if(n<1) return; lastDay=dayStr();
+    if(!card){ card=document.createElement('div'); card.id='daily'; card.setAttribute('role','dialog'); card.setAttribute('aria-modal','true'); card.setAttribute('aria-labelledby','dailyT');
+      card.innerHTML='<div class="card"><h2 id="dailyT">Lulu\u2019s daily box is here!</h2><p id="dailyN"></p><div class="row"><button type="button" class="btn primary" id="dailyGo">Open</button><button type="button" class="btn" id="dailyLater">Later</button></div></div>';
+      document.body.appendChild(card);
+      card.querySelector('#dailyLater').addEventListener('click',()=>{ sfx.click(); close(); });
+      card.querySelector('#dailyGo').addEventListener('click',()=>{ sfx.click(); audio(); close(); mbox.open(()=>{ showMenu('home'); }); }); }
+    card.querySelector('#dailyN').textContent=n>1?'You have '+n+' daily boxes':''; card.querySelector('#dailyN').hidden=n<2;
+    lastFocus=document.activeElement; card.hidden=false; addEventListener('keydown',onKey,true); try{ card.querySelector('#dailyGo').focus({preventScroll:true}); }catch(e){} }
+  function tryShow(left){ if(card&&!card.hidden) return; if(free()) show(); else if(left>0) setTimeout(()=>tryShow(left-1),700); }
+  const start=()=>setTimeout(()=>tryShow(6),900);
+  if(document.readyState==='complete') start(); else addEventListener('load',start);
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden||dayStr()===lastDay) return; if(free()) show(); });
+})();
 // one-time retro unlock of what saved stats already prove, shortly after the menu has painted
 if(document.readyState==='complete') setTimeout(()=>ach.retro(),500); else addEventListener('load',()=>setTimeout(()=>ach.retro(),500));
 })();
