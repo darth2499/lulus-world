@@ -2787,7 +2787,7 @@ function luluSad(){ lu.mood='sad'; lu.moodT=1.6; }
 
 // ---------- Lulu fetches the ball (double par) ----------
 let ft=null, ftLog=[];
-const FT_SC=0.62, MOUTH_H=186; // table scale; sprite px from her feet up to the carried ball (mouth at 150,163)
+const MOUTH_H=186; // Lulu keeps her lawn size on the table; sprite px from her feet up to the carried ball (mouth at 150,163)
 function dijk(h,src,thr){
   const N=GX*GY, D=new Float64Array(N).fill(1e9), P=new Int32Array(N).fill(-1), clr=h.clr, heap=[];
   const push=(d,i)=>{ let k=heap.length; heap.push([d,i]); while(k>0){ const q=(k-1)>>1; if(heap[q][0]<=heap[k][0]) break; const t=heap[q]; heap[q]=heap[k]; heap[k]=t; k=q; } };
@@ -2843,7 +2843,7 @@ function planLawn(){
   return {lawn,P:ctr(P),X:ctr(X)};
 }
 function planFetch(){
-  const h=hole, k=LH*FT_SC/360, mo=MOUTH_H*k, lw=planLawn(); if(!lw) return null;
+  const h=hole, k=LH*lu.sc/360, mo=MOUTH_H*k, lw=planLawn(); if(!lw) return null;
   for(const thr of [22,18,14,11,9]){
     const gI=nearestCell(h,ball.x,ball.y+mo,thr); if(gI<0) continue;
     // where she stands to drop it: a little below the cup so her body does not cover it
@@ -2876,7 +2876,7 @@ function skipFetch(){
   lu.x=p.X.x; lu.y=p.X.y; endFetch(); lu.mood='catch'; lu.moodT=1.2; lu.hopT=0;
 }
 function fetchUpdate(dt){
-  const f=ft, p=f.plan, sct=FT_SC; f.t+=dt; f.T+=dt;
+  const f=ft, p=f.plan, sct=p.sc0; f.t+=dt; f.T+=dt;
   let leanT=0, sqy=0, z=0; lu.mv=false;
   const run=path=>{ f.s=Math.min(path.L,f.s+p.spd*dt); const q=posAt(path,f.s), dx=q.x-lu.x, dy=q.y-lu.y, d=Math.hypot(dx,dy); lu.x=q.x; lu.y=q.y;
     if(d>0.01){ lu.mv=true; lu.walkT+=d*0.03; leanT=clamp(dx/d,-1,1)*0.2; lu.look=clamp(dx/d*1.5,-1,1); }
