@@ -1215,7 +1215,7 @@ function startLevel(l){
   const first=pickSpot(); dog.hx=dog.ox=first.x; dog.hz=dog.z=first.z; PLANE=first.z-0.06;
   Object.assign(dog,{vy:0,air:false,hops:0,mood:'happy',plan:null}); ret=null; resetTimer=0;
   ballHome('ready'); newWind(); showSpot();
-  window.activeGame='fetch'; mode='play'; $('menu').hidden=true; $('hud').hidden=false; $('bottom').hidden=false;
+  window.activeGame='fetch'; music.setTrack('fetch'); mode='play'; $('menu').hidden=true; $('hud').hidden=false; $('bottom').hidden=false;
   $('hint').hidden=thrown; $('hint').style.opacity=1;
   audio();
 }
@@ -1225,7 +1225,7 @@ let toastT=0;
 function toast(msg){ const t=$('toast'); t.textContent=msg; t.classList.add('show'); toastT=1.1; }
 
 // ---------- audio ----------
-let ac=null, noiseBuf=null, sfxBus=null, musicBus=null, ambBus=null, ambFilter=null, echo=null;
+let ac=null, noiseBuf=null, sfxBus=null, musicBus=null, musicVol=null, ambBus=null, ambFilter=null, echo=null;
 let ambSrc=null, ambStopT=0, ambVol=-1, ambFreq=-1, idleAt=0, sleepT=0;
 function audio(){
   if(!ac){ if(muted) return; try{
@@ -1234,7 +1234,8 @@ function audio(){
     const comp=ac.createDynamicsCompressor(); comp.connect(ac.destination);
     const master=ac.createGain(); master.gain.value=0.9; master.connect(comp);
     sfxBus=ac.createGain(); sfxBus.connect(master);
-    musicBus=ac.createGain(); musicBus.gain.value=0; musicBus.connect(master);
+    musicVol=ac.createGain(); musicVol.gain.value=0; musicVol.connect(master);
+    musicBus=ac.createGain(); musicBus.connect(musicVol); // musicBus is the per-track crossfade fader, musicVol the on/off level
     // a soft echo that only the music melody feeds
     echo=ac.createDelay(1); echo.delayTime.value=0.42; const fb=ac.createGain(); fb.gain.value=0.32; const eg=ac.createGain(); eg.gain.value=0.5;
     const elp=ac.createBiquadFilter(); elp.type='lowpass'; elp.frequency.value=1800;
@@ -1266,7 +1267,7 @@ function quietAudio(){ music.stop(); clearTimeout(sleepT); sleepT=0; clearTimeou
 function applyMix(){
   if(!ac) return; const t=ac.currentTime;
   sfxBus.gain.setTargetAtTime(muted?0:1,t,0.05);
-  musicBus.gain.setTargetAtTime(musicOn&&!muted?0.5:0,t,0.3);
+  musicVol.gain.setTargetAtTime(musicOn&&!muted?0.5:0,t,0.3);
   if(musicOn&&!muted&&!document.hidden) music.start(); else music.stop();
   setAmbience();
 }
@@ -1335,7 +1336,8 @@ const sfx={
   rattle(){ if(!ac) return; const t=ac.currentTime; for(let i=0;i<5;i++) tone(sfxBus,'triangle',900-i*60,t+i*0.045,0.04,0.06*(1-i*0.14),{to:600}); }
 };
 
-// ---------- music: a bright little loop in F, built from oscillators ----------
+// ---------- music: one small track table. "home" is the original bright loop in F; each game has its own tune ----------
+// A track is {bpm, swing (0..0.33 of a step, delays the off-beat steps), len (steps, 8 per bar), step(step,t,spb)}. Steps are 8th notes.
 const CHORDS=[{r:53,q:[0,4,7]},{r:50,q:[0,3,7]},{r:46,q:[0,4,7]},{r:48,q:[0,4,7]}];
 const _=0, MELODY=[
   [72,_,77,_,81,79,77,_],[74,_,77,_,81,_,79,77],[74,_,77,79,81,_,77,_],[79,_,_,77,79,81,_,_],
@@ -1352,11 +1354,120 @@ function playStep(step,t,spb){
   if(s===0||s===4) tone(musicBus,'sine',130,t,0.16,0.22,{to:45});
   if(s===2||s===6) noiseHit(musicBus,t,0.09,0.06,'bandpass',1800,0.8);
 }
-const music={timer:null,step:0,next:0,
-  start(){ if(this.timer||!ac) return; this.next=ac.currentTime+0.12; this.timer=setInterval(()=>this.tick(),50); },
+// --- tiny score helpers: chords as names ("Em7/A7" = two chords in one bar), melodies as 8 slots per bar ("." rest, "-" holds) ---
+const NOTE_PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, CHORD_Q={'':[0,4,7],m:[0,3,7],maj7:[0,4,7,11],m7:[0,3,7,10],'7':[0,4,7,10]};
+const pcOf=n=>(NOTE_PC[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+12)%12;
+const nameMidi=s=>{ const m=/^([A-G][#b]?)(-?\d)$/.exec(s); return 12*(+m[2]+1)+pcOf(m[1]); };
+const prog=str=>str.trim().split(/\s+/).map(b=>b.split('/').map(c=>{ const m=/^([A-G][#b]?)(.*)$/.exec(c); return {pc:pcOf(m[1]),q:CHORD_Q[m[2]]}; }));
+const atOrAbove=(pc,lo)=>lo+(((pc-lo)%12)+12)%12;
+const chordAt=(P,bar,s)=>{ const b=P[bar]; return b.length>1&&s>=4?b[1]:b[0]; };
+function mel(str){
+  const tk=[]; str.trim().split('|').forEach(b=>{ const w=b.trim().split(/\s+/); for(let i=0;i<8;i++) tk.push(w[i]||'.'); });
+  const n=[], d=[]; for(let i=0;i<tk.length;i++){ if(tk[i]==='.'||tk[i]==='-'){ n.push(0); d.push(0); continue; }
+    let k=1; while(tk[i+k]==='-') k++; n.push(nameMidi(tk[i])); d.push(k); }
+  return {n,d,bars:tk.length/8};
+}
+const play=(m,step,t,spb,type,vol,o,lenK,send)=>{ const x=m.n[step]; if(!x) return; o=Object.assign({send:send},o||{});
+  tone(musicBus,type,hz(x),t,Math.max(0.16,spb*m.d[step]*(lenK||1)),vol,o); };
+
+// fetch: a sunny afternoon in the park. G major, 116 bpm, ukulele arpeggios + whistled tune, shaker and claps; stomps join in B.
+const FETCH_P=prog('G D Em C G D C D  C G Am D Em C D G');
+const FETCH_M=mel(`B4 . D5 - G5 - E5 D5 | F#5 - A5 - F#5 . E5 D5 | E5 . G5 - B4 . D5 E5 | E5 - D5 - C5 . . . |
+  B4 . D5 - G5 - A5 B5 | A5 - F#5 - D5 . F#5 A5 | G5 - E5 - C5 . D5 E5 | D5 - - - F#5 . E5 D5 |
+  E5 . G5 - C6 - B5 G5 | B5 - G5 - D5 . G5 B5 | A5 - E5 - C5 . E5 A5 | F#5 - A5 - D6 - C6 A5 |
+  G5 - E5 - B4 . E5 G5 | E5 - G5 - C6 - G5 E5 | F#5 . A5 - F#5 . D5 F#5 | G5 - - - - - . .`);
+function fetchStep(step,t,spb){
+  const bar=(step>>3)%16, s=step&7, B=bar>=8, c=FETCH_P[bar][0], r=atOrAbove(c.pc,43), q=c.q, ub=atOrAbove(c.pc,60);
+  if(s===0) tone(musicBus,'triangle',hz(r),t,spb*3,0.17);
+  if(s===4) tone(musicBus,'triangle',hz(r+7),t,spb*2,0.12);
+  if(B&&s===6) tone(musicBus,'triangle',hz(r+12),t,spb*1.5,0.08);
+  const k=(B?[0,1,2,3,2,1,2,1]:[0,2,1,2,0,2,1,2])[s];
+  tone(musicBus,'triangle',hz(k===3?ub+12:ub+q[k]),t,0.22,s%4===0?0.07:0.05,{a:0.004});
+  if(s&1) noiseHit(musicBus,t,0.03,0.035,'highpass',6500);
+  if(s===2||s===6) noiseHit(musicBus,t,0.07,B?0.07:0.05,'bandpass',1500,1);
+  if(B&&(s===0||s===4)) tone(musicBus,'sine',120,t,0.14,0.16,{to:50});
+  play(FETCH_M,step,t,spb,'sine',0.07,{a:0.03},1.1,echo);
+}
+
+// drop: a cosy kitchen. C major with A-minor colour, 96 bpm, marimba and pizzicato plinks, soft bass, sparse ticks; a quiet pad joins in B.
+const DROP_P=prog('C Am F G C Am Dm G  F G Em Am Dm G C G');
+const DROP_M=mel(`E5 . . G5 . E5 D5 . | C5 . E5 . A5 . G5 . | A5 . C6 . A5 . F5 . | G5 . D5 . . B5 . G5 |
+  E5 . G5 . C6 . G5 . | E5 . . C5 . E5 A5 . | D5 . F5 . A5 . F5 . | G5 . . F5 . D5 B4 . |
+  C6 . A5 . F5 . A5 . | B5 . G5 . D5 . G5 . | G5 . E5 . B4 . E5 G5 | A5 . E5 . C5 . E5 . |
+  F5 . A5 . D6 . A5 . | B5 . G5 . D5 . B4 . | C6 . . G5 . E5 . C5 | D5 . . . G4 . B4 D5`);
+const DROP_PLINK={0:0,3:2,5:1,7:2};
+function dropStep(step,t,spb){
+  const bar=(step>>3)%16, s=step&7, B=bar>=8, c=DROP_P[bar][0], r=atOrAbove(c.pc,43), q=c.q, ub=atOrAbove(c.pc,60);
+  if(s===0) tone(musicBus,'triangle',hz(r),t,spb*3,0.15);
+  if(s===4) tone(musicBus,'triangle',hz(r+7),t,spb*2,0.09);
+  const pk=DROP_PLINK[s]; if(pk!==undefined) tone(musicBus,'triangle',hz(ub+12+q[pk]),t,0.18,0.05,{a:0.004});
+  const x=DROP_M.n[step]; if(x){ tone(musicBus,'sine',hz(x),t,0.32,0.075,{a:0.004,send:echo}); tone(musicBus,'sine',hz(x+24),t,0.07,0.012,{a:0.002}); }
+  if(!B){ if(s===4) noiseHit(musicBus,t,0.03,0.05,'bandpass',3200,3); }
+  else { if(s===2||s===6) noiseHit(musicBus,t,0.03,0.05,'bandpass',3200,3); if(s===0) tone(musicBus,'sine',110,t,0.14,0.1,{to:55});
+    if(s===0) q.forEach(iv=>tone(musicBus,'sine',hz(r+12+iv),t,spb*8,0.03,{a:0.3})); }
+}
+
+// hop: a dreamy bedtime sky. E-flat major, 128 bpm, bright triangle arpeggios, soft pad, bouncy octave bass, crisp hats; a soft kick joins in B.
+const HOP_P=prog('Eb Bb Cm Ab Eb Bb Ab Bb  Ab Eb Fm Bb Cm Ab Bb Bb');
+const HOP_M=mel(`Bb4 . Eb5 G5 - Bb5 - G5 | F5 . D5 F5 - Bb5 - F5 | Eb5 . G5 C6 - G5 - Eb5 | Eb5 . Ab5 C6 - Ab5 - Eb5 |
+  G5 . Bb5 Eb6 - Bb5 - G5 | D6 . Bb5 F5 - Bb5 - D6 | C6 . Ab5 Eb5 - Ab5 - C6 | D6 - Bb5 - F5 . G5 Ab5 |
+  C6 - Eb6 - C6 . Ab5 C6 | Bb5 - G5 - Eb5 . G5 Bb5 | C6 - Ab5 - F5 . Ab5 C6 | D6 - Bb5 - F5 . Bb5 D6 |
+  Eb6 - C6 - G5 . C6 Eb6 | C6 - Ab5 - Eb5 . Ab5 C6 | D6 . F6 - D6 . Bb5 . | Bb5 - - - . . D5 F5`);
+function hopStep(step,t,spb){
+  const bar=(step>>3)%16, s=step&7, B=bar>=8, c=HOP_P[bar][0], r=atOrAbove(c.pc,44), q=c.q, ub=atOrAbove(c.pc,B?72:60);
+  if(s===0||s===4) tone(musicBus,'triangle',hz(r),t,spb*1.6,s?0.14:0.17);
+  if(s===2||s===6) tone(musicBus,'triangle',hz(r+12),t,spb*1.2,0.09);
+  const k=[0,1,2,3,2,1,2,3][s]; tone(musicBus,'triangle',hz(k===3?ub+12:ub+q[k]),t,0.2,s%4===0?0.05:0.038,{a:0.004});
+  if(s===0) q.forEach(iv=>tone(musicBus,'sine',hz(atOrAbove(c.pc,48)+iv),t,spb*8,0.03,{a:0.25}));
+  if(s&1) noiseHit(musicBus,t,B&&s===7?0.09:0.025,0.04,'highpass',8500);
+  if(B&&(s===0||s===4)) tone(musicBus,'sine',130,t,0.14,0.16,{to:45});
+  play(HOP_M,step,t,spb,'triangle',0.06,{a:0.02},1.4,echo);
+}
+
+// golf: a relaxed lounge. D major, 92 bpm with swing, ii-V-I changes, walking bass, brushes and ride, electric-piano comping, vibraphone tune.
+const GOLF_P=prog('Dmaj7 Bm7 Em7 A7 Dmaj7 F#m7 Bm7 Em7/A7  Gmaj7 Gm7 F#m7 B7 Em7 A7 Dmaj7 Em7/A7');
+const GOLF_M=mel(`F#5 . A5 - C#6 - B5 A5 | A5 - F#5 . D5 . F#5 A5 | G5 - B5 - D6 - B5 G5 | E5 . G5 A5 - C#6 - E6 |
+  D6 - C#6 - A5 . F#5 A5 | A5 . C#6 - E6 - C#6 A5 | B5 - A5 - F#5 . D5 F#5 | G5 . B5 . A5 . C#6 . |
+  B5 - D6 - A5 . B5 D6 | Bb5 - D6 - G5 . Bb5 D6 | A5 - C#6 - F#5 . A5 C#6 | D#6 - B5 - F#5 . A5 B5 |
+  G5 - B5 - E5 . G5 B5 | C#6 - E6 - G5 . A5 C#6 | D6 - - - A5 . F#5 A5 | G5 . B5 . C#6 . E6 .`);
+function golfStep(step,t,spb){
+  const bar=(step>>3)%16, s=step&7, B=bar>=8, c=chordAt(GOLF_P,bar,s), q=c.q;
+  if(!(s&1)){ // walking bass on the quarter notes
+    const beat=s>>1, r=atOrAbove(c.pc,40); let n;
+    if(beat===0) n=r; else if(beat===1) n=r+q[1]; else if(beat===2) n=r+7;
+    else { const nx=P_next(bar); let nr=atOrAbove(nx.pc,40); if(nr-r>6) nr-=12; else if(r-nr>6) nr+=12; n=nr+(nr>r?-1:1); }
+    tone(musicBus,'triangle',hz(n),t,spb*1.8,0.15);
+  }
+  if(s===0||s===5) q.slice(1).forEach(iv=>tone(musicBus,'sine',hz(atOrAbove(c.pc,60)+iv),t,spb*2.5,0.028,{a:0.006}));
+  if(s===0||s===2||s===3||s===4||s===6||s===7) noiseHit(musicBus,t,0.05,0.035,'highpass',7000);
+  if(s===2||s===6) noiseHit(musicBus,t,0.12,0.05,'bandpass',2500,0.8);
+  const x=GOLF_M.n[step]; if(x){ tone(musicBus,'sine',hz(x),t,spb*GOLF_M.d[step]*1.5+0.3,0.055,{a:0.006,send:echo}); tone(musicBus,'sine',hz(x+24),t,0.08,0.01,{a:0.002}); }
+}
+function P_next(bar){ const nb=GOLF_P[(bar+1)%16]; return nb[0]; }
+
+const TRACKS={
+  home:{bpm:108,swing:0,len:64,step:playStep},
+  fetch:{bpm:116,swing:0,len:128,step:fetchStep},
+  drop:{bpm:96,swing:0.04,len:128,step:dropStep},
+  hop:{bpm:128,swing:0,len:128,step:hopStep},
+  golf:{bpm:92,swing:0.28,len:128,step:golfStep}
+};
+const music={timer:null,step:0,next:0,track:'home',playing:'home',swapAt:0,
+  start(){ if(this.timer||!ac) return; if(this.swapAt||this.playing!==this.track){ this.playing=this.track; this.step=0; this.swapAt=0; }
+    musicBus.gain.cancelScheduledValues(0); musicBus.gain.value=1; this.next=ac.currentTime+0.12; this.timer=setInterval(()=>this.tick(),50); },
   stop(){ if(this.timer){ clearInterval(this.timer); this.timer=null; } },
-  tick(){ const spb=60/108/2; if(this.next<ac.currentTime-0.2) this.next=ac.currentTime+0.05;
-    while(this.next<ac.currentTime+0.3){ playStep(this.step,this.next,spb); this.step=(this.step+1)%64; this.next+=spb; } }
+  // crossfade (~1 s: fade out, swap at the bottom, fade in) to another track; a no-op when it is already the current one
+  setTrack(name){
+    if(!TRACKS[name]||name===this.track) return; this.track=name;
+    if(!this.timer||!ac){ this.playing=name; this.step=0; this.swapAt=0; return; }
+    const t=ac.currentTime, g=musicBus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(0.0001,t+0.5); this.swapAt=t+0.5;
+  },
+  tick(){ const now=ac.currentTime; if(this.next<now-0.2) this.next=now+0.05;
+    while(this.next<now+0.3){
+      if(this.swapAt&&this.next>=this.swapAt){ const ts=this.next, g=musicBus.gain; this.playing=this.track; this.step=0; this.swapAt=0;
+        g.cancelScheduledValues(ts); g.setValueAtTime(0.0001,ts); g.linearRampToValueAtTime(1,ts+0.5); }
+      const T=TRACKS[this.playing], spb=60/T.bpm/2, sw=(this.step&1)?T.swing*spb:0;
+      T.step(this.step,this.next+sw,spb); this.step=(this.step+1)%T.len; this.next+=spb; } }
 };
 
 // ---------- achievements ----------
@@ -2637,7 +2748,7 @@ document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 let lastTouchEnd=0;
 document.addEventListener('touchend',e=>{ const now=Date.now(); if(now-lastTouchEnd<350&&e.target.closest&&!e.target.closest('input,textarea,#menuPortrait')) e.preventDefault(); lastTouchEnd=now; },{passive:false});
 function showMenu(screen){
-  gm.reset(); window.activeGame=null; mode='menu'; buildMenu();
+  gm.reset(); window.activeGame=null; music.setTrack('home'); mode='menu'; buildMenu();
   for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making','hop','hopHud','hopBottom','hopResult','hopHint','hopPow','golf','golfHud','golfBottom','golfIntro','golfBanner','golfCard','golfMaking','golfHint']) $(id).hidden=true; $('game').hidden=false;
   $('menu').hidden=false;
   for(const sc of ['home','fetch','drop','golf']) $(sc+'Screen').hidden=sc!==screen;
@@ -2726,7 +2837,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent='Updating…'; navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
-window.LuluShared={ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,drawFace,drawTail,drawLulu,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
+window.LuluShared={music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,drawFace,drawTail,drawLulu,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
 window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_K; } if(o.hx!=null) dog.hx=o.hx; if(o.hz!=null) dog.hz=o.hz; ball.T=0.5; launch.vx=0; launch.vy=0; launch.vz=1;
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
@@ -2928,7 +3039,7 @@ function heartsHTML(n){ let h=''; for(let i=0;i<3;i++) h+=HEART_SVG.replace('<sv
 function updateHud(){ $('dropDiff').textContent=NAMES[diff]; $('dropLabel').textContent='Level '+levelNo; const got=s?s.hearts.filter(h=>h.got).length:0; $('dropHearts').innerHTML=heartsHTML(got); }
 function showUI(on){ for(const id of ['drop','dropHud','dropBottom']) $(id).hidden=!on; $('game').hidden=on; $('menu').hidden=on; for(const id of ['hud','bottom','hint']) $(id).hidden=true; }
 
-function start(d){ diff=d; window.activeGame='drop'; L.ach.played('drop'); showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
+function start(d){ diff=d; window.activeGame='drop'; L.music.setTrack('drop'); L.ach.played('drop'); showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
 function newLevel(){
   $('result').hidden=true; $('making').hidden=false; state='idle';
   setTimeout(()=>{ lv=generate(diff); levelNo=st0(diff).cleared+1; dr.fails=0; dr.attempts=0; dr.replayWon=false; if(levelNo>=25) L.ach.unlock('lvl_25'); $('making').hidden=true; restart(); },40);
@@ -3285,7 +3396,7 @@ function reset(m){
   state='ready'; $('hopResult').hidden=true; $('hopHint').hidden=false; $('hopPow').hidden=true; updateHud();
 }
 function start(m){
-  window.activeGame='hop'; L.ach.played('hop'); showUI(true); L.audio(); askTilt();
+  window.activeGame='hop'; L.music.setTrack('hop'); L.ach.played('hop'); showUI(true); L.audio(); askTilt();
   setMode(ctlMode,false); reset(typeof m==='number'?m:0);
   last=performance.now();
 }
@@ -4722,7 +4833,7 @@ function loadHole(seed,diff,par,done){
 }
 function diffFor(i,n){ return clamp(0.02+(i/(n-1))*0.88+(Math.random()-0.5)*0.1,0,1); }
 function startMode(m,seedOverride){
-  window.activeGame='golf'; L.ach.played('golf'); showUI(true); L.audio(); mode=m; clearTimers();
+  window.activeGame='golf'; L.music.setTrack('golf'); L.ach.played('golf'); showUI(true); L.audio(); mode=m; clearTimers();
   if(m==='random'){ round=null; sessionVs=0; loadHole(seedOverride||randomSeed(),Math.random()*0.95); }
   else { round={n:m,base:seedOverride||randomSeed(),idx:0,res:[]}; round.pars=roundPars(m,round.base); loadHole(round.base,diffFor(0,m),round.pars[0]); }
 }
@@ -4937,8 +5048,8 @@ window.LuluGolf={
   state:()=>({st,strokes,mode,round:round&&{n:round.n,idx:round.idx,res:round.res},par:hole&&hole.par,seed:hole&&hole.seed,ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},sessionVs,cam,time,sinkInfo,flag:{lift:flagLift,a:flagA,introT},lu:{x:lu.x,y:lu.y,s:lu.s}}),
   setTime:t=>{ time=t-DT; }, hole:()=>hole, ball:()=>ball, setBall:(x,y)=>{ ball.x=x; ball.y=y; ball.vx=ball.vy=0; },
   gen:genHole, beamSolve, judge, genStat, ROLL, parFor,
-  load:(seed,diff,par,round_)=>{ round=round_||null; mode=round?round.n:'random'; window.activeGame='golf'; showUI(true); const h=genHole(seed,diff,par); setupHole(h); return h; },
-  loadHole:h=>{ round=null; window.activeGame='golf'; showUI(true); setupHole(h); return h; },
+  load:(seed,diff,par,round_)=>{ round=round_||null; mode=round?round.n:'random'; window.activeGame='golf'; L.music.setTrack('golf'); showUI(true); const h=genHole(seed,diff,par); setupHole(h); return h; },
+  loadHole:h=>{ round=null; window.activeGame='golf'; L.music.setTrack('golf'); showUI(true); setupHole(h); return h; },
   putt:(deg,p)=>shoot(deg*Math.PI/180,p), puttRad:shoot,
   run:(sec)=>{ const n=Math.round(sec/DT); for(let i=0;i<n;i++) tick(); },
   advance:(sec)=>{ const n=Math.round(sec*60); for(let i=0;i<n;i++) advance(1/60); },
