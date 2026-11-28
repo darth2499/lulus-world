@@ -1010,7 +1010,7 @@ TB(U_,'Cherry Pom',g=>{ lin_(g,[[TBX,TBY],[TBX-12,TBY+14]],'#4E9A45',2.2); lin_(
 TB(U_,'Candy-Stripe Bow',g=>bow_(g,TBX,TBY,17,['dstripes','#FFFFFF','#E5483F',5],'#E5483F',0.1,true));
 TB(U_,'Daisy',g=>{ daisy_(g,TBX,TBY,17,'#FFFFFF','#F6C93A',10); });
 TB(R_,'Big Satin Bow',g=>{ bow_(g,TBX,TBY,24,grad_(g,TBX-26,TBY-18,TBX+26,TBY+18,['#F7A8D0','#E0509A','#B8307A']),'#C93C88',0.1,true); });
-TB(R_,'Ribbon Streamers',g=>{ const cs=['#F79AB8','#F6CE45','#5AA0E6']; cs.forEach((c,i)=>{ g.save(); g.strokeStyle=OUT_; g.lineWidth=11; g.lineCap='round'; const p=()=>{ g.beginPath(); g.moveTo(TBX,TBY); g.bezierCurveTo(TBX+26+i*4,TBY-10+i*10,TBX+34+i*12,TBY+22+i*14,TBX+68+i*8,TBY+16+i*22); }; p(); g.stroke(); g.strokeStyle=c; g.lineWidth=8; p(); g.stroke(); g.restore(); }); ell_(g,TBX,TBY,8,8,'#E85A8E',0,1.4); });
+TB(R_,'Ribbon Streamers',g=>{ const cs=['#F79AB8','#F6CE45','#5AA0E6']; cs.forEach((c,i)=>{ g.save(); g.strokeStyle=OUT_; g.lineWidth=11; g.lineCap='round'; const p=()=>{ g.beginPath(); g.moveTo(TBX,TBY); g.bezierCurveTo(TBX+8+i*5,TBY+14,TBX-4+i*9,TBY+34+i*4,TBX+4+i*9,TBY+58+i*8); }; p(); g.stroke(); g.strokeStyle=c; g.lineWidth=8; p(); g.stroke(); g.restore(); }); ell_(g,TBX,TBY,8,8,'#E85A8E',0,1.4); });
 TB(R_,'Fluffy Pom-Pom',g=>{ const r=rng(9); for(let i=0;i<14;i++){ const a=r()*TAU_, d=r()*12; ell_(g,TBX+Math.cos(a)*d,TBY+Math.sin(a)*d*0.9,8+r()*3,8+r()*3,['#FFF1F6','#FFD6E6','#FFFFFF'][i%3],0,0.7); } hl_(g,TBX-4,TBY-6,6,4,-0.5,0.8); });
 TB(S_,'Golden Star Charm',g=>{ g.save(); const gl=g.createRadialGradient(TBX,TBY,2,TBX,TBY,30); gl.addColorStop(0,'rgba(255,240,170,.7)'); gl.addColorStop(1,'rgba(255,240,170,0)'); g.fillStyle=gl; g.beginPath(); g.arc(TBX,TBY,30,0,TAU_); g.fill(); g.restore();
   star_(g,TBX,TBY,19,grad_(g,TBX-14,TBY-14,TBX+14,TBY+14,['#FFF0B0','#F2C14E','#C98A1E']),1.8,0.1); ell_(g,TBX,TBY+1,4.4,4.4,'#E8283F',0,1); hl_(g,TBX-3,TBY-3,1.6,1.2,0,0.9); sparkle_(g,TBX+18,TBY-14,7,'#fff'); sparkle_(g,TBX-18,TBY+10,5,'#FFF6C8'); });
@@ -1084,18 +1084,19 @@ function dressedBody(){
   const g=dressed.getContext('2d'); g.setTransform(1,0,0,1,0,0); g.clearRect(0,0,dressed.width,dressed.height); g.scale(DRES,DRES); g.translate(PADX,PADT);
   compose(g,equip); dressedFor=dressSig; dbuilds++; return dressed;
 }
-const tailRot_=(d,worn)=>-0.75+(d.mood==='sad'?0.9:0)+d.wag*(d.mood==='sad'?0.08:0.38)+(worn?(d.mood==='sad'?0.6:1.65):0);
+// tail pose [x,y,rot]: a worn bow lifts the tail up beside her upper hip so pom + bow stay close to the body
+const tailPose_=(d,worn)=>worn?[222,268,0.2+d.wag*(d.mood==='sad'?0.05:0.22)]:[236,300,-0.75+(d.mood==='sad'?0.9:0)+d.wag*(d.mood==='sad'?0.08:0.38)];
 // Lulu with her outfit, in sprite space: tail (+bow) -> dressed body -> face (live) -> glasses (live)
 function drawLulu(g,d){
   const tb=equip.tail, any=dressSig.replace(/\|/g,'')!=='';
   drawTail(g,d,!!tb);
   if(any) g.drawImage(dressedBody(),-PADX,-PADT,DW,DH); else g.drawImage(dogSprite,0,0,300,360);
-  if(tb){ g.save(); g.translate(236,300); g.rotate(tailRot_(d,true)); tb.draw(g); g.restore(); }
+  if(tb){ { const tp=tailPose_(d,true); g.save(); g.translate(tp[0],tp[1]); g.rotate(tp[2]); tb.draw(g); g.restore(); } }
   drawFace(g,d);
   if(equip.glasses){ g.save(); equip.glasses.draw(g); g.restore(); }
 }
 // small preview of one item worn by Lulu (cached, drawn on first use)
-const ICON_CROP={hat:[150,44,230],clothes:[150,250,270],ears:[150,104,230],collar:[150,190,176],glasses:[150,104,210],tail:[268,266,150],boots:[150,298,146]};
+const ICON_CROP={hat:[150,44,230],clothes:[150,250,270],ears:[150,104,230],collar:[150,190,176],glasses:[150,104,210],tail:[250,235,140],boots:[150,298,146]};
 const iconCache={}; const ICON_PX=112;
 function itemIcon(it){
   if(iconCache[it.id]) return iconCache[it.id];
@@ -1103,7 +1104,7 @@ function itemIcon(it){
   const d={mood:'happy',look:0,wag:0.2,blink:false};
   if(it.cat==='tail') drawTail(g,d,true);
   compose(g,{[it.cat]:it});
-  if(it.cat==='tail'){ g.save(); g.translate(236,300); g.rotate(tailRot_(d,true)); it.draw(g); g.restore(); }
+  if(it.cat==='tail'){ { const tp=tailPose_(d,true); g.save(); g.translate(tp[0],tp[1]); g.rotate(tp[2]); it.draw(g); g.restore(); } }
   if(it.cat!=='clothes'&&it.cat!=='boots'&&it.cat!=='tail') drawFace(g,d);
   if(it.cat==='glasses'){ g.save(); it.draw(g); g.restore(); }
   const [cx,cy,sz]=ICON_CROP[it.cat], c=document.createElement('canvas'); c.width=c.height=ICON_PX; const cg=c.getContext('2d'); cg.imageSmoothingQuality='high';
@@ -2407,7 +2408,7 @@ function shadow(x,z,rx,a){
 }
 const tailRnd=rng(4242), TAIL=Array.from({length:11},()=>({a:tailRnd()*Math.PI*2,d:tailRnd()*13,r:8+tailRnd()*6,c:tailRnd()}));
 function drawTail(g,d,worn){
-  g.save(); g.translate(236,300); g.rotate(-0.75+(d.mood==='sad'?0.9:0)+d.wag*(d.mood==='sad'?0.08:0.38)+(worn?(d.mood==='sad'?0.6:1.65):0));
+  const tp=tailPose_(d,worn); g.save(); g.translate(tp[0],tp[1]); g.rotate(tp[2]);
   g.strokeStyle=FUR.dark; g.lineWidth=9; g.lineCap='round'; g.beginPath(); g.moveTo(0,0); g.quadraticCurveTo(12,-22,6,-42); g.stroke();
   for(const t of TAIL){ g.fillStyle=t.c<0.3?FUR.dark:(t.c<0.7?FUR.base:FUR.light); g.beginPath(); g.arc(6+Math.cos(t.a)*t.d,-50+Math.sin(t.a)*t.d,t.r,0,Math.PI*2); g.fill(); }
   g.restore();
