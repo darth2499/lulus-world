@@ -315,6 +315,7 @@ table.card9 .blank{opacity:.3}
 .bk-spread{position:relative;height:100%;display:flex;overflow:hidden}
 .bk-spread.sliding>.bk-page{visibility:hidden}
 .bk-flip{position:absolute;inset:0;z-index:4;pointer-events:none;transform:translateZ(0)}
+.bk-flip3d{position:absolute;z-index:20;pointer-events:none;isolation:isolate;overflow:visible;transform:translateZ(0)}
 .bk-base{position:absolute;inset:0;display:flex}
 .bk-sh{position:absolute;top:0;bottom:0;opacity:0;pointer-events:none}
 .bk-sh.a{left:0;width:50%;background:linear-gradient(to left,rgba(46,38,32,.3),rgba(46,38,32,0) 75%)}
@@ -3429,20 +3430,24 @@ const scrapbook=(()=>{
   const ph=(p,cls)=>'<div class="bk-page '+cls+'">'+pageHTML(pgAt(p),p)+'</div>';
   function mkFlip(np){
     const sp=el('bkSpread'), dir=np>pos?1:-1, w=sp.clientWidth||1, f=document.createElement('div'), lf=document.createElement('div');
-    f.className='bk-flip'+(two?' two2':''); f.style.perspective=Math.round(w*(two?1.6:3))+'px'; f.style.webkitPerspective=f.style.perspective;
+    f.className='bk-flip'+(two?' two2':'');
     let base,front,back;
     if(two){ base=dir>0?ph(pos,'left')+ph(np+1,'right'):ph(np,'left')+ph(pos+1,'right'); front=dir>0?ph(pos+1,'right'):ph(pos,'left'); back=dir>0?ph(np,'left'):ph(np+1,'right'); }
     else { base=ph(dir>0?np:pos,'left'); front=ph(dir>0?pos:np,'left'); back='<div class="bk-page left"></div>'; }
     f.innerHTML='<div class="bk-base">'+base+'</div><i class="bk-sh a"></i><i class="bk-sh b"></i>';
     lf.className='bk-leaf'; lf.style.width=two?'50%':'100%'; lf.style.left=two&&dir>0?'50%':'0'; lf.style.transformOrigin=two&&dir<0?'100% 50%':'0 50%';
     lf.innerHTML='<div class="bk-face">'+front+'<i class="bk-fx"></i></div><div class="bk-face bk">'+back+'<i class="bk-fx"></i></div>';
-    f.appendChild(lf); sp.classList.add('sliding'); sp.appendChild(f); flipping=true;
-    anim={flip:f,leaf:lf,sh:f.querySelectorAll('.bk-sh'),fx:lf.querySelectorAll('.bk-fx'),np,dir,w,p:0,travel:w*(two?0.8:0.9),fin:null};
+    // the base stays clipped inside the spread; the turning leaf lives in an unclipped overlay on the dialog root (above the tabs, its own 3D context) laid exactly over the spread, so perspective can grow it past the page edges
+    const r=sp.getBoundingClientRect(), rr=root.getBoundingClientRect(), ov=document.createElement('div'), pp=Math.round(w*(two?1.6:3))+'px'; ov.className='bk-flip3d';
+    ov.style.cssText='left:'+(r.left-rr.left)+'px;top:'+(r.top-rr.top)+'px;width:'+r.width+'px;height:'+r.height+'px;perspective:'+pp+';-webkit-perspective:'+pp;
+    ov.appendChild(lf); sp.classList.add('sliding'); sp.appendChild(f); root.appendChild(ov); flipping=true;
+    anim={flip:f,ov:ov,leaf:lf,sh:f.querySelectorAll('.bk-sh'),fx:lf.querySelectorAll('.bk-fx'),np,dir,w,p:0,travel:w*(two?0.8:0.9),fin:null};
     setP(0); return anim;
   }
   function setP(p){
     const a=anim; a.p=p; const ang=two?(a.dir>0?-180*p:180*p):(a.dir>0?-180*p:-180*(1-p));
     a.leaf.style.transform='rotateY('+ang.toFixed(2)+'deg)';
+    if(!two) a.leaf.style.opacity=String(Math.min(1,(a.dir>0?1-p:p)/0.2)); // portrait: the page swings out over the cover and fades at the very end
     const s=lite?0:Math.sin(Math.PI*p); // shadows and the curl highlight are skipped in battery saver
     a.sh[0].style.opacity=a.sh[1].style.opacity=(s*0.85).toFixed(3); a.fx[0].style.opacity=a.fx[1].style.opacity=(s*0.9).toFixed(3);
   }
@@ -3450,7 +3455,7 @@ const scrapbook=(()=>{
     if(!anim) return; const a=anim; anim=null; clearTimeout(a.tm); if(a.raf) cancelAnimationFrame(a.raf);
     if(commit) pos=a.np;
     if(dirty){ dirty=false; layout(); } paint();
-    if(a.fade) el('bkSpread').style.opacity=''; else { a.flip.remove(); el('bkSpread').classList.remove('sliding'); }
+    if(a.fade) el('bkSpread').style.opacity=''; else { a.flip.remove(); a.ov.remove(); el('bkSpread').classList.remove('sliding'); }
     flipping=false;
     if(queued){ const q=queued; queued=null; q(); }
   }
