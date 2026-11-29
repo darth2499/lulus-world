@@ -467,7 +467,8 @@ table.card9 .blank{opacity:.3}
 .wd-tile.eq{background:var(--lav-l);transform:translateY(2px);box-shadow:0 1px 0 var(--ink)}
 .wd-on{position:absolute;font:900 11px/1 var(--body);color:var(--cream);background:var(--ink);border-radius:9px;padding:3px 6px;left:4px;top:4px}
 .wd-new{background:var(--pink);color:var(--ink);font:900 9px/1 var(--body);letter-spacing:.06em;padding:3px 5px;border:1.5px solid var(--ink)}
-.wd-tile.sr::after,.bx-big.sr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 34%,rgba(255,253,246,.7) 50%,transparent 66%);transform:translateX(-130%);animation:wdsh 2.6s ease-in-out infinite}
+.bx-card.sr{position:relative}
+.wd-tile.sr::after,.bx-big.sr::after,.bx-card.sr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 34%,rgba(255,253,246,.7) 50%,transparent 66%);transform:translateX(-130%);animation:wdsh 2.6s ease-in-out infinite}
 @keyframes wdsh{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media (min-width:400px){.wd-grid{--cols:4}}
 @media (min-width:640px),(max-height:430px) and (min-aspect-ratio:1/1){
@@ -524,7 +525,7 @@ table.card9 .blank{opacity:.3}
   .bx-result{flex-direction:row;gap:26px}.bx-big{width:min(30vh,120px)}.bx-info{justify-items:start;text-align:left}.bx-btns{justify-content:flex-start;margin-top:4px}.bx-btns .ik-btn{padding:7px 12px;min-width:90px;font-size:14px;min-height:42px}.bx-nm{font-size:24px}
   .bx-reel{height:156px;margin-top:-78px}
 }
-@media (prefers-reduced-motion:reduce){.wd-tile.sr::after,.bx-big.sr::after{animation:none;display:none}.bx-info{transition:opacity .2s;transform:none}}
+@media (prefers-reduced-motion:reduce){.wd-tile.sr::after,.bx-big.sr::after,.bx-card.sr::after{animation:none;display:none}.bx-info{transition:opacity .2s;transform:none}}
 /* DRESSCSS>> */
 /* ===== Inked backyard home ===== */
 #menu{--th:104px}
@@ -2069,7 +2070,7 @@ CL(R_,'Knight’s Tabard',(g,r)=>{ fab_(g,['rings','#9AA4B2','#6C7684',3.2]);
   wRect(g,36,96,48,5,1.5,'#7A4A28',1.2,true); wRect(g,56.5,95,7,7,1.5,'#F2C14E',1.1,true); },{lhem:107,hem:108});
 CL(S_,'Tiny Tuxedo',(g,r)=>{ fab_(g,'#2B2A36'); if(r==='l'){ band_(g,103,107,'#FFFFFF'); wEll(g,48,105,1.4,1.4,'#F2C14E',0.7,0,true); return; }
   wPath(g,'M50 68 L60 106 L70 68Z','#FFFFFF',1.3,[50,68,70,106],true); wPath(g,'M50 68 L38 66 L52 86 L60 80Z','#3D3C4A',1.3,null); wPath(g,'M70 68 L82 66 L68 86 L60 80Z','#3D3C4A',1.3,null);
-  wEll(g,60,92,1.5,1.5,'#F2C14E',0.8,0,true); wEll(g,60,99,1.5,1.5,'#F2C14E',0.8,0,true); wPath(g,'M34 84 h8 v5 h-8Z','#FFFFFF',1,[34,84,42,89],true); wLine(g,'M36 84 l1.6 -2.4 l1.6 2.4','#F26D85',1);
+  wEll(g,60,92,1.5,1.5,'#F2C14E',0.8,0,true); wEll(g,60,99,1.5,1.5,'#F2C14E',0.8,0,true); wPath(g,'M34 84 h8 v5 h-8Z','#FFFFFF',1,[34,84,42,89],true); if(!dLive) wLine(g,'M36 84 l1.6 -2.4 l1.6 2.4','#F26D85',1);
   wHL(g,40,78,6,2,-0.4,0.25); wSpk(g,84,80,4,'#fff'); wSpk(g,34,100,3,'#FFF6C8'); },{lhem:107,hem:108});
 
 // ----- ear ribbons: drawn for the LEFT ear with the origin on its hairline (26,38); +x points to the head; the right ear is a mirror image -----
@@ -2129,9 +2130,10 @@ CO(R_,'Ruffle Collar',g=>{ g.save(); g.lineJoin='round'; const pts=[]; for(let i
   for(let i=11;i>=0;i--){ const [x,y]=nkP(i/11,0.35); wEll(g,x,y+2.4,4,3.4,'#FFFFFF',1.4,0,true); } g.restore();
   for(let i=0;i<=11;i++){ const [x,y]=nkP(i/11,0.35); wEll(g,x,y+2.4,3.4,2.8,'#FFFFFF',0,0,true); } const [x2,y2]=nkP(0.5,0.9); wLine(g,`M${x2-18} ${y2-6} Q${x2} ${y2+8} ${x2+18} ${y2-6}`,'rgba(150,160,190,.5)',0.8);
   wBow(g,60,79.5,3.6,'#E2557A','#C23A52',0,false,1.3); });
+const heartPart_=g=>{ wLine(g,'M60 77 V80','#2E2620',1.3); wHeart(g,60,86,6,wGrad(g,54,80,66,92,['#FFFFFF','#BFE6FF','#7FC4F0']),1.5); wLine(g,'M57 84 L60 82.6 L63 84 M60 82.6 V88.6','rgba(60,120,170,.6)',0.7); wHL(g,57.4,83.6,1.4,1,-0.6,0.9); };
 CO(S_,'Diamond Heart Collar',g=>{ strap_(g,'#B83A78',{stitch:false});
   for(let i=1;i<=7;i++){ if(i===4) continue; const [x,y]=nkP(i/8,0.5); wPath(g,`M${x} ${y-1.8} L${x+1.9} ${y} L${x} ${y+1.8} L${x-1.9} ${y}Z`,'#EAF6FF',0.8,[x-2,y-2,x+2,y+2],true); }
-  wLine(g,'M60 77 V80','#2E2620',1.3); wHeart(g,60,86,6,wGrad(g,54,80,66,92,['#FFFFFF','#BFE6FF','#7FC4F0']),1.5); wLine(g,'M57 84 L60 82.6 L63 84 M60 82.6 V88.6','rgba(60,120,170,.6)',0.7); wHL(g,57.4,83.6,1.4,1,-0.6,0.9);
+  if(!dLive) heartPart_(g);
   wSpk(g,68,82,3.6,'#fff'); wSpk(g,52,90,2.8,'#fff'); });
 
 // ----- glasses: centred on the eyes (47,44)/(73,44); the left lens is drawn and mirrored about x=60; arms end in the fur at the head edge -----
@@ -2196,7 +2198,8 @@ TB(R_,'Ribbon Streamers',g=>{ const cs=['#E85A5A','#F6C93A','#4FA3E6'];
   [[0.3,-8,'#E85A5A'],[0.9,-4,'#F6C93A'],[1.5,0,'#4FA3E6']].forEach(([a,o,c])=>{ g.save(); g.translate(8,-10); g.rotate(a); wPath(g,'M0 0 C6 -2 8 4 14 2 C18 1 22 4 26 2 L26 5.6 C22 7.6 18 4.6 14 5.8 C8 7.4 6 1.6 0 3Z',c,1.2,[0,-2,26,8],true); g.restore(); });
   wEll(g,8,-10,2.6,2.6,'#F26D9B',1.3,0,true); });
 TB(R_,'Fluffy Pom-Pom',g=>{ wBlob(g,[[10,-12,6.6],[5,-9,4.8],[15,-9,4.8],[7,-16,4.6],[14,-16,4.6],[10,-7,4.6],[2,-13,3.8],[18,-13,3.8]],'#FFFDF6',1.5,[0,-20,22,-2]); wHL(g,8,-14,2.8,2,0,0.9); });
-TB(S_,'Golden Star Charm',g=>{ wLine(g,'M3 -7 Q6 -9 9 -10',INK,3); wLine(g,'M3 -7 Q6 -9 9 -10','#E2557A',1.6); wStar(g,12,-14,8.4,wGold(g,-22,-6),1.5,0.2); wStar(g,12,-14,3.6,'#FFF3B8',0,0.2); wSpk(g,21,-21,4.4,'#fff'); wSpk(g,3,-19,3,'#FFF6C8'); wSpk(g,20,-8,3,'#fff'); });
+const starPart_=(g,x,y)=>{ wStar(g,x,y,8.4,wGold(g,y-8,y+8),1.5,0.2); wStar(g,x,y,3.6,'#FFF3B8',0,0.2); };
+TB(S_,'Golden Star Charm',g=>{ wLine(g,'M3 -7 Q6 -9 9 -10',INK,3); wLine(g,'M3 -7 Q6 -9 9 -10','#E2557A',1.6); if(!dLive) starPart_(g,12,-14); wSpk(g,21,-21,4.4,'#fff'); wSpk(g,3,-19,3,'#FFF6C8'); wSpk(g,20,-8,3,'#fff'); });
 
 // ----- booties: drawn for the LEFT front paw with the origin on the paw centre (47,114); the right paw is the mirror image. Only the front paws are visible. -----
 const SOCK_D=(h,w)=>`M${-w} ${h} L${w} ${h} L${w+0.6} 0 Q${w+0.8} 6.6 0 6.6 Q${-w-0.8} 6.6 ${-w-0.6} 0Z`;
@@ -2351,9 +2354,11 @@ function curHol(){ if(HOLDBG!==undefined) return HOLDBG; const d=nowDate(); retu
 let FESTH=null;
 function refreshFest(){ const h=curHol(); if(h!==FESTH) syncEquip(); }
 let dAlone=false, dbuilds=0, equip={}, eqSaved={}, dressSig='', savedSig='', dEq={}, DLc=null, dlSig='', DLs=null, dlsSig='';
+let PREVIEW=null; // debug: items forced on (LuluShared.superPreview); never saved
 function syncEquip(){ eqSaved={}; for(const c in wd.equipped){ const it=ITEM_BY_ID[wd.equipped[c]]; if(it) eqSaved[c]=it; } savedSig=CATS.map(c=>wd.equipped[c[0]]||'').join('|');
   FESTH=curHol(); equip=Object.assign({},eqSaved); dressSig=savedSig; // during a holiday she wears its outfit (display only; the saved outfit is untouched)
-  if(FESTH){ for(const it of WARD_ITEMS) if(it.hol===FESTH) equip[it.cat]=it; dressSig+='|F'+FESTH; } }
+  if(FESTH){ for(const it of WARD_ITEMS) if(it.hol===FESTH) equip[it.cat]=it; dressSig+='|F'+FESTH; }
+  if(PREVIEW){ const ps='|P'+Object.values(PREVIEW).map(i=>i.id).join(','); Object.assign(eqSaved,PREVIEW); Object.assign(equip,PREVIEW); savedSig+=ps; dressSig+=ps; } }
 syncEquip();
 
 // ----- dressing: each category is a layer hook; the composer runs them onto cached canvases (once per outfit change) -----
@@ -2377,14 +2382,17 @@ lkHooks.back.push(g=>{ const it=dEq.clothes; if(it&&it.back){ inkSpace(g); it.ba
 lkHooks.body.push(g=>{ inkSpace(g); if(dEq.clothes) wearClothes(g,dEq.clothes);
   if(dEq.boots){ for(const sd of [0,1]){ g.save(); if(sd){ g.translate(73,114); g.scale(-1,1); } else g.translate(47,114); dEq.boots.draw(g); g.restore(); } } });
 lkHooks.neck.push(g=>{ if(dEq.collar){ inkSpace(g); dEq.collar.draw(g); } });
-lkHooks.ears.push(g=>{ if(dEq.ears){ inkSpace(g); for(const sd of dAlone?[0]:[0,1]){ g.save(); if(sd){ g.translate(94,38); g.scale(-1,1); } else g.translate(26,38); g.scale(1.25,1.25); dEq.ears.draw(g); g.restore(); } } });
-lkHooks.head.push(g=>{ if(dEq.hat){ inkSpace(g); dEq.hat.draw(g); } });
+lkHooks.ears.push(g=>{ if(dEq.ears&&!(dLive&&dEq.ears.live)){ inkSpace(g); for(const sd of dAlone?[0]:[0,1]){ g.save(); if(sd){ g.translate(94,38); g.scale(-1,1); } else g.translate(26,38); g.scale(1.25,1.25); dEq.ears.draw(g); g.restore(); } } });
+lkHooks.head.push(g=>{ if(dEq.hat&&(dPass==='top'||!(dLive&&dEq.ears&&dEq.ears.live))){ inkSpace(g); dEq.hat.draw(g); } });
 lkHooks.tail.push(g=>{ if(dEq.tail){ g.scale(LK,LK); g.translate(5,12); g.scale(1.5,1.5); g.lineJoin='round'; g.lineCap='round'; dEq.tail.draw(g); } });
 lkHooks.face.push(g=>{ if(dEq.glasses){ inkSpace(g); dEq.glasses.draw(g); } });
 function dressCanvas(w,h,ox,oy){ const c=document.createElement('canvas'); c.width=Math.round(w*DRES); c.height=Math.round(h*DRES); const g=c.getContext('2d'); g.scale(DRES,DRES); g.translate(ox,oy); return [c,g]; }
 // eq: {cat:item}; alone: skip Lulu's own art (item icons without her). Returns the cached canvases for paintLulu.
-function composeLayers(eq,alone){
-  dEq=eq; dAlone=!!alone; const L=lkLayers(), R={}, d={};
+let dLive=false, dPass='main'; // dLive: composing the layers of the real Lulu, where the animated parts of super-rare items are left out (drawn live by the sup* functions)
+function partCanvas(w,h,ox,oy,k,fn){ const c=document.createElement('canvas'); c.width=Math.round(w*k*DRES); c.height=Math.round(h*k*DRES); const g=c.getContext('2d'); g.scale(k*DRES,k*DRES); g.translate(ox,oy); g.lineJoin='round'; g.lineCap='round'; fn(g); return c; }
+const EAR_C=40;
+function composeLayers(eq,alone,live){
+  dEq=eq; dAlone=!!alone; dLive=!!live; dPass='main'; const L=lkLayers(), R={}, d={}, earL=dLive&&eq.ears&&eq.ears.live;
   try{
     if(eq.clothes&&eq.clothes.back){ const [c,g]=dressCanvas(DW,DH,PADX,PADT); lkRun('back',g,d); R.back=c; }
     if(eq.clothes||eq.boots||eq.collar||eq.ears||eq.hat){
@@ -2395,22 +2403,113 @@ function composeLayers(eq,alone){
       lkRun('neck',g,d);
       if(!alone) g.drawImage(L.head,0,0,300,360);
       lkRun('ears',g,d); lkRun('head',g,d); R.main=c;
+      if(earL&&eq.hat){ dPass='top'; const [c2,g2]=dressCanvas(DW,DH,PADX,PADT); lkRun('head',g2,d); R.top=c2; dPass='main'; } // live ribbons are drawn between the head and the hat
+    }
+    if(dLive){
+      if(earL) R.ear=partCanvas(EAR_C,EAR_C,EAR_C/2,EAR_C/2,1.25*LK,g=>eq.ears.draw(g));
+      if(eq.collar&&eq.collar.live) R.heart=partCanvas(24,22,-48,-74,LK,heartPart_);
+      if(eq.tail&&eq.tail.live) R.star=partCanvas(24,24,12,12,LK*1.5,g=>starPart_(g,0,0));
+      for(const c in eq) if(eq[c].live){ (R.sup||(R.sup={}))[c]=eq[c]; }
     }
     if(eq.tail){ const [c,g]=dressCanvas(BW,BW,BW/2,BW/2); lkRun('tail',g,d); R.bow=c; }
     if(eq.glasses){ const [c,g]=dressCanvas(GW,GH,-GX,-GY); lkRun('face',g,d); R.glasses=c; }
-  } finally { dEq=equip; dAlone=false; }
+  } finally { dEq=equip; dAlone=false; dLive=false; dPass='main'; }
   return R;
 }
-function dressLayersSaved(){ if(DLs&&dlsSig===savedSig) return DLs; DLs=composeLayers(eqSaved,false); dlsSig=savedSig; return DLs; }
-function dressLayers(){ if(DLc&&dlSig===dressSig) return DLc; DLc=composeLayers(equip,false); dlSig=dressSig; dbuilds++; return DLc; }
+function dressLayersSaved(){ if(DLs&&dlsSig===savedSig) return DLs; DLs=composeLayers(eqSaved,false,true); dlsSig=savedSig; return DLs; }
+function dressLayers(){ if(DLc&&dlSig===dressSig) return DLc; DLc=composeLayers(equip,false,true); dlSig=dressSig; dbuilds++; return DLc; }
+// ---------- super-rare accessories: each has its own live animation, drawn over the cached outfit layers (only for equipped super items) ----------
+// m: 0 full, 1 battery saver (slower, fewer sparkles), 2 reduced motion (nothing moves; a static shine only). All shapes are drawn in ink units.
+for(const id of ['hat_jewelled_crown','clothes_tiny_tuxedo','ears_starlight_ribbons','collar_diamond_heart_collar','glasses_prism_visor','tail_golden_star_charm','boots_golden_glitter_boots']) ITEM_BY_ID[id].live=true;
+const SUPMQ=window.matchMedia?matchMedia('(prefers-reduced-motion:reduce)'):null, SUP={force:null,pt:0,parts:[]};
+const supMode=()=>SUP.force!=null?SUP.force:(SUPMQ&&SUPMQ.matches?2:(lite?1:0));
+const supClock=m=>m===2?2.3:performance.now()/1000*(m===1?0.6:1);
+// a flash lasting w seconds every per seconds (phase off): 0..1; in reduced motion it is the fixed value st
+const sfl=(m,t,per,off,w,st)=>{ if(m===2) return st||0; const u=(((t-off)%per)+per)%per/w; return u<1?Math.sin(Math.PI*u):0; };
+// 4-point sparkle with a thin ink edge, radius r, opacity a
+function sup4(g,x,y,r,a,col,rot){ if(a<=0.03||r<=0.2) return; g.save(); g.globalAlpha=Math.min(1,a); g.translate(x,y); if(rot) g.rotate(rot); g.fillStyle=col||'#FFFDF0'; g.beginPath(); for(let i=0;i<8;i++){ const rad=i%2?r*0.22:r, an=i*Math.PI/4; g.lineTo(Math.cos(an)*rad,Math.sin(an)*rad); } g.closePath(); g.fill(); g.strokeStyle=INK; g.lineWidth=0.55; g.stroke(); g.restore(); }
+function supGlow(g,m,x,y,r,rgb,a){ if(m===1){ g.fillStyle=`rgba(${rgb},${a*0.6})`; g.beginPath(); g.arc(x,y,r*0.7,0,TAU_); g.fill(); return; } const gr=g.createRadialGradient(x,y,r*0.08,x,y,r); gr.addColorStop(0,`rgba(${rgb},${a})`); gr.addColorStop(1,`rgba(${rgb},0)`); g.fillStyle=gr; g.fillRect(x-r,y-r,r*2,r*2); }
+const sband=(g,cx,y0,y1,w,a)=>{ g.fillStyle=`rgba(255,253,240,${a})`; g.beginPath(); g.moveTo(cx-w*0.4,y0); g.lineTo(cx+w*0.6,y0); g.lineTo(cx+w*0.6-(y1-y0)*0.18,y1); g.lineTo(cx-w*0.4-(y1-y0)*0.18,y1); g.closePath(); g.fill(); };
+
+// Jewelled Crown: a glint travels gem to gem, a shine sweeps the gold, sparkles pop above the points
+const CROWN_P=new Path2D('M29 28 L27 4 L43 16 L60 -5 L77 16 L93 4 L91 28 Q60 38 29 28Z');
+const CROWN_G=[[27,4,3.2],[43,28.2,2.6],[52,11,2],[60,31.8,3.6],[68,11,2],[77,28.2,2.6],[93,4,3.2],[60,-5,3.2]];
+function supCrown(g,t,m){
+  const u=m===2?0.45:((t%5)/1.7)-0.1;
+  if(u>-0.1&&u<1.1){ g.save(); g.clip(CROWN_P); sband(g,22+u*76,-8,40,6,m===2?0.32:0.5); g.restore(); }
+  for(let i=0;i<8;i++){ if(m===1&&i&1) continue; const [x,y,r]=CROWN_G[i], f=sfl(m,t,3.6,i*0.3,0.5,0); if(f>0.03){ g.save(); g.globalAlpha=0.55*f; g.fillStyle='#fff'; g.beginPath(); g.arc(x,y,r*0.95,0,TAU_); g.fill(); g.restore(); sup4(g,x,y,r*0.9+r*1.5*f,f,'#FFFDF0',0.2); } }
+  if(m!==2){ [[22,-1],[58,-13],[98,-1]].forEach(([x,y],k)=>{ if(m===1&&k===1) return; sup4(g,x,y,4.6,sfl(m,t,5.2,k*1.7+0.6,0.8,0),'#FFF6C8'); }); }
+}
+// Tiny Tuxedo: a shine sweeps the satin lapels, the pocket-square peak flutters, the gold buttons wink
+const TUX_L=new Path2D('M50 68 L38 66 L52 86 L60 80Z M70 68 L82 66 L68 86 L60 80Z'), TUX_Y=new Path2D('M0 70.5 H120 V110 H0Z');
+function supTux(g,t,m){
+  const u=m===2?0.5:((t%3.4)/1.3);
+  if(u<1){ g.save(); g.clip(TORSO,'evenodd'); g.clip(hemP(108)); g.clip(TUX_L); g.clip(TUX_Y); sband(g,30+u*56,60,92,7,m===2?0.4:0.6); g.restore(); }
+  const w=sfl(m,t,4,1.1,1,0), sx=Math.sin(t*15)*0.9*w; wLine(g,`M36 84 l${(1.6+sx).toFixed(2)} -2.4 l${(1.6-sx*0.6).toFixed(2)} 2.4`,'#F26D85',1);
+  sup4(g,60,92,3.4,sfl(m,t,3.6,0.9,0.7,0),'#FFF1B8'); if(m!==1) sup4(g,60,99,3,sfl(m,t,3.6,1.5,0.7,0),'#FFF1B8');
+}
+// Starlight Ribbons: the ribbons sway, a soft star-glow pulses, little stars twinkle and drift off
+function supEars(g,t,m,DL){
+  for(let sd=0;sd<2;sd++){ g.save(); if(sd){ g.translate(94,38); g.scale(-1,1); } else g.translate(26,38); g.scale(1.25,1.25);
+    const sw=m===2?0:Math.sin(t*1.7+sd*1.3)*0.07; g.save(); g.rotate(sw); g.drawImage(DL.ear,-EAR_C/2,-EAR_C/2,EAR_C,EAR_C); g.restore();
+    const p=m===2?0.5:0.5+0.5*Math.sin(t*3+sd*2); supGlow(g,m,0,0.2,8,'255,232,138',0.2+0.22*p);
+    if(m!==2) for(let k=0;k<(m===1?1:2);k++){ const u=((t*0.42+k*0.5+sd*0.23)%1), a=Math.sin(Math.PI*u); sup4(g,(k?7:-7)+(k?1:-1)*u*5,-6-u*10,2.4+1.2*a,a,'#FFE88A',u*1.4); }
+    g.restore(); }
+}
+// Diamond Heart Collar: the heart pendant swings, glows softly, a rainbow glint crosses it, the diamonds twinkle in turn
+function supCollar(g,t,m,DL){
+  const p=m===2?0.5:0.5+0.5*Math.sin(t*2.6); supGlow(g,m,60,86,15,'200,236,255',0.16+0.2*p);
+  g.save(); g.translate(60,79); g.rotate(m===2?0:Math.sin(t*2.1)*0.09); g.translate(-60,-79); g.drawImage(DL.heart,48,74,24,22); g.restore();
+  const f=sfl(m,t,3.4,0.6,0.9,0.55), hue=m===2?200:(t*140)%360; sup4(g,63.2,84.4,1.2+2.4*f,f,`hsl(${hue},95%,80%)`,0.3);
+  if(m!==2) for(const i of (m===1?[3,5]:[2,3,5,6])){ const [x,y]=nkP(i/8,0.5); sup4(g,x,y,2.8,sfl(m,t,3,i*0.45,0.45,0),'#FFFFFF'); }
+}
+// Prism Visor: a slow rainbow drifts through the lens and a light streak crosses it now and then
+const VISOR_P=new Path2D('M33 39.6 Q60 35.4 87 39.6 L88.4 48.6 Q60 53.4 31.6 48.6Z');
+function supVisor(g,t,m){
+  const h=m===2?0:(t*28)%360; g.save(); g.clip(VISOR_P);
+  const gr=g.createLinearGradient(32,0,88,0); for(let i=0;i<5;i++) gr.addColorStop(i/4,`hsla(${(h+i*72)%360},95%,68%,.26)`);
+  g.fillStyle=gr; g.fillRect(30,34,60,22);
+  const u=m===2?0.6:((t%4.2)/1.3); if(u<1){ const cx=29+u*62; sband(g,cx,33,56,3.2,m===2?0.5:0.75); sband(g,cx+5,33,56,1.2,m===2?0.35:0.5); }
+  g.restore();
+  if(m!==2&&u<1&&u>0.12&&u<0.9) sup4(g,29+u*62,43,4.6*Math.sin(Math.PI*u),1,'#FFFFFF');
+}
+// Golden Star Charm: the star swings and turns on its ribbon inside a golden halo, sparkles twinkle round it, wagging sheds sparkles
+function supCharm(g,t,m,DL){
+  g.scale(LK,LK); g.translate(5,12); g.scale(1.5,1.5);
+  const sw=m===2?0:Math.sin(t*2.2)*0.12, sx=m===2?1:0.28+0.72*Math.abs(Math.cos(t*1.9)), p=m===2?0.6:0.5+0.5*Math.sin(t*2.8);
+  g.translate(9,-10); g.rotate(sw); g.translate(3,-4);
+  supGlow(g,m,0,0,16,'255,222,110',0.22+0.16*p);
+  g.save(); g.scale(sx,1); g.drawImage(DL.star,-12,-12,24,24); g.restore();
+  [[-9,-8],[10,-4],[2,10]].forEach(([x,y],k)=>{ if(m===1&&k) return; sup4(g,x,y,3,sfl(m,t,2.4,k*0.8,0.7,k?0:0.7),'#FFF3B8'); });
+}
+function supTrail(g,t,m,d,tp){
+  const now=performance.now()/1000, P=SUP.parts;
+  if(m!==2&&Math.abs(d.wag)>0.55&&now-SUP.pt>(m===1?0.22:0.1)){ SUP.pt=now; const c=Math.cos(tp[2]), s=Math.sin(tp[2]), lx=23*LK, ly=-9*LK; P.push({x:(tp[0]+c*lx-s*ly)/LK,y:(tp[1]+s*lx+c*ly)/LK,vx:(Math.random()-0.3)*6,vy:-3-Math.random()*5,t0:now,r:2+Math.random()*1.6}); if(P.length>10) P.shift(); }
+  while(P.length&&now-P[0].t0>0.8) P.shift();
+  if(!P.length) return; g.save(); g.scale(LK,LK); g.lineJoin='round';
+  for(const q of P){ const a=(now-q.t0)/0.8; sup4(g,q.x+q.vx*a,q.y+q.vy*a,q.r*(1-a*0.4),1-a,'#FFE9A0',a*3); } g.restore();
+}
+// Golden Glitter Boots: glitter twinkles all over the boots and little sparkle puffs rise from the paws
+const BT_T=[[-5,-10,0],[3,-12.5,0.37],[-2,-4,0.74],[6,-6,1.1],[-6,1,1.5],[3,3,1.9]];
+function supBoots(g,t,m){
+  for(let sd=0;sd<2;sd++){ g.save(); if(sd){ g.translate(73,114); g.scale(-1,1); } else g.translate(47,114);
+    BT_T.forEach(([x,y,o],i)=>{ if(m===1&&i&1) return; const f=sfl(m,t,2.6,o+sd*0.4,0.55,i%3?0:0.9); sup4(g,x,y,0.8+2.2*f,f,i%2?'#FFFFFF':'#FFF1B8',o); });
+    const u=((t-sd*1.7)%4.2)/1.2; if(m!==2&&u<1&&!(m===1&&sd)){ const a=Math.sin(Math.PI*u); for(let k=0;k<3;k++) sup4(g,(k-1)*5.5*u,5-u*(9+k*2),2.2+0.8*(k===1),a,k===1?'#FFFFFF':'#FFE9A0',u*2+k); }
+    g.restore(); }
+}
 // Lulu with an outfit, in sprite space: back layer -> tail (+bow) -> dressed body (cached) -> live face -> glasses
 function paintLulu(g,d,DL){
+  const S=DL.sup, m=S?supMode():0, t=S?supClock(m):0, ink=()=>{ g.save(); g.translate(LOX,LOY); g.scale(LK,LK); g.lineJoin='round'; g.lineCap='round'; };
   if(DL.back) g.drawImage(DL.back,-PADX,-PADT,DW,DH);
   drawTail(g,d,!!DL.bow);
-  if(DL.bow){ const tp=tailPose_(d,true); g.save(); g.translate(tp[0],tp[1]); g.rotate(tp[2]); g.drawImage(DL.bow,-BW/2,-BW/2,BW,BW); g.restore(); }
+  if(DL.bow){ const tp=tailPose_(d,true); g.save(); g.translate(tp[0],tp[1]); g.rotate(tp[2]); g.drawImage(DL.bow,-BW/2,-BW/2,BW,BW); if(S&&S.tail&&DL.star) supCharm(g,t,m,DL); g.restore(); if(S&&S.tail&&DL.star) supTrail(g,t,m,d,tp); }
   if(DL.main) g.drawImage(DL.main,-PADX,-PADT,DW,DH); else g.drawImage(dogSprite,0,0,300,360);
+  if(S&&S.ears&&DL.ear){ ink(); supEars(g,t,m,DL); g.restore(); }
+  if(DL.top) g.drawImage(DL.top,-PADX,-PADT,DW,DH);
+  if(S){ ink(); if(S.clothes) supTux(g,t,m); if(S.collar&&DL.heart) supCollar(g,t,m,DL); if(S.boots) supBoots(g,t,m); if(S.hat) supCrown(g,t,m); g.restore(); }
   drawFace(g,d);
   if(DL.glasses) g.drawImage(DL.glasses,GX,GY,GW,GH);
+  if(S&&S.glasses){ ink(); supVisor(g,t,m); g.restore(); }
 }
 function drawLulu(g,d){ paintLulu(g,d,dressLayers()); }
 function drawLuluSaved(g,d){ paintLulu(g,d,dressLayersSaved()); }
@@ -3546,7 +3645,7 @@ const mbox=(()=>{
     if(onDone){ const f=onDone; onDone=null; f(); }
   }
   function sizeFx(){ if(!fx) return; const r=dprCap(); fx.width=Math.round(VPW()*r); fx.height=Math.round(VPH()*r); fg.setTransform(r,0,0,r,0,0); }
-  function card(it){ const c=document.createElement('div'); c.className='bx-card'; c.style.setProperty('--rc',RAR[it.rarity].col);
+  function card(it){ const c=document.createElement('div'); c.className='bx-card'+(it.rarity==='super'?' sr':''); c.style.setProperty('--rc',RAR[it.rarity].col);
     const cv=document.createElement('canvas'); cv.width=cv.height=112; cv.getContext('2d').drawImage(itemAloneIcon(it),0,0); c.appendChild(cv);
     const b=document.createElement('b'); b.textContent=it.name; c.appendChild(b); c.appendChild(document.createElement('i')); return c; }
   // a new roll: the result is decided and saved right away, then the animation plays it out
@@ -5035,7 +5134,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent=_t('update.updating'); navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
-window.LuluShared={audioState:()=>({state:ac?ac.state:'none',musicTimer:!!music.timer,musicOn,muted}),_audioDbg:{get ac(){ return ac; },rebuild:()=>{ lastRebuild=0; rebuildAudio(); }},t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
+window.LuluShared={audioState:()=>({state:ac?ac.state:'none',musicTimer:!!music.timer,musicOn,muted}),_audioDbg:{get ac(){ return ac; },rebuild:()=>{ lastRebuild=0; rebuildAudio(); }},t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,superPreview:spec=>{ PREVIEW=null; const ids=spec==='all'?WARD_ITEMS.filter(i=>i.live).map(i=>i.id):spec?[].concat(spec):[]; for(const id of ids){ const it=ITEM_BY_ID[id]; if(it){ PREVIEW=PREVIEW||{}; PREVIEW[it.cat]=it; } } syncEquip(); Loop.kick(); return PREVIEW?Object.values(PREVIEW).map(i=>i.id):null; },superMode:v=>{ SUP.force=v==null?null:+v; Loop.kick(); },spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
 window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_K; } if(o.hx!=null) dog.hx=o.hx; if(o.hz!=null) dog.hz=o.hz; ball.T=0.5; launch.vx=0; launch.vy=0; launch.vz=1;
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({ball:{x:ball.x,y:ball.y,z:ball.z},hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
