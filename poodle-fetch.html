@@ -540,6 +540,8 @@ html:lang(ja) .y-chip i,html:lang(ja) #yard .y-tile i{letter-spacing:0}
 html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
 @media (max-width:350px){html:lang(ja) #yard .y-tile{font-size:11px}}
 @media (prefers-reduced-motion:reduce){#yRain,#yGlow{transition:none}}
+/* Fetch only: in portrait the ball waits low on the screen, so the how-to-play hint sits under the HUD instead of covering it */
+@media (orientation:portrait){#hint{bottom:auto;top:calc(env(safe-area-inset-top,0px) + 76px)}}
 </style>
 
 <canvas id="game" data-i18n-aria="fetch.canvas" aria-label="Fetch the Ball: flick the ball toward Lulu"></canvas>
@@ -3484,7 +3486,7 @@ function updateReturn(dt){
 }
 
 function resolve(){
-  const pl=dog.plan, T=ball.T;
+  const pl=dog.plan||(dog.plan={kind:'miss',ox:0.05,dx:0,j:0}), T=ball.T; // a flight always has a plan; the fallback only guards against a stray state
   ball.vx=launch.vx+windA*T; ball.vy=launch.vy-G*T; ball.vz=launch.vz;
   dog.air=pl.kind!=='miss'&&pl.kind!=='short'; dog.vy=0;
   if(pl.kind==='catch'){
@@ -3848,10 +3850,7 @@ function drawLight(){
   } else if(level.scene==='hall'){
     let n=0; for(let z=1.5;z<sc.back;z+=2.2){ const p=proj(0,0,z), w=0.9*p.s, h=w*CAM_H/z*0.9; ctx.save(); ctx.translate(p.x,p.y); ctx.scale(1,h/w);
       ctx.fillStyle=scn.hall[n++]; ctx.beginPath(); ctx.arc(0,0,w,0,TAU2); ctx.fill(); ctx.restore(); }
-  } else {
-    ctx.fillStyle=scn.sun; ctx.fillRect(0,0,W,H);
   }
-  ctx.fillStyle=scn.vig; ctx.fillRect(0,0,W,H);
 }
 
 // wind: inked streaks (and leaves outdoors) drifting the way the wind blows
@@ -3874,19 +3873,22 @@ function drawParticles(){
 
 // Static scenery is painted once into offscreen canvases (device-pixel sized) and blitted each frame; only clouds, fan,
 // windsock, shadows, dog, ball, light, particles and effects are drawn live, in the original order.
-const scn={key:'',sc:null,a:null,b:null,vig:null,sun:null,hall:[]};
+const scn={key:'',sc:null,a:null,b:null,hall:[]};
 function sceneLayer(){ const c=document.createElement('canvas'); c.width=cv.width; c.height=cv.height; const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.lineCap='round'; g.lineJoin='round'; return {c,g}; }
 function buildScene(){
   const main=ctx, A=sceneLayer(); ctx=A.g;
   try{
     if(level.scene==='living') drawLiving(); else if(level.scene==='hall') drawHall(); else drawYardSky();
     scn.a=A.c; scn.b=null;
-    if(level.scene==='yard'){ const B=sceneLayer(); ctx=B.g; drawYardGround(); scn.b=B.c; }
+    // the sun glow (yard) and the soft vignette depend only on the layout, so they are baked into the cached layer (one full-screen pass less per frame)
+    const sx=W*0.86, sy=H*0.08, v=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.35,W/2,H*0.5,Math.max(W,H)*0.8); v.addColorStop(0,'rgba(40,20,5,0)'); v.addColorStop(1,'rgba(40,20,5,.16)');
+    if(level.scene==='yard'){
+      const g=ctx.createRadialGradient(sx,sy,0,sx,sy,Math.max(W,H)*0.6);
+      g.addColorStop(0,'rgba(255,248,215,.55)'); g.addColorStop(0.12,'rgba(255,240,190,.18)'); g.addColorStop(1,'rgba(255,240,190,0)');
+      ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
+      const B=sceneLayer(); ctx=B.g; drawYardGround(); ctx.fillStyle=v; ctx.fillRect(0,0,W,H); scn.b=B.c;
+    } else { ctx.fillStyle=v; ctx.fillRect(0,0,W,H); }
   } finally { ctx=main; }
-  // gradients for the light/vignette pass (they depend only on the layout)
-  const v=ctx.createRadialGradient(W/2,H*0.5,Math.min(W,H)*0.35,W/2,H*0.5,Math.max(W,H)*0.8); v.addColorStop(0,'rgba(40,20,5,0)'); v.addColorStop(1,'rgba(40,20,5,.16)'); scn.vig=v;
-  const sx=W*0.86, sy=H*0.08, g=ctx.createRadialGradient(sx,sy,0,sx,sy,Math.max(W,H)*0.6);
-  g.addColorStop(0,'rgba(255,248,215,.55)'); g.addColorStop(0.12,'rgba(255,240,190,.18)'); g.addColorStop(1,'rgba(255,240,190,0)'); scn.sun=g;
   scn.hall=[];
   if(level.scene==='hall') for(let z=1.5;z<sc.back;z+=2.2){ const p=proj(0,0,z), w=0.9*p.s, gr=ctx.createRadialGradient(0,0,0,0,0,w); gr.addColorStop(0,'rgba(255,245,210,.22)'); gr.addColorStop(1,'rgba(255,245,210,0)'); scn.hall.push(gr); }
 }
@@ -3924,7 +3926,7 @@ function render(){
 
 let last=performance.now();
 function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now; // never negative, even if a timestamp arrives out of order
   update(dt); render();
 }
 Loop.add('fetch',frame,0,now=>{ last=now; });
@@ -4640,10 +4642,21 @@ function generate(diff,cleared,depth){
 let diff='easy', lv=null, s=null, state='idle', levelNo=1, stateT=0, swipe=[], fxs=[], acc=0, last=performance.now(), lulu={mood:'happy',squash:0,look:0};
 const dr={fails:0,attempts:0,replayWon:false,firstCut:-1,cuts:0,cutT:[],grabs:0,fast:false,swipeCuts:0}, SWING=0.9; // SWING: treat speed (board widths per second) that counts as a fast swing
 let W=0,H=0,dpr=1,S=1,OX=0,OY=0;
-function freeTop(id,fb){ let m=0; for(const e of $(id).children){ const r=e.getBoundingClientRect(); if(r.height) m=Math.max(m,r.bottom); } return m?m+6:fb; }
-function freeBot(id,fb){ let m=H; for(const e of $(id).querySelectorAll('.btn,.pill')){ const r=e.getBoundingClientRect(); if(r.height) m=Math.min(m,r.top); } return m<H?H-m+6:fb; }
+// HUD pills and bottom buttons as rects, so the board can use the full height wherever no UI sits above or below it (landscape: the UI hugs the corners)
+function uiRects(id,sel){ const out=[]; for(const e of (sel?$(id).querySelectorAll(sel):$(id).children)){ const r=e.getBoundingClientRect(); if(r.height) out.push(r); } return out; }
 function resize(){ dpr=L.dprCap(); W=VPW(); H=VPH(); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
-  const top=freeTop('dropHud',84), bot=freeBot('dropBottom',64); S=Math.min(W*0.96/BW,(H-top-bot)/BH); OX=(W-S*BW)/2; OY=top+((H-top-bot)-S*BH)/2; }
+  const hud=uiRects('dropHud'), bar=uiRects('dropBottom','.btn,.pill'), PAD=6;
+  // never closer to the screen edge than the UI itself sits (that margin includes the safe areas)
+  const minT=hud.length?Math.min(...hud.map(r=>r.top)):8, minB=bar.length?Math.min(...bar.map(r=>H-r.bottom)):8;
+  // reserved height above / below for a board spanning [x0,x1]: only UI that overlaps that stretch counts (fallbacks as before when the UI is not measurable)
+  const band=(x0,x1)=>{ let t=hud.length?0:84-PAD, b=bar.length?0:64-PAD;
+    for(const r of hud) if(r.right>x0&&r.left<x1) t=Math.max(t,r.bottom);
+    for(const r of bar) if(r.right>x0&&r.left<x1) b=Math.max(b,H-r.top);
+    return [Math.max(minT,t?t+PAD:0),Math.max(minB,b?b+PAD:0)]; };
+  const cap=W*0.96/BW; S=Math.min(cap,(H-minT-minB)/BH);
+  // the board's size decides which UI it must clear and vice versa: start from the largest board and shrink until it clears everything over its own width
+  for(let i=0;i<10;i++){ const x0=(W-S*BW)/2, [t,b]=band(x0,x0+S*BW), s2=Math.min(cap,(H-t-b)/BH); if(s2>=S-0.01) break; S=s2; }
+  const x0=(W-S*BW)/2, [top,bot]=band(x0,x0+S*BW); OX=(W-S*BW)/2; OY=top+((H-top-bot)-S*BH)/2; }
 onViewport(resize); resize();
 const X=x=>OX+x*S, Y=y=>OY+y*S;
 
@@ -4763,7 +4776,7 @@ cv.addEventListener('pointerup',e=>{ up(); dropTap(e); }); cv.addEventListener('
 
 // ---------- loop ----------
 function frame(now){
-  const dt=Math.min(0.05,(now-last)/1000); last=now;
+  const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now;
   if(!s) return;
   stateT+=dt; if(fbx){ fbx.age+=dt; if(fbx.die!=null&&(fbx.die-=dt)<=0) fbx=null; }
   if(state==='play'||state==='out'||state==='won'){
@@ -4937,6 +4950,7 @@ function drawLulu(){
   if(state==='play'){ ctx.strokeStyle='rgba(226,85,122,.45)'; ctx.setLineDash([4,6]); ctx.lineWidth=2; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(x,y,lv.mouthR*S,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); }
 }
 function star(x,y,r){ ctx.beginPath(); for(let i=0;i<8;i++){ const a=i*Math.PI/4, rr=i%2?r*0.4:r; ctx.lineTo(x+Math.cos(a)*rr,y+Math.sin(a)*rr); } ctx.closePath(); }
+const hintC={key:'',lines:null}; // the level-1 hint is wrapped once per width and language, not measured every frame
 function render(){
   ctx.setTransform(dpr,0,0,dpr,0,0); bg();
   for(const p of s.pins) drawPin(p,p.used);
@@ -4954,7 +4968,7 @@ function render(){
     else if(q.k==='fiber'){ ctx.strokeStyle=INK; ctx.lineCap='round'; ctx.lineWidth=L1*2.6; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(q.x+q.vx*0.06,q.y+q.vy*0.06); ctx.stroke(); ctx.strokeStyle='#E8BE82'; ctx.lineWidth=L1*1.2; ctx.stroke(); }
     else { ctx.beginPath(); ctx.arc(q.x,q.y,q.size*a+1.5,0,Math.PI*2); ctx.lineWidth=L1*1.5; ctx.strokeStyle=INK; ctx.stroke(); ctx.fillStyle='#F2C98F'; ctx.fill(); } }
   ctx.globalAlpha=1;
-  if(state==='play'&&levelNo===1&&st0(diff).cleared===0&&s.time<4){ ctx.font='800 15px '+L.fontB; ctx.textAlign='center'; ctx.lineJoin='round'; L.wrapText(ctx,_t('drop.hint'),W-32).forEach((ln,i)=>{ ctx.lineWidth=5; ctx.strokeStyle='rgba(255,253,246,.9)'; ctx.strokeText(ln,W/2,Y(1.05)+i*19); ctx.fillStyle=INK; ctx.fillText(ln,W/2,Y(1.05)+i*19); }); }
+  if(state==='play'&&levelNo===1&&st0(diff).cleared===0&&s.time<4){ ctx.font='800 15px '+L.fontB; ctx.textAlign='center'; ctx.lineJoin='round'; const hk=W+'|'+L.lang+'|'+(document.fonts?document.fonts.status:''); if(hintC.key!==hk){ hintC.key=hk; hintC.lines=L.wrapText(ctx,_t('drop.hint'),W-32); } hintC.lines.forEach((ln,i)=>{ ctx.lineWidth=5; ctx.strokeStyle='rgba(255,253,246,.9)'; ctx.strokeText(ln,W/2,Y(1.05)+i*19); ctx.fillStyle=INK; ctx.fillText(ln,W/2,Y(1.05)+i*19); }); }
 }
 
 // ---------- menu cards ----------
