@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,minimum-scale=1,maximum-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -36,8 +36,7 @@
 }
 [hidden]{display:none!important}
 html,body,button,canvas{touch-action:manipulation}
-html{position:fixed;inset:0;width:100%;height:100%;height:100dvh;overflow:hidden}
-html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ik-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:42px;min-width:42px;padding:8px 15px;font:900 15px/1.15 var(--body);color:var(--ink);background:var(--cream);border:var(--ol) solid var(--ink);border-radius:var(--r);box-shadow:0 var(--sh) 0 var(--ink);cursor:pointer;text-align:center;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}
 .ik-btn:active:not(:disabled){transform:translateY(var(--sh));box-shadow:0 0 0 var(--ink)}
 .ik-btn.primary{background:var(--lav);color:var(--lav-d)}
@@ -112,7 +111,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--yard)
 #toast.found::before{content:"";display:inline-block;width:22px;height:22px;margin:-4px 8px -4px 0;vertical-align:middle;background:var(--gift-ico) center/contain no-repeat}
 :root{--gift-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3.500' y='10' width='17' height='10.500' rx='2.200' fill='%23F2C14E' stroke='%232E2620' stroke-width='1.800'/%3E%3Crect x='2.500' y='7' width='19' height='4.200' rx='1.800' fill='%23F2C14E' stroke='%232E2620' stroke-width='1.800'/%3E%3Cpath d='M12 7v13.500' stroke='%23E2557A' stroke-width='3'/%3E%3C/svg%3E")}
 #hint,#hopHint,#golfHint{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);pointer-events:none;transition:opacity .4s;width:max-content;max-width:calc(100vw - 32px)}
-#menu{position:fixed;inset:0;width:100%;height:100%;min-height:100vh;min-height:100dvh;overflow:hidden;display:block;background:var(--yard);color:var(--ink)}
+#menu{position:fixed;inset:0;overflow:hidden;display:block;background:var(--yard);color:var(--ink)}
 #menu>.portrait,#menu>h1,#offlineNote{display:none}
 /* Japanese: Hiragino Sans has real heavy weights, so the 800-900 inked headings stay bold (the rounded Maru Gothic only has one) */
 html:lang(ja){--jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Hiragino Maru Gothic ProN"}
@@ -516,48 +515,49 @@ table.card9 .blank{opacity:.3}
 #yLulu{position:absolute;left:0;top:0;width:80px;height:110px;border-radius:40px}
 .y-hot{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:30px}
 .y-hot::before{content:"";position:absolute;inset:8px;border-radius:50%;border:2.5px dashed rgba(46,38,32,.55);background:rgba(255,253,246,.22)}
-.y-chip{position:absolute;top:56px;left:50%;transform:translateX(calc(-50% + var(--dx,0px)));display:block;white-space:nowrap;text-align:center;padding:3px 9px 4px;border-radius:12px;border:2px solid #2E2620;background:#FFFDF6;box-shadow:0 2px 0 #2E2620;font-size:12px;line-height:1.15;pointer-events:auto}
+.y-chip{position:absolute;top:56px;left:50%;transform:translate(calc(-50% + var(--dx,0px)),var(--dy,0px));display:block;white-space:nowrap;text-align:center;padding:3px 9px 4px;border-radius:12px;border:2px solid #2E2620;background:#FFFDF6;box-shadow:0 2px 0 #2E2620;font-size:12px;line-height:1.15;pointer-events:auto}
 .y-chip b{display:block;font-weight:900}
 .y-chip i{display:block;font-style:normal;font-size:10px;font-weight:800;opacity:.7}
-.y-hot:active .y-chip{transform:translateX(calc(-50% + var(--dx,0px))) translateY(2px);box-shadow:0 0 0 #2E2620}
+.y-hot:active .y-chip{transform:translate(calc(-50% + var(--dx,0px)),calc(var(--dy,0px) + 2px));box-shadow:0 0 0 #2E2620}
 .y-top{position:absolute;left:var(--sl);right:var(--sr);top:calc(var(--sat) + 8px);display:flex;justify-content:space-between;align-items:center;gap:12px;pointer-events:none}
 .y-sq{pointer-events:auto;position:relative;flex:none;width:48px;height:48px;border-radius:14px!important;border:2.5px solid #2E2620!important;background:#FFFDF6!important;box-shadow:0 3px 0 #2E2620;display:grid;place-items:center}
 .y-sq:active{transform:translateY(3px);box-shadow:0 0 0 #2E2620}
 .y-sq svg{width:24px;height:24px;display:block}
 .y-title{flex:1 1 auto;max-width:360px;margin:0 auto;min-width:0;height:36px;border-radius:18px;border:2.5px solid #2E2620;background:#FFFDF6;display:grid;place-items:center;font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
-.y-badge{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#E2557A;color:#FFFDF6;border:2px solid #2E2620;font:900 11px/16px var(--body);text-align:center;font-variant-numeric:tabular-nums}
+.y-badge{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#E2557A;color:#2E2620;border:2px solid #2E2620;font:900 11px/16px var(--body);text-align:center;font-variant-numeric:tabular-nums}
 .y-pills{position:absolute;left:var(--sl);top:calc(var(--sat) + 70px);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 #yard .y-pill{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 6px;border-radius:15px;background:#2E2620;color:#FFFDF6;font-weight:800;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 rgba(0,0,0,.28),0 0 0 1.5px rgba(255,253,246,.22)}
 .y-pill::after{content:"";position:absolute;inset:-7px -4px}
 #yard .y-pill.dim{opacity:.85}
 .y-pill svg{width:20px;height:20px;flex:none;display:block}
-.y-bubble{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 16px + var(--th) + 10px);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 16px;border-radius:16px;border:2.5px solid #2E2620;background:#B9A3F0;font-weight:900;font-size:14px;line-height:1.25;color:#1E1640;text-align:center;pointer-events:none}
+.y-bubble{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 16px + var(--th) + 10px);width:max-content;max-width:calc(100% - 24px);box-sizing:border-box;padding:7px 16px;border-radius:16px;border:2.5px solid #2E2620;background:#B9A3F0;font-weight:900;font-size:14px;line-height:1.25;color:#2E2620;text-align:center;pointer-events:none}
 .y-tray{position:absolute;left:var(--sl);right:var(--sr);bottom:calc(var(--sab) + 16px);display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 #yard .y-tile{height:var(--th);min-width:0;border-radius:18px!important;border:2.5px solid #2E2620!important;background:#FFFDF6!important;box-shadow:0 4px 0 #2E2620;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;line-height:1.1;text-align:center;padding:0 4px!important}
-#yard .y-tile:active,#yard .y-tile:focus-visible{background:#D9CCF7!important}
+#yard .y-tile:active,#yard .y-tile:focus-visible{background:#E6DDFB!important}
 #yard .y-tile:active{transform:translateY(4px);box-shadow:0 0 0 #2E2620}
 #yard .y-tile svg{width:40px;height:40px;flex:none}
 #yard .y-tile b{font-weight:800;overflow-wrap:anywhere}
 #yard .y-tile i{font-style:normal;font-size:11px;opacity:.65;min-height:12px}
 @media (max-height:700px){#menu{--th:84px}#yard .y-tile svg{width:32px;height:32px}#yard .y-tile{font-size:12px}}
 @media (max-width:350px){#yard .y-tile{font-size:11px}.y-title{font-size:15px}}
-/* Landscape (matches place() in JS: width > 1.15 x height): the scene is a wide panorama, the four tiles become a compact column down the right edge */
+/* Landscape (matches place() in JS: width > 1.15 x height): same components as portrait, arranged for a wide screen.
+   Tray = a compact centred row of four tiles at the bottom, status bubble just above it, title chip centred in the top bar, pills top-left. */
 @media (min-aspect-ratio:23/20){
-  #menu{--col:76px}
-  #updateBtn:not([hidden]){left:var(--sl,12px);transform:none;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);min-height:32px;font-size:12px;padding:4px 10px}
+  #menu{--th:64px}
+  #updateBtn:not([hidden]){left:var(--sl,12px);transform:none;bottom:auto;top:calc(env(safe-area-inset-top,0px) + 168px);min-height:32px;font-size:12px;padding:4px 10px}
   #updateBtn:not([hidden]):active{transform:translateY(3px)}
   .y-sq{width:44px;height:44px}
-  .y-title{flex:0 1 auto;margin:0 auto 0 0;max-width:160px;height:30px;font-size:14px;padding:0 12px}
-  .y-pills{top:calc(var(--sat) + 60px);gap:4px}
+  .y-title{max-width:240px;height:32px;font-size:15px}
+  .y-pills{top:calc(var(--sat) + 62px);gap:4px}
   #yard .y-pill{height:28px;font-size:12px}
-  .y-tray{left:auto;right:var(--sr);top:calc(var(--sat) + 60px);bottom:calc(var(--sab) + 8px);width:var(--col);grid-template-columns:1fr;grid-auto-rows:minmax(0,1fr);gap:6px}
-  #yard .y-tile{height:auto;min-height:0;border-radius:14px!important;gap:1px;font-size:11px;padding:2px 2px!important;box-shadow:0 3px 0 #2E2620}
-  #yard .y-tile svg{width:30px;height:30px}#yard .y-tile i{display:none}
-  .y-bubble{left:calc(var(--sl) + (100% - var(--sl) - var(--sr) - var(--col) - 8px)/2);transform:translateX(-50%);bottom:calc(var(--sab) + 8px);font-size:13px;padding:4px 12px;max-width:calc(100% - var(--sl) - var(--sr) - var(--col) - 16px)}
+  .y-tray{left:50%;right:auto;transform:translateX(-50%);width:min(500px,calc(100% - var(--sl) - var(--sr) - 24px));bottom:calc(var(--sab) + 8px);gap:6px}
+  #yard .y-tile{border-radius:14px!important;gap:1px;font-size:12px;box-shadow:0 3px 0 #2E2620}
+  #yard .y-tile svg{width:28px;height:28px}
+  #yard .y-tile i{font-size:10px;min-height:11px}
+  .y-bubble{bottom:calc(var(--sab) + 8px + var(--th) + 8px);font-size:13px;padding:4px 14px;border-radius:14px}
 }
-@media (min-aspect-ratio:23/20) and (max-height:400px){#yard .y-tile svg{width:24px;height:24px}#yard .y-tile{font-size:10.5px;line-height:1.05}}
-@media (min-aspect-ratio:23/20) and (min-width:760px){#menu{--col:104px}#yard .y-tile{font-size:12px}}
-@media (min-aspect-ratio:23/20) and (min-width:900px) and (min-height:560px){#menu{--col:140px}#yard .y-tile{font-size:14px}#yard .y-tile svg{width:40px;height:40px}.y-title{font-size:17px;height:36px;max-width:220px}.y-tray{top:calc(var(--sat) + 70px);grid-auto-rows:minmax(0,108px);align-content:start}.y-pills{top:calc(var(--sat) + 70px)}}
+@media (min-aspect-ratio:23/20) and (max-height:420px){#menu{--th:54px}#yard .y-tile svg{width:24px;height:24px}#yard .y-tile{font-size:11px;line-height:1.05}#yard .y-tile i{display:none}.y-bubble{font-size:12px;padding:3px 12px}}
+@media (min-aspect-ratio:23/20) and (min-height:600px){#menu{--th:92px}#yard .y-tile svg{width:38px;height:38px}#yard .y-tile{font-size:14px}.y-tray{width:min(620px,calc(100% - var(--sl) - var(--sr) - 24px));gap:8px}.y-bubble{font-size:14px;padding:6px 16px}.y-title{height:36px;font-size:17px}.y-sq{width:48px;height:48px}.y-pills{top:calc(var(--sat) + 70px)}}
 html:lang(ja) .y-chip i,html:lang(ja) #yard .y-tile i{letter-spacing:0}
 html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
 @media (max-width:350px){html:lang(ja) #yard .y-tile{font-size:11px}}
@@ -724,13 +724,14 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
 </div>
 
 <script>
-/* Viewport helpers: iOS standalone can report a wrong innerWidth/innerHeight for the first frames, so read the
-   layout viewport from the root element and re-run layouts whenever the real size may have changed. */
-function VPW(){ const w=document.documentElement.clientWidth; return w>0?w:(window.innerWidth||0); }
-function VPH(){ const h=document.documentElement.clientHeight; return h>0?h:(window.innerHeight||0); }
+/* Viewport helpers: the same source the original (pre-redesign) app used, window.innerWidth/innerHeight, falling back to the
+   root element only if those are 0. iOS reports the new size late after a rotation, so onViewport re-checks at 100/300/600 ms. */
+function VPW(){ return window.innerWidth||document.documentElement.clientWidth||0; }
+function VPH(){ return window.innerHeight||document.documentElement.clientHeight||0; }
 function onViewport(fn){
   let q=0; const run=()=>{ q=0; try{ fn(); }catch(e){} }, go=()=>{ if(!q) q=requestAnimationFrame(run); };
-  addEventListener('resize',go); addEventListener('orientationchange',go); addEventListener('pageshow',go);
+  addEventListener('resize',go); addEventListener('pageshow',go);
+  addEventListener('orientationchange',()=>{ go(); for(const d of [100,300,600]) setTimeout(go,d); });
   if(window.visualViewport) visualViewport.addEventListener('resize',go);
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden) go(); });
   if(window.ResizeObserver) try{ new ResizeObserver(go).observe(document.documentElement); }catch(e){}
@@ -4141,7 +4142,8 @@ gm.register('fetch',{get name(){ return _t('game.fetch.title'); },onOpen(){ drag
 
 // ---------- Lulu's backyard: the home screen ----------
 // A static inked scene (inline SVG, rebuilt only when the season or layout changes), a small canvas for Lulu and drifting bits,
-// DOM buttons for the hotspots and UI. Two hand-placed worlds: portrait (390x844 units) and landscape (780x360 units).
+// DOM buttons for the hotspots and UI. ONE world (390x844 units in the middle, scenery continuing far left and right) seen through one camera:
+// portrait frames the middle; landscape is the same world through a wider, zoomed-out camera.
 const yard=(()=>{
 const INK='#2E2620', CREAM='#FFFDF6';
 const E={
@@ -4183,6 +4185,17 @@ function defs(P,season){
   s+=`<g id="rock" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M-10 4 C-12 -4 -4 -8 2 -7 C10 -6 12 0 10 5 Z" fill="#B9B4A6"/><path d="M10 5 C12 0 10 -6 2 -7 C6 -2 6 2 -2 5 Z" fill="#9C9788" stroke="none"/>${w?'<path d="M-9 -2 C-6 -8 4 -9 9 -3 C4 -5 -3 -4 -9 -2 Z" fill="#FFF" stroke="none"/>':''}</g>`;
   const b=P.bits;
   s+=`<g id="bits" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"><ellipse cx="-6" cy="0" rx="4" ry="2.4" fill="${b[0]}" transform="rotate(-20)"/><ellipse cx="3" cy="2" rx="4" ry="2.4" fill="${b[1%b.length]}" transform="rotate(30)"/><ellipse cx="0" cy="-4" rx="4" ry="2.4" fill="${b[2%b.length]}"/></g>`;
+  const bc=w?['#4E8A5A','#5A9568']:season==='autumn'?['#7DBB5C','#E8873A']:season==='spring'?['#8CCB63','#9AD66E']:['#4FA55A','#6CBB4E'];
+  const bush=(id,c,k)=>`<g id="${id}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"><path d="M-26 6 C-32 -8 -16 -22 -2 -16 C10 -28 30 -16 26 -2 C34 4 28 14 12 14 L-14 14 C-24 14 -28 12 -26 6 Z" fill="${c}"/><path d="M26 -2 C34 4 28 14 12 14 L-14 14 C0 10 18 8 22 -6 Z" fill="#000" fill-opacity=".12" stroke="none"/>${w?'<path d="M-20 -8 C-12 -22 0 -22 4 -17 C12 -26 24 -20 24 -10 C14 -14 4 -12 -4 -10 C-10 -13 -16 -12 -20 -8 Z" fill="#FFF" stroke="none"/>':season==='spring'?'<g fill="'+(k?'#FFF':'#F6B8CE')+'" stroke-width="1.2"><circle cx="-12" cy="-4" r="3"/><circle cx="4" cy="-12" r="3"/><circle cx="14" cy="0" r="3"/><circle cx="-2" cy="4" r="2.6"/></g>':season==='summer'?'<g fill="'+(k?'#F2C14E':'#E2557A')+'" stroke-width="1.2"><circle cx="-12" cy="-3" r="2.6"/><circle cx="5" cy="-11" r="2.6"/><circle cx="14" cy="1" r="2.6"/></g>':'<path d="M-14 -4 c3 -3 6 -3 9 0 M6 -2 c3 -3 6 -3 9 0" fill="none" stroke-width="1.4"/>'}</g>`;
+  s+=bush('bu0',bc[0],0)+bush('bu1',bc[1],1);
+  const wood='#D9B27C', cap=w?'<path d="M-19 -19 H-11 M-4 -19 H4 M11 -19 H19" stroke="#FFF" stroke-width="4" stroke-linecap="round" fill="none"/>':'';
+  s+=`<g id="fn" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"><rect x="-19" y="-10" width="38" height="4" fill="#C49A62"/><rect x="-19" y="0" width="38" height="4" fill="#C49A62"/><path d="M-18 8 V-14 L-14.5 -18 L-11 -14 V8 Z M-3.500 8 V-14 L0 -18 L3.500 -14 V8 Z M11 8 V-14 L14.500 -18 L18 -14 V8 Z" fill="${wood}"/>${cap}</g>`;
+  s+=`<g id="shed" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M-44 0 V-46 H44 V0 Z" fill="#C79A66"/><path d="M-22 0 V-46 M0 0 V-46 M22 0 V-46" stroke-width="1.2" fill="none" opacity=".6"/><path d="M-52 -44 L0 -82 L52 -44 L46 -40 L0 -72 L-46 -40 Z" fill="${P.roof}"/>${w?'<path d="M-52 -44 L0 -82 L52 -44 L40 -45 L0 -73 L-40 -45 Z" fill="#FFF" stroke-width="1.8"/>':''}<path d="M-14 0 V-30 H14 V0 Z" fill="#7A4A2C"/><circle cx="9" cy="-14" r="2" fill="#F2C14E" stroke="none"/><rect x="24" y="-36" width="14" height="14" fill="#9BD1E8"/><path d="M31 -36 V-22 M24 -29 H38" stroke-width="1.4"/></g>`;
+  s+=`<g id="mail" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><rect x="-2.500" y="-26" width="5" height="30" fill="#8A5A33"/><path d="M-11 -26 V-38 C-11 -46 11 -46 11 -38 V-26 Z" fill="#E2557A"/><path d="M11 -36 H17 V-44 H12" fill="#F2C14E" stroke-width="1.6"/>${w?'<path d="M-11 -38 C-11 -46 11 -46 11 -38 C4 -40 -4 -40 -11 -38 Z" fill="#FFF" stroke="none"/>':''}</g>`;
+  s+=`<g id="bench" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M-24 4 V-8 M24 4 V-8" stroke-width="4" fill="none"/><rect x="-30" y="-30" width="60" height="6" rx="2" fill="#C98B52"/><rect x="-30" y="-20" width="60" height="6" rx="2" fill="#C98B52"/><rect x="-32" y="-10" width="64" height="7" rx="2" fill="#B8793F"/>${w?'<path d="M-30 -10 H30 L28 -14 H-28 Z" fill="#FFF" stroke="none"/>':''}</g>`;
+  s+=`<g id="log" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><rect x="-26" y="-12" width="52" height="16" rx="4" fill="#A06B3E"/><ellipse cx="-26" cy="-4" rx="6" ry="8" fill="#D9B27C"/><ellipse cx="-26" cy="-4" rx="2.500" ry="3.500" fill="none" stroke-width="1.2"/><path d="M-12 -6 H18 M-8 0 H10" stroke-width="1.2" fill="none" opacity=".6"/>${w?'<path d="M-22 -12 H24 C20 -17 -16 -17 -22 -12 Z" fill="#FFF" stroke="none"/>':''}</g>`;
+  const gb=w?'<path d="M-50 -2 C-38 -16 -8 -18 4 -12 C20 -18 44 -14 50 -2 Z" fill="#FFF" stroke-width="1.8"/>':season==='autumn'?'<g fill="#F08A32" stroke-width="1.6"><ellipse cx="-34" cy="-6" rx="9" ry="7"/><ellipse cx="-8" cy="-7" rx="9" ry="7"/><ellipse cx="18" cy="-6" rx="9" ry="7"/><ellipse cx="38" cy="-4" rx="7" ry="5.500"/></g><g stroke="#5E8A3A" stroke-width="2.200" fill="none"><path d="M-34 -13 l1 -4 M-8 -14 l1 -4 M18 -13 l1 -4"/></g>':'<g fill="#6CBB4E" stroke-width="1.5"><ellipse cx="-36" cy="-6" rx="7" ry="4.500"/><ellipse cx="-22" cy="-8" rx="7" ry="4.500"/><ellipse cx="-6" cy="-6" rx="7" ry="4.500"/><ellipse cx="10" cy="-8" rx="7" ry="4.500"/><ellipse cx="26" cy="-6" rx="7" ry="4.500"/><ellipse cx="40" cy="-8" rx="6" ry="4"/></g>'+(season==='summer'?'<g fill="#E2557A" stroke-width="1.2"><circle cx="-22" cy="-13" r="2.600"/><circle cx="10" cy="-13" r="2.600"/><circle cx="40" cy="-13" r="2.600"/></g>':'<g fill="#F6B8CE" stroke-width="1.2"><circle cx="-6" cy="-12" r="2.600"/><circle cx="26" cy="-12" r="2.600"/></g>');
+  s+=`<g id="gbed" stroke="${INK}" stroke-width="2.200" stroke-linejoin="round"><rect x="-56" y="-14" width="112" height="30" rx="5" fill="#8A5A33"/><path d="M-50 -6 H50 M-50 4 H50" stroke="#5E3E22" stroke-width="1.400" fill="none"/>${gb}</g>`;
   s+=`<g id="mound" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"><path d="M-14 3 C-12 -7 12 -7 14 3 Z" fill="#FFFFFF"/></g>`;
   return s;
 }
@@ -4201,7 +4214,7 @@ function bed(cx,cy){ return `<g stroke="${INK}" stroke-width="2.4" stroke-linejo
 function green(cx,cy,P){ return `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" transform="translate(${cx-270} ${cy-560})"><ellipse cx="270" cy="560" rx="54" ry="28" fill="${P.season==='winter'?'#E4F2EC':'#A6D873'}"/><ellipse cx="290" cy="566" rx="6" ry="3" fill="${INK}"/><path d="M290 566 V520" stroke-width="2.4"/><path d="M290 520 L312 528 L290 536 Z" fill="#E2557A"/><circle cx="248" cy="568" r="4" fill="#FFFFFF"/></g>`; }
 function ballSvg(x,y){ return `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" transform="translate(${x} ${y})"><circle r="9" fill="#DDEB4C"/><path d="M-8 -3 C-2 0 2 0 8 -3 M-8 3 C-2 0 2 0 8 3" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle r="9" fill="none"/></g>`; }
 
-// ---- the two worlds ----
+// ---- the world: one layout. The middle (x 0..390) is the portrait frame and the play area; scenery continues far to both sides ----
 const LAY={
  p:{w:390,h:844,cot:[0,0],lamp:[122,236],windows:[[196,192,'c'],[157,239,'r'],[243,239,'r']],
   pond:[8,510],bed:[300,420],green:[270,560],ball:[120,470],jar:[240,266],flag:[290,520],
@@ -4212,34 +4225,49 @@ const LAY={
   patches:[[300,680,60,20],[60,700,50,16],[200,250,70,18]],
   spots:{start:[195,452],wander:[[195,440],[165,396],[232,470],[198,512],[205,352],[228,404],[172,468],[200,590]],ball:[142,480],jar:[236,312],bed:[300,430],green:[258,552],sniff:[122,306],
     nap:[300,424]},
-  clear:(x,y)=>x>-6&&x<396&&y>-12&&y<745, bounds:[-200,-120,590,1040]},
- l:{w:780,h:360,cot:[194,-93],lamp:[316,143],windows:[[390,99,'c'],[351,146,'r'],[437,146,'r']],
-  pond:[40,185],bed:[600,240],green:[690,170],ball:[255,236],jar:[434,173],flag:[710,142],
-  stones:[[390,199],[400,223],[388,249],[402,279]],
-  trees:[],shrooms:[[205,230],[214,236],[740,200],[480,298]],pumps:[[304,183],[322,193],[480,198]],rocks:[[185,190],[520,290],[745,250],[330,290]],bits:[[170,250],[330,235],[500,265],[700,280],[240,300]],tufts:[[220,230],[470,230],[560,215],[650,270],[120,160],[300,270],[740,180]],
-  lawn:'M90 150 C200 110 560 110 700 150 C760 220 740 300 660 330 C500 350 240 350 130 320 C50 280 40 200 90 150 Z',
-  patches:[[420,330,80,12],[100,100,60,14],[700,110,50,14]],
-  spots:{start:[380,250],wander:[[340,252],[450,252],[520,222],[300,266],[552,270],[392,262],[262,286],[478,286]],ball:[277,244],jar:[430,208],bed:[598,248],green:[645,194],sniff:[316,213],nap:[600,244]},
-  clear:(x,y)=>(x>70&&x<722&&y>78&&y<332)||(x>296&&x<500&&y<196), bounds:[-320,-300,1120,720]}
+  clear:(x,y)=>x>-6&&x<396&&y>-12&&y<745, bounds:[-200,-120,590,1040]}
 };
-// border trees (deterministic), generated once per layout
-(()=>{ const r=rng(20241); for(const k of ['p','l']){ const L=LAY[k], [x0,y0,x1,y1]=L.bounds, seen=[]; 
-  for(let y=y0;y<y1;y+=k==='p'?58:52) for(let x=x0;x<x1;x+=k==='p'?56:54){ const jx=x+(r()-.5)*28, jy=y+(r()-.5)*24; if(L.clear(jx,jy)) continue; const t=r(); L.trees.push([t<.28?'pi0':t<.5?'pi1':t<.62?'pi2':t<.82?'ro0':'ro1',jx,jy]); } } })();
+// Trees. The original portrait frame (x -40..436) is generated exactly as before (same random sequence); the wider world is generated separately.
+const WORLD={x0:-900,y0:-90,x1:1290,y1:930}; // everything a camera can ever see
+(()=>{ const L=LAY.p, [x0,y0,x1,y1]=L.bounds, r=rng(20241);
+  const gate=(x,y)=>y>360&&y<500&&(x<24||x>370); // openings in the side tree lines where a path leads out to the wider yard
+  for(let y=y0;y<y1;y+=58) for(let x=x0;x<x1;x+=56){ const jx=x+(r()-.5)*28, jy=y+(r()-.5)*24; if(L.clear(jx,jy)) continue; const t=r(); if(jx<-40||jx>436||gate(jx,jy)) continue; L.trees.push([t<.28?'pi0':t<.5?'pi1':t<.62?'pi2':t<.82?'ro0':'ro1',jx,jy]); } })();
+// The wider yard: hand-placed features plus deterministic scatter. Features are [symbol,x,baseline y]; they depth-sort with the trees.
+(()=>{ const L=LAY.p, r=rng(31337), XL=-560, XR=950, YA=30, YB=735, T=L.trees;
+  const F=[], ex=[];
+  const add=(id,x,y,box)=>{ F.push([id,x,y]); if(box) ex.push(box); };
+  for(let x=-480;x<=-90;x+=38) add('fn',x,196); ex.push([-500,150,-70,205]);
+  for(let x=480;x<=820;x+=38) add('fn',x,640); ex.push([470,596,830,650]);
+  add('bench',-150,392,[-190,340,-110,400]); add('gbed',-280,484,[-345,436,-215,492]); add('gbed',790,486,[725,438,855,494]);
+  add('shed',640,420,[585,336,700,428]); add('mail',470,396,[452,350,490,402]); add('log',-540,486,[-575,470,-505,492]); add('log',880,356,[845,340,915,362]);
+  for(const p of [[-100,252],[-86,266],[-384,336],[-398,348],[-332,566],[-302,578],[-470,526],[-132,646],[-604,406],[-562,262],[470,252],[486,266],[760,306],[776,318],[884,506],[522,626],[542,638],[702,566],[822,426],[930,266],[-250,300],[-90,520],[560,500]]) add(r()<.5?'bu0':'bu1',p[0],p[1]);
+  // sparse natural trees across the wider yard
+  for(let y=70;y<=700;y+=118) for(let x=XL;x<=XR;x+=130){ const jx=x+(r()-.5)*70, jy=y+(r()-.5)*60, q=r(); if(jx>-80&&jx<470) continue; if(q>.62) continue; if(ex.some(e=>jx>e[0]-46&&jx<e[2]+46&&jy>e[1]-46&&jy<e[3]+60)) continue; if(Math.abs(jy-455)<30&&jx>-330&&jx<640) continue; T.push([q<.2?'pi0':q<.32?'pi1':q<.4?'pi2':q<.52?'ro0':'ro1',jx,jy]); }
+  // dense forest: the top and bottom edges everywhere, and the far left and right
+  for(let y=WORLD.y0;y<WORLD.y1;y+=56) for(let x=WORLD.x0;x<WORLD.x1;x+=60){ const jx=x+(r()-.5)*26, jy=y+(r()-.5)*22, t=r(); if(jx>-80&&jx<470) continue; if(jx>XL&&jx<XR&&jy>YA&&jy<YB) continue; T.push([t<.28?'pi0':t<.5?'pi1':t<.62?'pi2':t<.82?'ro0':'ro1',jx,jy]); }
+  for(const f of F) T.push([f[0],f[1],f[2],f[2]-46]);
+  // ground scatter
+  const D={tufts:[],bits:[],shrooms:[],rocks:[],blooms:[],stones:[]};
+  const sp=(n,arr)=>{ for(let i=0,t=0;i<n&&t<n*30;t++){ const x=XL+r()*(XR-XL), y=YA+12+r()*(YB-YA-30); if((x>-80&&x<470)||ex.some(e=>x>e[0]-12&&x<e[2]+12&&y>e[1]-18&&y<e[3]+10)) continue; arr.push([Math.round(x),Math.round(y)]); i++; } };
+  sp(110,D.tufts); sp(34,D.bits); sp(12,D.shrooms); sp(10,D.rocks); sp(46,D.blooms);
+  D.stones=[[-20,440],[-62,452],[-104,448],[-146,454],[-190,458],[-236,470],[418,470],[462,480],[510,474],[556,484],[598,452],[620,436]];
+  L.ext=D;
+})();
 function sceneSVG(L,season,duck){
-  const P=Object.assign({season},PAL[season]), w=season==='winter', [bx0,by0,bx1,by1]=L.bounds, [ox,oy]=L.cot;
-  let s=`<defs>${defs(P,season)}</defs><rect x="${bx0}" y="${by0}" width="${bx1-bx0}" height="${by1-by0}" fill="${P.bg}"/>`;
-  s+=`<path d="${L.lawn}" fill="${P.lawn}"/><g fill="${P.shade}" opacity=".7">${L.patches.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${p[3]}"/>`).join('')}</g>`;
+  const P=Object.assign({season},PAL[season]), w=season==='winter', [ox,oy]=L.cot, D=L.ext;
+  let s=`<defs>${defs(P,season)}</defs><rect x="-3000" y="-3000" width="7000" height="7000" fill="${P.bg}"/>`;
+  s+=`<g fill="${P.lawn}"><path d="${L.lawn}"/><ellipse cx="-250" cy="400" rx="340" ry="270"/><ellipse cx="660" cy="425" rx="370" ry="280"/></g><g fill="${P.shade}" opacity=".7">${L.patches.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${p[3]}"/>`).join('')}<ellipse cx="-330" cy="250" rx="90" ry="18"/><ellipse cx="-180" cy="600" rx="100" ry="20"/><ellipse cx="-470" cy="430" rx="70" ry="16"/><ellipse cx="560" cy="260" rx="90" ry="18"/><ellipse cx="800" cy="560" rx="110" ry="20"/><ellipse cx="900" cy="330" rx="70" ry="16"/></g>`;
   s+=pond(L.pond[0],L.pond[1],P,duck&&!w);
-  s+=`<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" fill="${w?'#F0F4F6':'#E9D8AC'}">${L.stones.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="12" ry="7"/>`).join('')}</g>`;
+  s+=`<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" fill="${w?'#F0F4F6':'#E9D8AC'}">${L.stones.concat(D.stones).map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="12" ry="7"/>`).join('')}</g>`;
   s+=cottage(ox,oy,P,w);
   s+=bed(L.bed[0],L.bed[1])+green(L.green[0],L.green[1],P)+ballSvg(L.ball[0],L.ball[1]);
   const u=(id,a)=>a.map(p=>`<use href="#${id}" x="${p[0]}" y="${p[1]}"/>`).join('');
-  s+=u('shroom',L.shrooms);
-  if(season==='autumn') s+=u('pump',L.pumps); else if(season==='spring') s+=u('flwr',L.pumps); else if(season==='summer') s+=u('sunf',L.pumps);
-  else { s+=u('snowman',[L.pumps[0]])+u('mound',L.pumps.slice(1)); }
-  s+=u('rock',L.rocks)+u(w?'mound':'bits',L.bits)+u('tuft',L.tufts);
+  s+=u('shroom',L.shrooms.concat(D.shrooms));
+  if(season==='autumn') s+=u('pump',L.pumps.concat(D.blooms.filter((_,i)=>i%2))); else if(season==='spring') s+=u('flwr',L.pumps.concat(D.blooms)); else if(season==='summer') s+=u('sunf',L.pumps.concat(D.blooms.filter((_,i)=>i%3===0)))+u('flwr',D.blooms.filter((_,i)=>i%3));
+  else { s+=u('snowman',[L.pumps[0],D.blooms[0]])+u('mound',L.pumps.slice(1).concat(D.blooms.slice(1,14))); }
+  s+=u('rock',L.rocks.concat(D.rocks))+u(w?'mound':'bits',L.bits.concat(D.bits))+u('tuft',L.tufts.concat(D.tufts));
   if(season==='spring'||season==='summer') s+=u('flwr',L.tufts.slice(0,4).map(p=>[p[0]+14,p[1]+6]));
-  const tr=L.trees.slice().sort((a,b)=>a[2]-b[2]); s+=tr.map(t=>`<use href="#${t[0]}" x="${t[1].toFixed(0)}" y="${t[2].toFixed(0)}"/>`).join('');
+  const tr=L.trees.slice().sort((a,b)=>(a[3]!=null?a[3]:a[2])-(b[3]!=null?b[3]:b[2])); s+=tr.map(t=>`<use href="#${t[0]}" x="${t[1].toFixed(0)}" y="${t[2].toFixed(0)}"/>`).join('');
   return s;
 }
 function glowSVG(L){
@@ -4264,7 +4292,7 @@ function env(){
 }
 const R=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 const q=id=>document.getElementById(id);
-let view0=null, el=null, EV=env(), view=null, lk='', sceneKey='', dpr=1, cg=null, fg=null, lastSig='', hotEls=[];
+let el=null, EV=env(), view=null, sceneKey='', dpr=1, cg=null, fg=null, lastSig='', hotEls=[];
 const HOT=[{id:'fetch',pick:'pickFetch',pos:'ball',stand:'ball',best:'homeFetchBest'},{id:'drop',pick:'pickDrop',pos:'jar',stand:'jar',best:'homeDropBest'},{id:'hop',pick:'pickHop',pos:'bed',stand:'bed',best:'homeHopBest'},{id:'golf',pick:'pickGolf',pos:'flag',stand:'green',best:'homeGolfBest'}];
 const isOn=()=>!!el&&mode==='menu'&&!q('menu').hidden&&q('menu').classList.contains('yardmode');
 const overlay=()=>{ for(const id of ['book','box','ward','gmenu','settings','daily']){ const e=q(id); if(e&&!e.hidden) return true; } return false; };
@@ -4272,19 +4300,29 @@ const overlay=()=>{ for(const id of ['book','box','ward','gmenu','settings','dai
 // ---- layout ----
 function place(force){
   if(!el) return; const rr=el.root.getBoundingClientRect(), W=Math.round(rr.width)||el.root.clientWidth, H=Math.round(rr.height)||el.root.clientHeight; if(!W||!H) return;
-  const land=W>H*1.15, k=land?'l':'p', L=LAY[k]; let s,wx0,wy0;
-  if(land){ const tr=el.root.querySelector('.y-tray').getBoundingClientRect(), bk=el.book.getBoundingClientRect();
-    const zr=(tr.width&&tr.width<W*0.5?tr.left-rr.left-8:W-12), zl=Math.max(0,bk.left-rr.left), zw=Math.max(200,zr-zl);
-    s=Math.max(0.5,Math.min(H/340,zw/560)); wx0=482-(zl+zw/2)/s; wy0=Math.min(12,205-H/(2*s)); view0={zr}; }
-  else { const top=el.top.getBoundingClientRect().bottom-rr.top+2, bot=el.bubble.getBoundingClientRect().top-rr.top-4, band=Math.max(150,bot-top), cover=W/390;
-    s=Math.max(0.6,Math.min(band/485,cover*1.12)); wx0=195-W/(2*s); wy0=382-((top+bot)/2)/s; }
-  view={k,s,wx0,wy0,W,H,L};
-  if(k!==lk||EV.season!==sceneKey){ lk=k; sceneKey=EV.season; el.scene.innerHTML=sceneSVG(L,EV.season,true); el.glow.innerHTML=glowSVG(L); if(lu.k!==k){ lu.k=k; resetLulu(); } }
+  const land=W>H*1.15, L=LAY.p, top=el.top.getBoundingClientRect().bottom-rr.top+2, bot=el.bubble.getBoundingClientRect().top-rr.top-4; let s,wx0,wy0;
+  if(!land){ const band=Math.max(150,bot-top), cover=W/390; s=Math.max(0.6,Math.min(band/485,cover*1.12)); wx0=195-W/(2*s); wy0=382-((top+bot)/2)/s; }
+  else { // same world, wider camera: zoom out until the whole play area (hotspots, chips, every spot Lulu can stand on) fits between the top bar and the status bubble
+    const band=Math.max(120,bot-top-8), chipH=Math.max(30,...hotEls.map(b=>b.firstElementChild.offsetHeight||34)), LH=356*LS+6, sp=L.spots;
+    const hp=HOT.map(h=>L[h.pos]), lp=[sp.start,sp.ball,sp.jar,sp.bed,sp.green,sp.sniff,sp.nap].concat(sp.wander);
+    const ext=k=>{ let t=1e9,b=-1e9; for(const p of hp){ t=Math.min(t,p[1]*k-26); b=Math.max(b,p[1]*k+26+chipH); } for(const p of lp){ t=Math.min(t,(p[1]-LH)*k); b=Math.max(b,p[1]*k+4); } return [t,b]; };
+    const fit=k=>{ const e=ext(k); return e[1]-e[0]<=band; };
+    let lo=0.2, hi=1.25; if(fit(hi)) lo=hi; else for(let n=0;n<24;n++){ const m=(lo+hi)/2; if(fit(m)) lo=m; else hi=m; }
+    s=Math.max(lo,W/2100); const e=ext(s); wx0=195-W/(2*s); wy0=(e[0]-(top+4+Math.max(0,(band-(e[1]-e[0]))/2)))/s; }
+  view={land,k:'p',s,wx0,wy0,W,H,L};
+  if(EV.season!==sceneKey){ sceneKey=EV.season; el.scene.innerHTML=sceneSVG(L,EV.season,true); el.glow.innerHTML=glowSVG(L); }
   const vb=wx0+' '+wy0+' '+(W/s)+' '+(H/s); el.scene.setAttribute('viewBox',vb); el.glow.setAttribute('viewBox',vb);
   dpr=dprCap(); for(const c of [el.cv,el.fx]){ const w=Math.round(W*dpr),h=Math.round(H*dpr); if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } }
   cg=el.cv.getContext('2d'); fg=el.fx.getContext('2d');
-  HOT.forEach((h,i)=>{ const p=L[h.pos], b=hotEls[i], x=(p[0]-wx0)*s, y=(p[1]-wy0)*s; b.style.transform=`translate(${x-30}px,${y-30}px)`;
-    const chip=b.firstElementChild, cw=chip.offsetWidth||90; let dx=0; const lim=(k==='l'&&view0)?view0.zr:W, left=x-cw/2-6, right=x+cw/2+6-lim; if(left<0) dx=-left; else if(right>0) dx=-right; chip.style.setProperty('--dx',dx+'px'); });
+  const hc=HOT.map((h,i)=>{ const p=L[h.pos], b=hotEls[i], x=(p[0]-wx0)*s, y=(p[1]-wy0)*s; b.style.transform=`translate(${x-30}px,${y-30}px)`; const ch=b.firstElementChild; return {x,y,ch,cw:ch.offsetWidth||90,chh:ch.offsetHeight||34}; });
+  // chips sit under their hotspot; where that would collide with another chip or hotspot (zoomed-out wide view), they slide to the side or above
+  const cand=c=>[[0,0],[-(30+c.cw/2+4),-26-c.chh/2],[30+c.cw/2+4,-26-c.chh/2],[0,-(62+c.chh)]];
+  const rect=(c,o)=>{ let dx=o[0]; const l0=c.x-c.cw/2+dx; if(!o[2]){ if(l0-6<0) dx-=l0-6; else if(c.x+c.cw/2+dx+6>W) dx-=c.x+c.cw/2+dx+6-W; } const t=c.y+26+o[1]; return {l:c.x-c.cw/2+dx,r:c.x+c.cw/2+dx,t,b:t+c.chh,dx,dy:o[1]}; };
+  const hit=(a,b,m)=>a.l<b.r+m&&a.r>b.l-m&&a.t<b.b+m&&a.b>b.t-m;
+  hc.forEach((c,i)=>{ c.R=rect(c,[0,0]); });
+  hc.forEach((c,i)=>{ const bad=R2=>hc.some((d,j)=>j!==i&&(hit(R2,d.R,3)||hit(R2,{l:d.x-24,r:d.x+24,t:d.y-24,b:d.y+24},2)));
+    if(bad(c.R)){ for(const o of cand(c)){ const R2=rect(c,o); if(R2.t<0||R2.b>H) continue; if(!bad(R2)){ c.R=R2; break; } } } });
+  hc.forEach(c=>{ c.ch.style.setProperty('--dx',c.R.dx+'px'); c.ch.style.setProperty('--dy',c.R.dy+'px'); });
   lastSig=''; if(force!==false) draw(0);
 }
 // ---- Lulu ----
@@ -4397,7 +4435,7 @@ function applyEnv(){
   EV=env(); const T={morning:['rgba(255,214,168,.22)','normal'],day:['transparent','normal'],evening:['#FFBE80','multiply'],night:['#4A5AA6','multiply']}[EV.tod];
   el.tint.style.background=T[0]; el.tint.style.mixBlendMode=T[1]; el.rainv.style.opacity=EV.rain?'1':'0';
   el.glow.style.opacity=EV.tod==='night'?'1':EV.tod==='evening'?'.5':'0'; el.root.dataset.tod=EV.tod; el.root.dataset.season=EV.season;
-  if(EV.season!==sceneKey||!view) { sceneKey=''; lk=''; place(false); } 
+  if(EV.season!==sceneKey||!view) { sceneKey=''; place(false); } 
   spawnParts();
   if(lu.txt) say(lu.txt,lu.txtv);
 }
@@ -4438,7 +4476,7 @@ function init(){
 }
 const api={init,show,refresh,frame:frameStep,isOn,
   debug(o){ dbg=o&&Object.keys(o).length?o:null; if(el){ applyEnv(); place(false); } if(o&&o.state){ const s=SP(); lu.busy=false; lu.mv=null; lu.last='x'; if(o.state==='nap'){ lu.x=s.nap[0]; lu.y=s.nap[1]; setSt('nap',99); } else if(o.state==='sit') setSt('sit',99); else if(o.state==='walk'){ setSt('walk'); moveTo(s.wander[1],{then:()=>setSt('sit',99)}); } else if(o.state==='sniff'){ lu.x=s.sniff[0]; lu.y=s.sniff[1]; setSt('sniff',99); } }
-    if(el){ applyEnv(); place(false); draw(0); } return {env:EV,view:view&&{k:view.k,s:view.s,W:view.W,H:view.H},lulu:{x:lu.x,y:lu.y,st:lu.st,txt:lu.txt},parts:parts.length}; }};
+    if(el){ applyEnv(); place(false); draw(0); } return {env:EV,view:view&&{k:view.k,land:view.land,s:view.s,wx0:view.wx0,wy0:view.wy0,W:view.W,H:view.H},lulu:{x:lu.x,y:lu.y,st:lu.st,txt:lu.txt},parts:parts.length}; }};
 return api;
 })();
 
