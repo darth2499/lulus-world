@@ -351,14 +351,32 @@ table.card9 .blank{opacity:.3}
   .st b{font-size:16px}.st .ds{font-size:13px}
   .st .bdg{width:48px;height:48px}
 }
-@media (min-width:760px) and (max-height:460px){
+@media (max-height:460px) and (min-aspect-ratio:7/5){
   .bk-tabs{top:10px;gap:5px}
   .bk-tab{height:52px;gap:2px;padding-bottom:2px}
   .bk-tab svg{width:20px;height:20px}.bk-tab .tl{font-size:10px}
-  .two .bk-page{padding:10px 20px 22px}
-  .bk-head{margin-bottom:5px}.bk-bar{margin-top:5px}
-  .bk-list{gap:6px}
-  .st .bdg{width:40px;height:40px}
+  .two .bk-page{padding:8px 18px 18px}
+  .bk-head{margin-bottom:4px}.bk-bar{display:none}
+  .bk-ch .bdg{width:28px;height:28px}.bk-ch .bdg svg{width:17px;height:17px}.bk-ch h3{font-size:16px}.bk-cnt{padding:4px 8px;font-size:12px}
+  .bk-all{margin-top:4px;font-size:11.5px}.bk-all b{font-size:14px}
+  .bk-list{gap:4px}
+  .st{gap:8px;padding:3px 9px 4px 4px;border-radius:11px}
+  .st .bdg{width:30px;height:30px}.st .bdg svg{width:18px;height:18px}.st.off .bdg::after{font-size:18px}
+  .st b{font-size:13px}.st .ds{font-size:11px;line-height:1.15}.st .dt,.st .pr{font-size:9px;margin-top:0}
+  .bk-no{bottom:3px;font-size:11px}
+  .bk-top{min-height:42px}.bk-title{min-height:34px}.bk-close{width:40px;height:40px}
+  .bk-nav{min-height:42px;padding-top:0}.bk-nav .ik-btn{height:36px;min-height:36px}
+  .bk-stage{padding-top:2px;padding-bottom:4px}
+}
+@media (min-width:760px) and (max-height:340px),(max-height:340px) and (min-aspect-ratio:1/1){
+  .bk-tabs{top:4px;gap:3px}
+  .bk-tab{height:42px;gap:0;padding-bottom:0}
+  .bk-tab svg{width:18px;height:18px}.bk-tab .tl{font-size:9px}
+}
+/* short, narrow landscape: the box button and the centred title would collide, so the title sits next to the close button */
+@media (max-height:460px) and (max-width:700px) and (min-aspect-ratio:7/5){
+  .bk-top{justify-content:flex-end;padding-right:56px}
+  .bk-title{max-width:calc(100% - 330px);min-width:0;padding:0 12px;font-size:15px}
 }
 @media (max-width:359px){
   .bk-stage{padding-right:26px}
@@ -1492,13 +1510,16 @@ function setLite(v){ v=!!v; if(v===lite) return; lite=v; try{ localStorage.setIt
 // portrait at ~30 fps), games render on every rAF (120 Hz on ProMotion) and keep their own fixed-step physics, and nothing
 // is scheduled while the page is hidden or the in-game menu window has the game paused.
 const Loop=(()=>{
-  const games={}; let raf=0, cur=null, lastRun=0, prev=0, off=false, paused=false, frames=0;
+  const games={}; let raf=0, cur=null, lastRun=0, prev=0, off=false, paused=false, frames=0, idleT=0;
+  // the title screen has nothing to animate while the scrapbook, settings or the daily pop-up cover it: poll slowly instead of redrawing at 30 fps
+  const covered=()=>{ if(toastT>0) return false; for(const id of ['book','settings','daily']){ const e=document.getElementById(id); if(e&&!e.hidden) return true; } return false; };
   // battery saver: draw at most about every 14 ms (60 fps on a 120 Hz screen); the title portrait and wardrobe slow down further
   const minFor=(g,k)=>lite?Math.max(g.min,k==='ward'?45:k==='menu'?33:14):g.min;
   function pump(now){
     raf=0; if(off||document.hidden) return;
     if(paused){ cur=null; return; }
     const k=window.activeGame||'menu', g=games[k];
+    if(k==='menu'&&covered()){ cur=null; if(!idleT) idleT=setTimeout(()=>{ idleT=0; kick(); },250); return; }
     if(g){
       if(k!==cur){ cur=k; lastRun=now; prev=now; if(g.wake) g.wake(now); frames++; g.fn(now); }
       else {
@@ -2291,8 +2312,10 @@ function toast(msg){ const t=$('toast'); t.classList.remove('found'); t.textCont
 // ---------- audio ----------
 let ac=null, noiseBuf=null, sfxBus=null, musicBus=null, musicVol=null, ambBus=null, ambFilter=null, echo=null;
 let ambSrc=null, ambStopT=0, ambVol=-1, ambFreq=-1, idleAt=0, sleepT=0;
+// Sound effects (muted) and Music (musicOn) are independent: the engine only needs to be awake while either can be heard.
+const audible=()=>musicOn||!muted;
 function audio(){
-  if(!ac){ if(muted) return; try{
+  if(!ac){ if(!audible()) return; try{
     ac=new (window.AudioContext||window.webkitAudioContext)();
     const n=ac.sampleRate*2; noiseBuf=ac.createBuffer(1,n,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
     const comp=ac.createDynamicsCompressor(); comp.connect(ac.destination);
@@ -2308,10 +2331,10 @@ function audio(){
     ambBus=ac.createGain(); ambBus.gain.value=0; ambBus.connect(master);
     ambFilter=ac.createBiquadFilter(); ambFilter.type='lowpass'; ambFilter.frequency.value=400; ambFilter.connect(ambBus);
   }catch(e){ac=null} }
-  if(ac){ if(muted){ idleAt=0; clearTimeout(sleepT); sleepT=setTimeout(sleepCheck,1500); } else wakeAudio(); }
+  if(ac){ if(!audible()){ idleAt=0; clearTimeout(sleepT); sleepT=setTimeout(sleepCheck,1500); } else wakeAudio(); }
   applyMix();
 }
-// The audio engine only runs while something can be heard: it is suspended when muted, hidden, or idle for a while.
+// The audio engine only runs while something can be heard: it is suspended when music and effects are both off, hidden, or idle for a while.
 function wakeAudio(){
   if(!ac||document.hidden) return; idleAt=performance.now()+8000;
   if(ac.state==='suspended') ac.resume().catch(()=>{});
@@ -2319,7 +2342,7 @@ function wakeAudio(){
 }
 function sleepCheck(){
   sleepT=0; if(!ac||ac.state!=='running'||document.hidden) return;
-  if(!muted){
+  if(audible()){
     if(music.timer||ambSrc){ sleepT=setTimeout(sleepCheck,8000); return; }
     const rem=idleAt-performance.now(); if(rem>0){ sleepT=setTimeout(sleepCheck,rem+50); return; }
   }
@@ -2331,11 +2354,11 @@ function quietAudio(){ music.stop(); clearTimeout(sleepT); sleepT=0; clearTimeou
 function applyMix(){
   if(!ac) return; const t=ac.currentTime;
   sfxBus.gain.setTargetAtTime(muted?0:1,t,0.05);
-  musicVol.gain.setTargetAtTime(musicOn&&!muted?0.5:0,t,0.3);
-  if(musicOn&&!muted&&!document.hidden) music.start(); else music.stop();
+  musicVol.gain.setTargetAtTime(musicOn?0.5:0,t,0.3);
+  if(musicOn&&!document.hidden) music.start(); else music.stop();
   setAmbience();
 }
-document.addEventListener('visibilitychange',()=>{ if(!ac) return; if(document.hidden) quietAudio(); else { if(!muted) wakeAudio(); applyMix(); } });
+document.addEventListener('visibilitychange',()=>{ if(!ac) return; if(document.hidden) quietAudio(); else { if(audible()) wakeAudio(); applyMix(); } });
 addEventListener('pagehide',()=>{ if(ac) quietAudio(); });
 // the wind/fan ambience is a looping noise source that only exists while it is audible
 function setAmbience(){
@@ -2924,7 +2947,7 @@ const scrapbook=(()=>{
   }
   // Fill pages greedily by measuring real rows in the real page box, so any screen size paginates correctly.
   function layout(keep){
-    two=VPW()>=760; root.classList.toggle('two',two);
+    two=VPW()>=760||(VPW()>=520&&VPW()>=VPH()*1.4); root.classList.toggle('two',two); // a spread on wide screens and on short landscape phones
     const m=el('bkL'), old=pages.length?(pages[pos]&&pages[pos].ids?pages[pos].ids[0]:''):''; const want=keep||old||anchor;
     pages=[]; m.style.visibility='hidden';
     for(const g of A.GORDER){
@@ -3105,7 +3128,7 @@ function giveLoop(st){ window.activeGame=st.prev; if(st.wasPaused) Loop.pause(tr
 // ----- mystery box opening -----
 const mbox=(()=>{
   const CW=104, GAP=8, P=CW+GAP, N=46, WIN=38, T_SHAKE=0.45, T_POP=0.3, T_REEL=5.6, T_REV=0.9;
-  let root=null, isOpen=false, st={}, phase='idle', pt=0, item=null, isNew=false, count=0, strip=null, reel=null, vw=0, x0=0, x1=0, lastIdx=-1, lastTick=0, wornDone=false;
+  let root=null, isOpen=false, st={}, phase='idle', pt=0, item=null, isNew=false, count=0, strip=null, reel=null, vw=0, x0=0, x1=0, lastIdx=-1, lastTick=0, wornDone=false, roff=0;
   let forced='', fx=null, fg=null, parts=[], fxOn=false, onDone=null, lastFocus=null, sparkT=0;
   const $q=s=>root.querySelector(s);
   function build(){
@@ -3117,6 +3140,7 @@ const mbox=(()=>{
 <div class="bx-info"><div class="bx-rar"></div><div class="bx-nm"></div><div class="bx-ct"></div><div class="bx-btns"><button type="button" class="ik-btn btn primary bx-wear" data-i18n="box.wear"></button><button type="button" class="ik-btn btn bx-another"></button><button type="button" class="ik-btn btn bx-done" data-i18n="box.done"></button></div></div></div>
 <div class="bx-skip" aria-hidden="true" data-i18n="box.skip"></div>`;
     document.body.appendChild(root); applyLang(root); fx=$q('.bx-fx'); fg=fx.getContext('2d'); strip=$q('.bx-strip'); reel=$q('.bx-reel');
+    onViewport(()=>{ if(!isOpen) return; sizeFx(); if(phase==='gift'||phase==='pop'||phase==='reel'){ vw=VPW(); x0=vw/2-CW/2; x1=vw/2-(WIN*P+roff); if(reducedUI) strip.style.transform=`translate3d(${x1}px,0,0)`; } }); // registered once (open/close never add listeners); a rotation mid-reel keeps the winning card under the marker
     root.addEventListener('pointerdown',e=>{ if(e.target.closest('button')) return; if(phase==='gift'||phase==='pop'||phase==='reel') skip(); });
     $q('.bx-wear').addEventListener('click',()=>{ if(item&&dress.equip(item.id)){ wornDone=true; sfx.click(); const b=$q('.bx-wear'); b.textContent=_t('box.worn'); b.disabled=true; } });
     $q('.bx-done').addEventListener('click',()=>{ sfx.click(); close(); });
@@ -3131,11 +3155,11 @@ const mbox=(()=>{
   function open(cb){
     if(isOpen||dress.boxes()<1) return false;
     if(!root) build(); onDone=cb||null; isOpen=true; lastFocus=document.activeElement; root.hidden=false; takeLoop('box',st);
-    addEventListener('keydown',onKey,true); onViewport(sizeFx); sizeFx(); start(); return true;
+    addEventListener('keydown',onKey,true); sizeFx(); start(); return true;
   }
   function close(){
     if(!isOpen) return; isOpen=false; phase='idle'; root.hidden=true; parts.length=0; fxOn=false; strip.innerHTML='';
-    removeEventListener('keydown',onKey,true); removeEventListener('resize',sizeFx); giveLoop(st);
+    removeEventListener('keydown',onKey,true); giveLoop(st);
     try{ if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true}); }catch(e){}
     if(onDone){ const f=onDone; onDone=null; f(); }
   }
@@ -3151,7 +3175,7 @@ const mbox=(()=>{
     for(let i=0;i<N;i++) frag.appendChild(card(i===WIN?item:dress.rollItem())); strip.appendChild(frag);
     root.classList.remove('rev','sr','show'); $q('.bx-gift').style.cssText=''; $q('#bxLid').style.cssText=''; $q('#bxBase').style.cssText='';
     reel.style.opacity='0'; $q('.bx-skip').style.opacity=reducedUI?'0':'0.7';
-    vw=VPW(); const off=CW*(0.14+0.72*Math.random()); x0=vw/2-CW/2; x1=vw/2-(WIN*P+off); strip.style.transform=`translate3d(${x0}px,0,0)`; lastIdx=-1; parts.length=0;
+    vw=VPW(); roff=CW*(0.14+0.72*Math.random()); x0=vw/2-CW/2; x1=vw/2-(WIN*P+roff); strip.style.transform=`translate3d(${x0}px,0,0)`; lastIdx=-1; parts.length=0;
     const b=$q('.bx-wear'); b.textContent=_t('box.wear'); b.disabled=false;
     phase=reducedUI?'reel':'gift'; pt=0; if(reducedUI){ $q('.bx-gift').style.display='none'; reel.style.opacity='1'; strip.style.transform=`translate3d(${x1}px,0,0)`; } else { $q('.bx-gift').style.display=''; sfx.rattle(); }
     Loop.kick();
@@ -3229,7 +3253,7 @@ const wardrobe=(()=>{
     root.innerHTML=`<div class="ik-card wd-card"><div class="wd-top"><h2 class="wd-title" data-i18n="ward.title"></h2><span class="wd-count" id="wdCount"></span><button class="ik-btn btn wd-close" type="button" data-i18n-aria="ward.close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg></button></div>
 <div class="wd-body"><section class="wd-left"><div class="wd-photo"><i class="wd-rug" aria-hidden="true"></i><canvas class="wd-dog" width="${Math.round(DW*K)}" height="${Math.round(DH*K)}" data-i18n-aria="ward.photo.aria" role="img"></canvas></div>
 <div class="wd-side"><div class="wd-cap" id="wdCap" aria-live="polite"></div><div class="wd-btns"><button type="button" class="ik-btn btn wd-bark" data-i18n="ward.bark"></button><button type="button" class="ik-btn btn wd-clear" data-i18n="ward.clear"></button></div></div></section>
-<section class="wd-right"><div class="wd-tabs" role="tablist"></div><div class="wd-grid" role="list"></div></section></div></div>`;
+<section class="wd-right"><div class="wd-tabs" role="tablist"></div><div class="wd-grid" role="group"></div></section></div></div>`;
     document.body.appendChild(root); cv=$q('.wd-dog'); cg=cv.getContext('2d'); cap=$q('#wdCap');
     const tabs=$q('.wd-tabs'); for(const [c] of CATS){ const b=document.createElement('button'); b.type='button'; b.className='ik-tab wd-tab'; b.dataset.c=c; b.setAttribute('role','tab'); b.innerHTML=svgI[c]+'<small></small>'; tabs.appendChild(b); }
     applyLang(root);
@@ -3253,16 +3277,17 @@ const wardrobe=(()=>{
   }
   function renderTabs(){ root.querySelectorAll('.wd-tab').forEach(b=>{ const c=b.dataset.c, l=itemsOf(c); b.setAttribute('aria-selected',String(c===cat)); b.querySelector('small').textContent=l.filter(i=>dress.owned(i.id)).length+'/'+l.length; b.classList.toggle('wearing',!!dress.equippedId(c)); const nw=dress.newIn(c); b.classList.toggle('hasnew',nw); const nm=catName(c); b.title=nm; b.setAttribute('aria-label',nw?_t('ward.tab.new',{name:nm}):nm); }); }
   function renderGrid(){
-    const grid=$q('.wd-grid'); grid.innerHTML=''; const frag=document.createDocumentFragment();
+    const grid=$q('.wd-grid'), keepTop=grid.dataset.cat===cat?grid.scrollTop:0, ae=document.activeElement, keepId=ae&&grid.contains(ae)?ae.dataset.id:''; // equipping re-renders the grid: keep the scroll position and keyboard focus
+    grid.innerHTML=''; grid.setAttribute('aria-label',catName(cat)); const frag=document.createDocumentFragment();
     for(const it of itemsOf(cat)){
-      const n=dress.owned(it.id), eq=dress.equippedId(cat)===it.id, col=RAR[it.rarity].col, b=document.createElement('button'); b.type='button'; b.className='wd-tile'+(n?'':' lock')+(eq?' eq':'')+(it.rarity==='super'&&n?' sr':''); b.dataset.id=it.id; b.setAttribute('role','listitem');
+      const n=dress.owned(it.id), eq=dress.equippedId(cat)===it.id, col=RAR[it.rarity].col, b=document.createElement('button'); b.type='button'; b.className='wd-tile'+(n?'':' lock')+(eq?' eq':'')+(it.rarity==='super'&&n?' sr':''); b.dataset.id=it.id; // a real button (not role=listitem) so assistive tech can still activate it
       b.style.setProperty('--rc',col); b.setAttribute('aria-pressed',String(eq));
       b.setAttribute('aria-label',n?[_t('ward.tile',{name:it.name,rar:RAR[it.rarity].name}),...(n>1?[_t('ward.tag.owned',{n})]:[]),...(eq?[_t('ward.tag.worn')]:[]),...(dress.isNew(it.id)?[_t('ward.tag.new')]:[])].join(_t('list.sep')):_t('ward.tile.locked',{rar:RAR[it.rarity].name}));
       if(n){ const c=document.createElement('canvas'); c.width=c.height=112; c.getContext('2d').drawImage(itemIcon(it),0,0); b.appendChild(c); b.insertAdjacentHTML('beforeend','<i class="wd-rb"></i><i class="wd-rc"></i>'); if(eq){ const k=document.createElement('span'); k.className='wd-on'; k.textContent='✓'; b.appendChild(k); } else if(dress.isNew(it.id)){ const k=document.createElement('span'); k.className='wd-on wd-new'; k.textContent=_t('ward.new'); k.setAttribute('aria-hidden','true'); b.appendChild(k); } }
       else b.innerHTML='<span class="wd-q">?</span><i class="wd-rb"></i>';
       frag.appendChild(b);
     }
-    grid.appendChild(frag); renderTabs(); $q('#wdCount').textContent=_t('ward.count',{n:dress.ownedKinds(),total:WARD_ITEMS.length});
+    grid.appendChild(frag); grid.dataset.cat=cat; grid.scrollTop=keepTop; if(keepId){ const nb=grid.querySelector(`[data-id="${keepId}"]`); if(nb) try{ nb.focus({preventScroll:true}); }catch(e){} } renderTabs(); $q('#wdCount').textContent=_t('ward.count',{n:dress.ownedKinds(),total:WARD_ITEMS.length});
   }
   function frame(now){
     if(!isOpen) return; const barking=time-barkT<0.55&&time>=barkT, u=(time-barkT)/0.55;
