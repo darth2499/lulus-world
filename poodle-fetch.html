@@ -2410,26 +2410,10 @@ const sfx={
   rattle(){ if(!ac) return; const t=ac.currentTime; for(let i=0;i<5;i++) tone(sfxBus,'triangle',900-i*60,t+i*0.045,0.04,0.06*(1-i*0.14),{to:600}); }
 };
 
-// ---------- music: one small track table. "home" is the original bright loop in F; each game has its own tune ----------
+// ---------- music: one small track table. "home" is a calm 32-bar backyard folk loop in D; each game has its own tune ----------
 // A track is {bpm, swing (0..0.33 of a step, delays the off-beat steps), len (steps, 8 per bar), step(step,t,spb)}. Steps are 8th notes.
-const CHORDS=[{r:53,q:[0,4,7]},{r:50,q:[0,3,7]},{r:46,q:[0,4,7]},{r:48,q:[0,4,7]}];
-const _=0, MELODY=[
-  [72,_,77,_,81,79,77,_],[74,_,77,_,81,_,79,77],[74,_,77,79,81,_,77,_],[79,_,_,77,79,81,_,_],
-  [81,_,84,_,81,79,77,_],[81,_,79,77,74,_,77,_],[74,77,79,_,81,_,79,77],[79,_,77,_,72,_,_,_]];
-function playStep(step,t,spb){
-  const bar=Math.floor(step/8)%8, s=step%8, ch=CHORDS[bar%4], r=ch.r;
-  if(s===0) tone(musicBus,'triangle',hz(r-12),t,spb*3.5,0.2);
-  if(s===4) tone(musicBus,'triangle',hz(r-5),t,spb*1.8,0.16);
-  if(s===6) tone(musicBus,'triangle',hz(r),t,spb*1.8,0.12);
-  if(s===0) ch.q.forEach(iv=>tone(musicBus,'sine',hz(r+12+iv),t,spb*8,0.035,{a:0.12}));
-  if(s===2||s===6) ch.q.forEach(iv=>tone(musicBus,'square',hz(r+12+iv),t,0.12,0.012,{lp:1400}));
-  const m=MELODY[bar][s]; if(m) tone(musicBus,'square',hz(m),t,spb*1.5,0.03,{lp:2600,send:echo});
-  if(s%2===1) noiseHit(musicBus,t,0.04,0.05,'highpass',7000);
-  if(s===0||s===4) tone(musicBus,'sine',130,t,0.16,0.22,{to:45});
-  if(s===2||s===6) noiseHit(musicBus,t,0.09,0.06,'bandpass',1800,0.8);
-}
 // --- tiny score helpers: chords as names ("Em7/A7" = two chords in one bar), melodies as 8 slots per bar ("." rest, "-" holds) ---
-const NOTE_PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, CHORD_Q={'':[0,4,7],m:[0,3,7],maj7:[0,4,7,11],m7:[0,3,7,10],'7':[0,4,7,10]};
+const NOTE_PC={C:0,D:2,E:4,F:5,G:7,A:9,B:11}, CHORD_Q={'':[0,4,7],m:[0,3,7],maj7:[0,4,7,11],m7:[0,3,7,10],'7':[0,4,7,10],add9:[0,4,7,14],sus2:[0,2,7]};
 const pcOf=n=>(NOTE_PC[n[0]]+(n[1]==='#'?1:n[1]==='b'?-1:0)+12)%12;
 const nameMidi=s=>{ const m=/^([A-G][#b]?)(-?\d)$/.exec(s); return 12*(+m[2]+1)+pcOf(m[1]); };
 const prog=str=>str.trim().split(/\s+/).map(b=>b.split('/').map(c=>{ const m=/^([A-G][#b]?)(.*)$/.exec(c); return {pc:pcOf(m[1]),q:CHORD_Q[m[2]]}; }));
@@ -2443,6 +2427,55 @@ function mel(str){
 }
 const play=(m,step,t,spb,type,vol,o,lenK,send)=>{ const x=m.n[step]; if(!x) return; o=Object.assign({send:send},o||{});
   tone(musicBus,type,hz(x),t,Math.max(0.16,spb*m.d[step]*(lenK||1)),vol,o); };
+
+// home: a lazy afternoon in the backyard. D major, 88 bpm, 4/4, 32 bars: A (motif) A' (varied, bVII lift) B (lifts to IV/vi) A'' (motif + countermelody), then round again.
+// Soft plucks, a slow pad, a round sine bass, a flute-ish lead with a little vibrato and the music echo; a shaker and a wooden tick are only texture.
+// music.mood ('day' | 'evening' | 'night') thins it out: evening drops the percussion, night also plays fewer, softer plucks. It changes on a 2-bar boundary.
+const _=0;
+const HOME_P=prog(`Dadd9 Gmaj7 Dadd9 Asus2  Bm7 Gmaj7 Em7/A Asus2   Dadd9 Gmaj7 Dadd9 C  Bm7 Gmaj7 Em7/A A
+  Gmaj7 A Bm7 F#m7  Gmaj7 Em7 Asus2 A   Dadd9 Gmaj7 Dadd9 Asus2  Bm7 Gmaj7 Em7/A A`);
+const HOME_M=mel(`F#5 . A5 - F#5 E5 D5 . | E5 - - - . . . . | F#5 . A5 - B5 A5 F#5 . | E5 - - - . . . . |
+  D5 . F#5 - A5 - G5 F#5 | B5 - A5 - G5 . F#5 . | E5 . G5 - F#5 . E5 . | E5 - - - . . . . |
+  F#5 . A5 - B5 - A5 F#5 | G5 - - E5 D5 - . . | F#5 . A5 - F#5 E5 D5 . | E5 - G5 - - - . . |
+  D5 . F#5 - A5 - B5 A5 | B5 - - A5 G5 - F#5 . | E5 . G5 - F#5 . E5 . | E5 - - - . . . . |
+  B5 - - A5 G5 - - . | A5 - C#6 - - - B5 A5 | B5 - A5 - F#5 . D5 . | A5 - - - F#5 . . . |
+  G5 . B5 - D6 - B5 - | A5 - G5 - E5 . . . | E5 . F#5 - E5 . . . | E5 - - - . . . . |
+  F#5 . A5 - F#5 E5 D5 . | E5 - - - . . . . | F#5 . A5 - B5 A5 F#5 . | E5 - - - . . . . |
+  D5 . F#5 - A5 - G5 F#5 | B5 - A5 - G5 . F#5 . | E5 . G5 - F#5 . E5 . | E5 - - - . . . . `);
+const HOME_C=mel(`D4 - - - F#4 - - - | B4 - A4 - G4 - . . | D4 - - - A4 - - - | . . C#5 - B4 - A4 - |
+  B3 - - - D4 - - - | D4 - - - G4 - - - | G4 - - - E4 - A4 - | A4 - - - C#5 - - D5`);
+const HOME_ARP={ 0:[0,-1,2,4,1,-1,4,3], 1:[0,-1,2,-1,1,-1,4,3], 2:[0,-1,2,-1,-1,-1,4,-1] };
+const HOME_LV={day:0,evening:1,night:2};
+let homeWaves=null, homeLvl=0; const HK=0.5; // overall level of the home track (kept well under the game tunes)
+function homeTone(kind,freq,t,dur,vol,o){
+  if(!homeWaves){ const w=a=>ac.createPeriodicWave(new Float32Array(a.length),new Float32Array(a)); homeWaves={lead:w([0,1,0.16,0.05,0.02]),pluck:w([0,1,0.38,0.12,0.05,0.02])}; }
+  o=o||{}; const osc=ac.createOscillator(); osc.setPeriodicWave(homeWaves[kind]); osc.frequency.setValueAtTime(freq,t); if(o.det) osc.detune.value=o.det;
+  const g=ac.createGain(), a=o.a||0.01; g.gain.setValueAtTime(0.0001,t); g.gain.linearRampToValueAtTime(vol*HK,t+a); g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  osc.connect(g); g.connect(musicBus); if(o.send) g.connect(o.send);
+  if(o.vib){ const l=ac.createOscillator(), lg=ac.createGain(); l.frequency.value=5.2; lg.gain.setValueAtTime(0,t); lg.gain.setValueAtTime(0,t+0.25); lg.gain.linearRampToValueAtTime(freq*0.006,t+0.7); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t+dur+0.05); }
+  osc.start(t); osc.stop(t+dur+0.05);
+}
+function homeStep(step,t,spb){
+  const bar=(step>>3)%32, s=step&7;
+  if(step%16===0) homeLvl=HOME_LV[music.mood]||0;
+  const L=homeLvl, c=chordAt(HOME_P,bar,s), c0=HOME_P[bar][0], k=L===0?1:L===1?0.85:0.65;
+  // round sine bass on beats 1 and 3
+  if(s===0||s===4) tone(musicBus,'sine',hz(atOrAbove(c.pc,43)),t,spb*(s?3:3.7),(s?0.1:0.14)*HK,{a:0.02});
+  // slow pad: the bar's chord, three sine voices that swell in
+  if(s===0) c0.q.slice(0,3).forEach(iv=>tone(musicBus,'sine',hz(atOrAbove(c0.pc,55)+iv),t,spb*8.5,(L===2?0.026:0.02)*HK,{a:0.7}));
+  // plucked arpeggio (harp-like, a little detune per note)
+  const ix=HOME_ARP[L][s];
+  if(ix>=0){ const base=atOrAbove(c.pc,50), v=c.q.map(iv=>base+iv), ext=v.concat(v.map(x=>x+12));
+    homeTone('pluck',hz(ext[ix]),t,1.1,0.05*k*(s===0?1.2:1),{a:0.006,det:(Math.random()-0.5)*12}); }
+  // lead melody (soft flute) and, in the last section, a low countermelody
+  const m=HOME_M.n[step]; if(m){ const d=HOME_M.d[step]; homeTone('lead',hz(m),t,spb*d*1.05+0.3,L===2?0.05:0.06,{a:0.04,send:echo,vib:d>=2}); }
+  if(bar>=24){ const x=HOME_C.n[step-192]; if(x){ const d=HOME_C.d[step-192]; homeTone('lead',hz(x),t,spb*d*1.05+0.2,0.032*k,{a:0.05,vib:d>=3}); } }
+  // texture only: a very soft shaker on the off-beats and an occasional wooden tick
+  if(L===0){
+    if(s%4===3||(s%4===1&&bar>=16&&bar<24)) noiseHit(musicBus,t,0.05,(s%4===3?0.012:0.007)*HK,'bandpass',4200,0.8);
+    if(bar%4===3&&s===6){ noiseHit(musicBus,t,0.04,0.025*HK,'bandpass',1300,5); tone(musicBus,'sine',520,t,0.05,0.015*HK); }
+  }
+}
 
 // fetch: a sunny afternoon in the park. G major, 116 bpm, ukulele arpeggios + whistled tune, shaker and claps; stomps join in B.
 const FETCH_P=prog('G D Em C G D C D  C G Am D Em C D G');
@@ -2520,13 +2553,13 @@ function golfStep(step,t,spb){
 function P_next(bar){ const nb=GOLF_P[(bar+1)%16]; return nb[0]; }
 
 const TRACKS={
-  home:{bpm:108,swing:0,len:64,step:playStep},
+  home:{bpm:88,swing:0,len:256,step:homeStep},
   fetch:{bpm:116,swing:0,len:128,step:fetchStep},
   drop:{bpm:96,swing:0.04,len:128,step:dropStep},
   hop:{bpm:128,swing:0,len:128,step:hopStep},
   golf:{bpm:92,swing:0.28,len:128,step:golfStep}
 };
-const music={timer:null,step:0,next:0,track:'home',playing:'home',swapAt:0,
+const music={timer:null,step:0,next:0,track:'home',playing:'home',swapAt:0,mood:'day',
   start(){ if(this.timer||!ac) return; if(this.swapAt||this.playing!==this.track){ this.playing=this.track; this.step=0; this.swapAt=0; }
     musicBus.gain.cancelScheduledValues(0); musicBus.gain.value=1; this.next=ac.currentTime+0.12; this.timer=setInterval(()=>this.tick(),50); },
   stop(){ if(this.timer){ clearInterval(this.timer); this.timer=null; } },
@@ -4420,7 +4453,7 @@ function drawBit(g,p){
 function applyEnv(){
   EV=env(); const T={morning:['rgba(255,214,168,.22)','normal'],day:['transparent','normal'],evening:['#FFBE80','multiply'],night:['#4A5AA6','multiply']}[EV.tod];
   el.tint.style.background=T[0]; el.tint.style.mixBlendMode=T[1]; el.rainv.style.opacity=EV.rain?'1':'0';
-  el.glow.style.opacity=EV.tod==='night'?'1':EV.tod==='evening'?'.5':'0'; el.root.dataset.tod=EV.tod; el.root.dataset.season=EV.season;
+  el.glow.style.opacity=EV.tod==='night'?'1':EV.tod==='evening'?'.5':'0'; el.root.dataset.tod=EV.tod; el.root.dataset.season=EV.season; music.mood=EV.tod==='night'?'night':EV.tod==='evening'?'evening':'day';
   if(EV.season!==sceneKey||!view) { sceneKey=''; place(false); } 
   spawnParts();
   if(lu.txt) say(lu.txt,lu.txtv);
