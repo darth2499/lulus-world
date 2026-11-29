@@ -526,7 +526,7 @@ table.card9 .blank{opacity:.3}
 #yard{position:absolute;inset:0;width:100%;height:100%;overflow:hidden;isolation:isolate;color:#2E2620;font-family:var(--body);font-weight:800;--sl:max(12px,var(--sal));--sr:max(12px,var(--sar))}
 #yard button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #yard button:focus-visible{outline:3px solid #5B4BB0;outline-offset:2px}
-#yScene,#yGlow{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#yScene,#yGlow,#yDeco{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
 #yCv,#yFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #yTint,#yRain{position:absolute;inset:0;pointer-events:none}
 #yRain{background:rgba(70,96,124,.24);opacity:0;transition:opacity .6s}
@@ -543,7 +543,19 @@ table.card9 .blank{opacity:.3}
 .y-sq{pointer-events:auto;position:relative;flex:none;width:48px;height:48px;border-radius:14px!important;border:2.5px solid #2E2620!important;background:#FFFDF6!important;box-shadow:0 3px 0 #2E2620;display:grid;place-items:center}
 .y-sq:active{transform:translateY(3px);box-shadow:0 0 0 #2E2620}
 .y-sq svg{width:24px;height:24px;display:block}
-.y-title{flex:1 1 auto;max-width:360px;margin:0 auto;min-width:0;height:36px;border-radius:18px;border:2.5px solid #2E2620;background:#FFFDF6;display:grid;place-items:center;font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.y-title{flex:1 1 auto;max-width:360px;margin:0 auto;min-width:0;height:36px;border-radius:18px;border:2.5px solid #2E2620;background:#FFFDF6;display:flex;align-items:center;justify-content:center;gap:7px;font-weight:900;font-size:17px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 8px}
+.y-tt{min-width:0;overflow:hidden;text-overflow:ellipsis}
+.y-orn{flex:none;display:block;line-height:0}.y-orn:empty{display:none}.y-orn svg{width:22px;height:22px;display:block}
+#yDeco .tw{animation:ytw 2.6s ease-in-out infinite}
+#yDeco .wv{transform-box:fill-box;animation:ywv 2.9s ease-in-out infinite}
+#yDeco .sw{transform-box:fill-box;transform-origin:50% 0;animation:ysw 3.4s ease-in-out infinite}
+#yDeco .hs{opacity:0;transition:opacity .8s}
+#yard[data-tod="morning"] #yDeco .hs{opacity:1}
+#yard.lite #yDeco *{animation-play-state:paused}
+@keyframes ytw{0%,100%{opacity:1}50%{opacity:.28}}
+@keyframes ywv{0%,100%{transform:rotate(-4deg) skewY(-4deg)}50%{transform:rotate(4deg) skewY(4deg)}}
+@keyframes ysw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
+@media (prefers-reduced-motion:reduce){#yDeco *{animation:none!important}}
 .y-badge{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#E2557A;color:#2E2620;border:2px solid #2E2620;font:900 11px/16px var(--body);text-align:center;font-variant-numeric:tabular-nums}
 .y-pills{position:absolute;left:var(--sl);top:calc(var(--sat) + 70px);display:flex;flex-direction:column;align-items:flex-start;gap:6px}
 #yard .y-pill{position:relative;display:flex;align-items:center;gap:6px;height:30px;padding:0 11px 0 6px;border-radius:15px;background:#2E2620;color:#FFFDF6;font-weight:800;font-size:13px;white-space:nowrap;font-variant-numeric:tabular-nums;box-shadow:0 2px 0 rgba(0,0,0,.28),0 0 0 1.5px rgba(255,253,246,.22)}
@@ -682,6 +694,7 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
   <section class="screen" id="homeScreen">
   <div id="yard" data-tod="day" data-season="autumn">
     <svg id="yScene" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
+    <svg id="yDeco" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <i class="y-ring" id="yRing0" aria-hidden="true"></i><i class="y-ring" id="yRing1" aria-hidden="true"></i><i class="y-ring" id="yRing2" aria-hidden="true"></i><i class="y-ring" id="yRing3" aria-hidden="true"></i>
     <canvas id="yCv" aria-hidden="true"></canvas>
     <div id="yTint"></div><div id="yRain"></div>
@@ -694,7 +707,7 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
     <button class="y-hot" id="yHot3" type="button"><span class="y-chip"></span></button>
     <div class="y-top" id="yTop">
       <button class="y-sq" id="yBook" type="button" aria-label="Lulu’s Scrapbook"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.5h12.5A1.5 1.5 0 0 1 19 5v13.5H6.8A1.8 1.8 0 0 0 5 20.3z" fill="#9BD1E8" stroke="#2E2620" stroke-width="2" stroke-linejoin="round"/><path d="M5 20.3A1.8 1.8 0 0 0 6.8 22H19v-3.5" fill="none" stroke="#2E2620" stroke-width="2" stroke-linejoin="round"/><path d="M13.5 3.5v7l1.8-1.3 1.8 1.3v-7z" fill="#E2557A" stroke="#2E2620" stroke-width="1.6" stroke-linejoin="round"/></svg><span class="y-badge" id="yAch">0</span></button>
-      <div class="y-title" data-i18n="app.title">Lulu’s World</div>
+      <div class="y-title"><span class="y-orn" id="yOrnL" aria-hidden="true"></span><span class="y-tt" data-i18n="app.title">Lulu’s World</span><span class="y-orn" id="yOrnR" aria-hidden="true"></span></div>
       <button class="y-sq" id="ySet" type="button" data-i18n-aria="settings.title" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.23 4.61 L10.63 1.79 L13.37 1.79 L13.77 4.61 L15.97 5.52 L18.25 3.81 L20.19 5.75 L18.48 8.03 L19.39 10.23 L22.21 10.63 L22.21 13.37 L19.39 13.77 L18.48 15.97 L20.19 18.25 L18.25 20.19 L15.97 18.48 L13.77 19.39 L13.37 22.21 L10.63 22.21 L10.23 19.39 L8.03 18.48 L5.75 20.19 L3.81 18.25 L5.52 15.97 L4.61 13.77 L1.79 13.37 L1.79 10.63 L4.61 10.23 L5.52 8.03 L3.81 5.75 L5.75 3.81 L8.03 5.52Z" fill="#D9CCF7" stroke="#2E2620" stroke-width="2.2" stroke-linejoin="round"/><circle cx="12" cy="12" r="3.1" fill="#FFFDF6" stroke="#2E2620" stroke-width="2.2"/></svg></button>
     </div>
     <div class="y-pills">
@@ -939,7 +952,7 @@ const I18N={en:{
   // mystery box, wardrobe, daily box
   "box.aria":"Mystery box","box.wear":"Wear it","box.worn":"Wearing it ✓","box.done":"Done","box.skip":"Tap to skip","box.new":"New!","box.owned":"Already owned ×{n}","box.another":"Open another ({n})",
   "ward.title":"Lulu’s Wardrobe","ward.close":"Close wardrobe","ward.photo.aria":"Lulu wearing her outfit","ward.bark":"Bark","ward.clear":"Remove all","ward.cleared":"All clothes off!",
-  "ward.hint":"Tap an item to dress Lulu. Tap it again to take it off.","ward.locked":"{rar} {cat}. Not found yet. Keep opening mystery boxes!","ward.off":"{name} taken off",
+  "ward.hint":"Tap an item to dress Lulu. Tap it again to take it off.","ward.locked":"{rar} {cat}. Not found yet. Keep opening mystery boxes!","ward.locked.hol":"{rar} {cat}. {hint}","ward.off":"{name} taken off",
   "ward.tab.new":"{name}, has new items","ward.tile":"{name}, {rar}","ward.tag.owned":"{n} owned","ward.tag.worn":"worn","ward.tag.new":"new","ward.tile.locked":"Not found yet, {rar}",
   "ward.count":"{n} / {total} collected","ward.new":"NEW",
   "daily.title":"Lulu’s daily box is here!","daily.many":"You have {n} daily boxes","daily.open":"Open","daily.later":"Later"
@@ -1166,6 +1179,24 @@ I18N.ja={
   "ward.cleared":"全部外したよ！",
   "ward.hint":"タップで\u200b着せかえ。\u200bもう一度で\u200b外すよ。",
   "ward.locked":"{rar}の\u200b{cat}。\u200b未入手。\u200bボックスを\u200b開けてね！",
+  "ward.locked.hol":"{rar}の{cat}。{hint}",
+  "rar.holiday":"季節限定",
+  "ach.hol_newyear.name":"あけましておめでとう！","ach.hol_newyear.desc":"お正月（1月1日）に遊ぶ。",
+  "ach.hol_christmas.name":"ジングルポーズ","ach.hol_christmas.desc":"クリスマス（12月25日）に遊ぶ。",
+  "ach.hol_thanks.name":"ありがとうワンコ","ach.hol_thanks.desc":"サンクスギビング（11月の第4木曜日）に遊ぶ。",
+  "ach.hol_halloween.name":"トリック・オア・トリート","ach.hol_halloween.desc":"ハロウィン（10月31日）に遊ぶ。",
+  "ach.hol_valentine.name":"パピーラブ","ach.hol_valentine.desc":"バレンタインデー（2月14日）に遊ぶ。",
+  "ach.hol_easter.name":"たまごハンター","ach.hol_easter.desc":"イースターの日曜日に遊ぶ。",
+  "ach.hol_july4.name":"星条旗ワンコ","ach.hol_july4.desc":"7月4日（独立記念日）に遊ぶ。",
+  "ach.hol_bday.name":"ルル、お誕生日おめでとう！","ach.hol_bday.desc":"ルルのお誕生日（3月13日）に遊ぶ。",
+  "item.clothes_happi_coat":"はっぴ","item.ears_tsumami_flowers":"つまみ細工の花かざり",
+  "item.hat_santa_hat":"サンタぼうし","item.clothes_red_knit_sweater":"赤いニットセーター",
+  "item.hat_pilgrim_hat":"ピルグリムぼうし","item.collar_autumn_leaf_bandana":"もみじバンダナ",
+  "item.hat_witch_hat":"まじょのぼうし","item.clothes_purple_cape":"むらさきのマント",
+  "item.hat_heart_headband":"ハートのカチューシャ","item.collar_pink_heart_collar":"ピンクのハートえり",
+  "item.hat_bunny_ears_headband":"うさ耳カチューシャ","item.clothes_egg_print_vest":"たまご柄のベスト",
+  "item.hat_star_spangled_bucket_hat":"星柄バケットハット","item.collar_stars_stripes_bandana":"星条旗バンダナ",
+  "item.hat_birthday_party_hat":"バースデーハット","item.collar_rainbow_ruffle_collar":"にじいろフリルえり",
   "ward.off":"{name}を外したよ",
   "ward.tab.new":"{name}、新着アイテムあり",
   "ward.tile":"{name}、{rar}",
@@ -2185,6 +2216,74 @@ BO(R_,'Light-Up Sneakers',g=>{ sock_(g,{h:-9,main:'#2F3550',sole:wGrad(g,-12,0,1
 BO(S_,'Golden Glitter Boots',g=>{ const gold=wGrad(g,-8,-14,8,6,['#FFEFB0','#F2C14E','#D79A2A']); sock_(g,{h:-14,main:gold,sole:'#C98A1E',cuff:'#FFE9A0',ch:3.2,w:10.4}); wHL(g,-5,-7,1.4,4.6,0.1,0.6);
   const r=rng(21); for(let i=0;i<7;i++) wSpk(g,(r()*2-1)*7,-12+r()*17,1.6+r()*1.4,i%3?'#FFFFFF':'#FFF6C8'); wSpk(g,9,-9,3.6,'#fff'); });
 
+// ----- holiday outfits: 2 pieces per holiday. Worn automatically (display only) during the holiday window; owned after playing on the day itself. Never rolled from mystery boxes. -----
+RAR.holiday={name:'Holiday',col:'#E5B23A',p:0}; I18N.en['rar.holiday']='Holiday'; Object.defineProperty(RAR.holiday,'name',{get:()=>_t('rar.holiday'),enumerable:true});
+function FI(hol,cat,name,draw,o){ const it=def(cat,'holiday',name,draw,o&&o.back); it.hol=hol; if(o) Object.assign(it,o); return it; }
+const bandanaD='M33 62 Q60 80 87 62 L87 69 Q79 74 70 90 Q60 98 50 90 Q41 74 33 69Z';
+const HEARTC_=(g,x,y,s,c)=>wHeart(g,x,y,s,c,1.2);
+// New Year
+FI('newyear','clothes','Happi Coat',(g,r)=>{ fab_(g,'#2B3F7A'); if(r==='l'){ band_(g,102,107,'#FFFDF6'); return; }
+  wPath(g,'M30 64 L60 98 L90 64 L84 62 L60 86 L36 62Z','#FFFDF6',1.4,[30,62,90,98],true); wRect(g,22,98,76,5,2,'#D8343C',1.2,true);
+  wEll(g,42,88,5.6,5.6,'#FFFDF6',1.2,0,true); wEll(g,42,88,2.2,2.2,'#D8343C',0.8,0,true); wLine(g,'M80 80 l6 0 M80 85 l6 0 M80 90 l6 0','rgba(255,253,246,.8)',1.2); },{hem:108,lhem:107});
+FI('newyear','ears','Tsumami Flowers',g=>{ wFlower(g,0,0,7.4,'#D8343C','#FFFDF6',6); wFlower(g,4,3.4,4.6,'#FFFDF6','#D8343C',5); wLine(g,'M-2 5 Q-3.600 9 -2.400 13','#F2C14E',1.4); wEll(g,-2.400,13.600,1.4,1.4,'#F2C14E',0.8,0,true); });
+// Christmas
+FI('christmas','hat','Santa Hat',g=>{
+  wPath(g,'M29 27 C27 8 40 -4 58 -6 C78 -8 94 2 100 18 C97 15 92 14 88 16 Q91 22 91 27 Q60 37 29 27Z','#D8343C',IL,[28,-6,101,34]);
+  wPath(g,'M29 27 Q60 37 91 27 L90.300 19 Q60 29 29.700 19Z','#FFFDF6',IL,[29,19,91,34]); wEll(g,100,18,6.200,5.600,'#FFFDF6',IL); });
+FI('christmas','clothes','Red Knit Sweater',(g,r)=>{ fab_(g,'#D8343C'); if(r==='l'){ band_(g,102,107,'#FFFDF6',true); return; }
+  wPath(g,'M30 66 Q60 94 90 66 Q60 87 30 66Z','#FFFDF6',1.3,[30,66,90,90],true); band_(g,102,108,'#FFFDF6',true);
+  for(const [x,y] of [[44,84],[76,84],[60,94]]) wStar(g,x,y,3.6,'#FFFDF6',0.8); wLine(g,'M-10 76 H130','rgba(255,253,246,.0)',1); },{hem:108,lhem:107});
+// Thanksgiving
+FI('thanksgiving','hat','Pilgrim Hat',g=>{
+  wEll(g,60,27,45,8.600,'#5E3E22',IL);
+  wPath(g,'M36 26 L41 -14 Q60 -21 79 -14 L84 26 Q60 33 36 26Z','#7B5230',IL,[36,-21,84,33]);
+  wPath(g,'M36.500 23 L37.500 13 Q60 19 82.500 13 L83.500 23 Q60 29 36.500 23Z','#2E2620',1.2,[36,13,84,29],true);
+  wRect(g,53,15.500,14,10,2,'#F2C14E',1.3,true); wRect(g,56.500,18,7,5,1,'#2E2620',0.8,true); });
+FI('thanksgiving','collar','Autumn Leaf Bandana',g=>{ wPath(g,bandanaD,['dots','#E0763A','#F4B23E',4],1.8,[33,62,87,98]);
+  wLine(g,'M36 67.4 Q60 83 84 67.4','rgba(255,255,255,.5)',0.8,[2,1.6]); wStar(g,60,84,6,'#C23A2A',1.1,0,0.62); wLine(g,'M60 84 V92','#7B3F22',1); });
+// Halloween
+FI('halloween','hat','Witch Hat',g=>{
+  wEll(g,60,25,46,9,'#3B2F52',IL);
+  wPath(g,'M37 25 C41 8 50 -14 66 -32 C68 -14 77 6 83 25 Q60 33 37 25Z','#4B3A5E',IL,[37,-32,83,33]);
+  wPath(g,'M38 24.500 Q60 31.500 82 24.500 L80.600 17 Q60 24 39.400 17Z','#8E5BD0',1.4,[38,17,82,32],true);
+  wRect(g,54.500,18,11,7.600,1.500,'#F2C14E',1.2,true); wRect(g,57.500,20.200,5,3.200,0.8,'#4B3A5E',0.8,true); });
+FI('halloween','clothes','Purple Cape',(g,r)=>{ fab_(g,'#7B4FC4'); if(r==='l'){ band_(g,102,107,'#F08A32'); return; }
+  wPath(g,'M30 66 Q60 90 90 66 Q60 96 30 66Z','#F08A32',1.3,[30,66,90,94],true); wEll(g,60,92,3.400,3.400,'#F2C14E',1.1,0,true); wLine(g,'M36 76 Q60 92 84 76','#F2C14E',1.6); },{hem:108,lhem:107,
+  back:g=>{ wPath(g,'M32 64 Q60 70 88 64 Q104 90 112 114 Q92 118 60 114 Q28 118 8 114 Q16 90 32 64Z','#5E34A8',1.8,[8,64,112,118]);
+    wPath(g,'M8 114 Q28 118 60 114 Q92 118 112 114 L110 110 Q92 114 60 110 Q28 114 10 110Z','#F08A32',1.2,[8,110,112,118],true); wLine(g,'M40 78 Q30 98 22 110','rgba(20,0,60,.35)',1.2); wLine(g,'M80 78 Q90 98 98 110','rgba(20,0,60,.35)',1.2); }});
+// Valentine's Day
+FI('valentine','hat','Heart Headband',g=>{
+  wPath(g,'M30 18 Q60 2 90 18 L90 23 Q60 7 30 23Z','#F4A9C0',IL,[30,2,90,23]);
+  for(const [x,y] of [[41,-12],[79,-12]]){ wLine(g,`M${x<60?44:76} 11 Q${x} 0 ${x} ${y+4}`,'#2E2620',1.4); wPath(g,`M${x} ${y+9} C${x-12} ${y-1} ${x-6} ${y-11} ${x} ${y-4} C${x+6} ${y-11} ${x+12} ${y-1} ${x} ${y+9}Z`,'#E2557A',IL,[x-9,y-8,x+9,y+9]); } });
+FI('valentine','collar','Pink Heart Collar',g=>{ strap_(g,'#F4A9C0',{stitch:false});
+  for(const i of [1,2,3,5,6,7]){ const [x,y]=nkP(i/8,0.5); wHeart(g,x,y+0.3,2.2,i%2?'#E2557A':'#FFFDF6',0.9); } wLine(g,'M60 77 V80','#2E2620',1.3); wHeart(g,60,86,6,'#E2557A',1.5); wHL(g,57.400,83.600,1.4,1,-0.6,0.9); });
+// Easter
+FI('easter','hat','Bunny Ears Headband',g=>{
+  wPath(g,'M41 8 C32 -10 34 -34 43 -36 C52 -34 52 -12 50 8Z','#FFFDF6',IL,[32,-36,52,8]);
+  wPath(g,'M43 3 C38 -8 39 -26 43 -29 C47 -26 47 -10 47 3Z','#F4A9C0',0,[38,-29,48,3],true);
+  wPath(g,'M79 8 C88 -10 86 -34 77 -36 C68 -34 68 -12 70 8Z','#FFFDF6',IL,[68,-36,88,8]);
+  wPath(g,'M77 3 C82 -8 81 -26 77 -29 C73 -26 73 -10 73 3Z','#F4A9C0',0,[72,-29,82,3],true);
+  wPath(g,'M29 19 Q60 1 91 19 L91 24 Q60 6 29 24Z','#F4A9C0',IL,[29,1,91,24]); });
+FI('easter','clothes','Egg-Print Vest',(g,r)=>{ fab_(g,'#CDB8F0'); if(r==='l'){ band_(g,102,107,'#B89AE6'); return; }
+  wPath(g,'M30 66 Q60 94 90 66 Q60 87 30 66Z','#FFFDF6',1.3,[30,66,90,90],true);
+  [[38,86,'#FFE48A'],[80,92,'#9BD1E8'],[50,100,'#F4A9C0'],[72,82,'#B7E07A'],[92,102,'#FFE48A'],[30,102,'#9BD1E8']].forEach(e=>{ wEll(g,e[0],e[1],3.600,4.600,e[2],1,0,true); wLine(g,`M${e[0]-3.600} ${e[1]} Q${e[0]} ${e[1]+1.800} ${e[0]+3.600} ${e[1]}`,'#FFFDF6',1); });
+  band_(g,103,108,'#B89AE6'); },{hem:108,lhem:107});
+// Independence Day
+FI('july4','hat','Star-Spangled Bucket Hat',g=>{
+  wEll(g,60,27,45,8.400,'#D8343C',IL);
+  wPath(g,'M30 27 C29 14 32 2 40 -3 Q60 -8 80 -3 C88 2 91 14 90 27 Q60 36 30 27Z','#3F6BC7',IL,[28,-8,92,35]);
+  for(const [x,y,r] of [[44,8,3.600],[60,0,3.600],[76,8,3.600],[52,18,3.200],[68,18,3.200]]) wStar(g,x,y,r,'#FFFDF6',0.8);
+  wEll(g,60,-3,20,4,'#5B86E0',1.2,0,true);
+  wPath(g,'M30 27 Q60 36 90 27 L89.800 22 Q60 31 30.200 22Z',['hstripes','#FFFDF6','#D8343C',1.800],1.2,[30,22,90,36],true); });
+FI('july4','collar','Stars & Stripes Bandana',g=>{ wPath(g,bandanaD,['dstripes','#D8343C','#FFFDF6',3.400],1.8,[33,62,87,98]);
+  wPath(g,'M33 62 Q60 80 87 62 L87 69 Q60 82 33 69Z','#3F6BC7',1.2,[33,62,87,80],true); wStar(g,46,68,2.200,'#FFFDF6',0.5); wStar(g,60,72,2.200,'#FFFDF6',0.5); wStar(g,74,68,2.200,'#FFFDF6',0.5); });
+// Lulu's birthday
+FI('birthday','hat','Birthday Party Hat',g=>{
+  wPath(g,'M33 26 L62 -34 L87 26 Q60 35 33 26Z',['dstripes','#B58CF0','#F6D44A',3.600],IL,[33,-34,87,35]);
+  wPath(g,'M33 26 Q60 35 87 26 L86 19 Q60 27 34 19Z','#F4A9C0',1.2,[33,19,87,35],true); wEll(g,62,-34,4.400,4.400,'#F2C14E',1.2); });
+FI('birthday','collar','Rainbow Ruffle Collar',g=>{ const cs=['#E85A5A','#F59A3C','#F6D44A','#6FC46A','#4FA3E6','#A074E0'];
+  for(let i=11;i>=0;i--){ const [x,y]=nkP(i/11,0.35); wEll(g,x,y+2.4,4,3.4,cs[i%6],1.4,0,true); }
+  for(let i=0;i<=11;i++){ const [x,y]=nkP(i/11,0.35); wEll(g,x,y+2.4,3.4,2.8,cs[i%6],0,0,true); } wBow(g,60,79.5,3.6,'#FFFDF6','#E2557A',0,false,1.3); });
 // ----- wardrobe state (saved) -----
 const WKEY='luluWardrobe';
 let wd={owned:{},equipped:{},opened:0,worn:{}};
@@ -2211,8 +2310,40 @@ try{ const o=JSON.parse(localStorage.getItem(FKEY)||'null'), n=v=>Math.max(0,Mat
   if(o&&typeof o==='object'&&!Array.isArray(o)){ found.found=n(o.found); found.used=Math.min(n(o.used),found.found); } else localStorage.setItem(FKEY,JSON.stringify(found)); foundOk=true; }catch(e){}
 const saveFound=()=>{ try{ localStorage.setItem(FKEY,JSON.stringify(found)); return true; }catch(e){ return false; } };
 const foundAvail=()=>foundOk?Math.max(0,found.found-found.used):0;
-let dAlone=false, dbuilds=0, equip={}, dressSig='', dEq={}, DLc=null, dlSig='';
-function syncEquip(){ equip={}; for(const c in wd.equipped){ const it=ITEM_BY_ID[wd.equipped[c]]; if(it) equip[c]=it; } dressSig=CATS.map(c=>wd.equipped[c[0]]||'').join('|'); }
+// ----- holidays: dates (device local clock, offline). Window: 3 days before / after; the closest date wins an overlap, exact ties prefer the Japanese holiday (then the birthday). -----
+const LULU_BDAY={m:3,d:13}; // Lulu's birthday: themed on that single day only (null = off)
+const DAYMS=864e5, dnum=(y,m,d)=>Math.round(Date.UTC(y,m,d)/DAYMS);
+const easterOf=y=>{ const a=y%19,b=Math.floor(y/100),c=y%100,d=Math.floor(b/4),e=b%4,f=Math.floor((b+8)/25),g=Math.floor((b-f+1)/3),h=(19*a+b-d-g+15)%30,i=Math.floor(c/4),k=c%4,l=(32+2*e+2*i-h-k)%7,m=Math.floor((a+11*h+22*l)/451),t=h+l-7*m+114; return [Math.floor(t/31)-1,t%31+1]; };
+const thanksOf=y=>[10,1+(4-new Date(y,10,1).getDay()+7)%7+21];
+const HOLI={ // mo: month (0-based) the debug preview uses; jp: Japanese holiday; w: days either side
+  newyear:{jp:1,mo:0,w:3,at:()=>[0,1]},
+  christmas:{mo:11,w:3,at:()=>[11,25]},
+  thanksgiving:{mo:10,w:3,at:thanksOf},
+  halloween:{mo:9,w:3,at:()=>[9,31]},
+  valentine:{mo:1,w:3,at:()=>[1,14]},
+  easter:{mo:3,w:3,at:easterOf},
+  july4:{mo:6,w:3,at:()=>[6,4]},
+  birthday:{bd:1,mo:2,w:0,at:()=>LULU_BDAY?[LULU_BDAY.m-1,LULU_BDAY.d]:null}
+};
+const HIDS=Object.keys(HOLI);
+const HOLACH={newyear:'hol_newyear',christmas:'hol_christmas',thanksgiving:'hol_thanks',halloween:'hol_halloween',valentine:'hol_valentine',easter:'hol_easter',july4:'hol_july4',birthday:'hol_bday'};
+const HOLOF={}; for(const k in HOLACH) HOLOF[HOLACH[k]]=k;
+// m is 1-based. Returns the holiday id or null. exact: only the day itself.
+function holidayOn(y,m,d,exact){ const t=dnum(y,m-1,d); let best=null,bk=null;
+  HIDS.forEach((id,i)=>{ const H=HOLI[id]; for(let yy=y-1;yy<=y+1;yy++){ const dt=H.at(yy); if(!dt) continue; const df=Math.abs(t-dnum(yy,dt[0],dt[1])); if(df>(exact?0:H.w)) continue;
+    const k=[df,H.jp?0:H.bd?1:2,i]; if(!bk||k[0]<bk[0]||(k[0]===bk[0]&&(k[1]<bk[1]||(k[1]===bk[1]&&k[2]<bk[2])))){ bk=k; best=id; } } });
+  return best; }
+const exactHolidayOn=(y,m,d)=>holidayOn(y,m,d,true);
+let FAKE=null, HOLDBG; // FAKE: [y,m,d] test date; HOLDBG: forced holiday id / null (undefined = use the date)
+const nowDate=()=>FAKE?new Date(FAKE[0],FAKE[1]-1,FAKE[2],12):new Date();
+function setFake(str){ const m=/^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(str||''); FAKE=m?[+m[1],+m[2],+m[3]]:null; refreshFest(); if(window.__yard) window.__yard.envChanged(); try{ ach.holidayCheck(); }catch(e){} }
+function curHol(){ if(HOLDBG!==undefined) return HOLDBG; const d=nowDate(); return holidayOn(d.getFullYear(),d.getMonth()+1,d.getDate()); }
+let FESTH=null;
+function refreshFest(){ const h=curHol(); if(h!==FESTH) syncEquip(); }
+let dAlone=false, dbuilds=0, equip={}, eqSaved={}, dressSig='', savedSig='', dEq={}, DLc=null, dlSig='', DLs=null, dlsSig='';
+function syncEquip(){ eqSaved={}; for(const c in wd.equipped){ const it=ITEM_BY_ID[wd.equipped[c]]; if(it) eqSaved[c]=it; } savedSig=CATS.map(c=>wd.equipped[c[0]]||'').join('|');
+  FESTH=curHol(); equip=Object.assign({},eqSaved); dressSig=savedSig; // during a holiday she wears its outfit (display only; the saved outfit is untouched)
+  if(FESTH){ for(const it of WARD_ITEMS) if(it.hol===FESTH) equip[it.cat]=it; dressSig+='|F'+FESTH; } }
 syncEquip();
 
 // ----- dressing: each category is a layer hook; the composer runs them onto cached canvases (once per outfit change) -----
@@ -2260,6 +2391,7 @@ function composeLayers(eq,alone){
   } finally { dEq=equip; dAlone=false; }
   return R;
 }
+function dressLayersSaved(){ if(DLs&&dlsSig===savedSig) return DLs; DLs=composeLayers(eqSaved,false); dlsSig=savedSig; return DLs; }
 function dressLayers(){ if(DLc&&dlSig===dressSig) return DLc; DLc=composeLayers(equip,false); dlSig=dressSig; dbuilds++; return DLc; }
 // Lulu with an outfit, in sprite space: back layer -> tail (+bow) -> dressed body (cached) -> live face -> glasses
 function paintLulu(g,d,DL){
@@ -2271,6 +2403,7 @@ function paintLulu(g,d,DL){
   if(DL.glasses) g.drawImage(DL.glasses,GX,GY,GW,GH);
 }
 function drawLulu(g,d){ paintLulu(g,d,dressLayers()); }
+function drawLuluSaved(g,d){ paintLulu(g,d,dressLayersSaved()); }
 // small preview of one item worn by Lulu (cached, drawn on first use). Crops are [centre x, centre y, size] in ink units.
 const ICON_CROP={hat:[60,3,78],clothes:[60,89,70],ears:[33,42,48],collar:[60,76,54],glasses:[60,46,74],tail:[114,75,44],boots:[60,108,64]};
 const iconCache={}; const ICON_PX=112;
@@ -2314,7 +2447,7 @@ const itemsOf=cat=>WARD_ITEMS.filter(i=>i.cat===cat), itemsOfRarity=r=>WARD_ITEM
 function rollRarity(rnd){ let x=(rnd||Math.random)(), a=0; for(const r of RAR_ORDER){ a+=RAR[r].p; if(x<a) return r; } return 'common'; }
 function rollItem(rnd){ rnd=rnd||Math.random; const l=itemsOfRarity(rollRarity(rnd)); return l[Math.floor(rnd()*l.length)%l.length]; }
 const dress={debugSheet:dressSheet,debugPaint:(g,d,eq)=>paintLulu(g,d,composeLayers(eq)),ITEMS:WARD_ITEMS,BY_ID:ITEM_BY_ID,CATS,RAR,RAR_ORDER,itemsOf,itemsOfRarity,rollRarity,rollItem,itemIcon,itemAloneIcon,
-  owned:id=>wd.owned[id]||0, isNew:id=>!!wd.owned[id]&&!wd.worn[id], newIn:cat=>WARD_ITEMS.some(i=>i.cat===cat&&!!wd.owned[i.id]&&!wd.worn[i.id]), ownedKinds:()=>Object.keys(wd.owned).length, opened:()=>wd.opened, equippedId:cat=>wd.equipped[cat]||'',
+  owned:id=>wd.owned[id]||0, isNew:id=>!!wd.owned[id]&&!wd.worn[id], newIn:cat=>WARD_ITEMS.some(i=>i.cat===cat&&!!wd.owned[i.id]&&!wd.worn[i.id]), ownedKinds:()=>Object.keys(wd.owned).length, opened:()=>wd.opened, equippedId:cat=>wd.equipped[cat]||'',grantHoliday(h){ let n=0; for(const it of WARD_ITEMS) if(it.hol===h&&!wd.owned[it.id]){ wd.owned[it.id]=1; n++; } if(n) saveWd(); return n; },
   dailyAvail,dayStr,
   boxes:()=>Math.max(0,ach.count()-wd.opened)+dailyAvail()+foundAvail(),
   canFind:()=>foundOk, foundAvail,
@@ -2769,7 +2902,15 @@ const ach=(()=>{
       ['halfway','Halfway There','Fill half of the scrapbook.'],
       ['completionist','Completionist','Fill every single page.'],
       ['night_owl','Night Owl','Play a game between midnight and 4 am.'],
-      ['early_bird','Early Bird','Play a game between 5 and 7 am.']],
+      ['early_bird','Early Bird','Play a game between 5 and 7 am.'],
+      ['hol_newyear','Akemashite!','Play on New Year’s Day (January 1).'],
+      ['hol_christmas','Jingle Paws','Play on Christmas Day (December 25).'],
+      ['hol_thanks','Grateful Pup','Play on Thanksgiving Day (the fourth Thursday of November).'],
+      ['hol_halloween','Trick or Treat','Play on Halloween (October 31).'],
+      ['hol_valentine','Puppy Love','Play on Valentine’s Day (February 14).'],
+      ['hol_easter','Egg Hunter','Play on Easter Sunday.'],
+      ['hol_july4','Star-Spangled Pup','Play on the Fourth of July.'],
+      ['hol_bday','Happy Birthday, Lulu!','Play on Lulu’s birthday (March 13).']],
     fetch:[
       ['first_fetch','First Fetch','Catch your very first ball.'],
       ['good_pup','Good Pup','Catch 3 in a row.'],
@@ -2901,7 +3042,7 @@ const ach=(()=>{
   // the English text stays in RAW; names, descriptions and hints are read through I18N (ach.<id>.name / .desc / .hint)
   for(const g of GORDER) for(const r of RAW[g]){ const o=r[3]||{}, id=r[0]; I18N.en['ach.'+id+'.name']=r[1]; I18N.en['ach.'+id+'.desc']=r[2];
     const d={id,game:g,get name(){ return _t('ach.'+id+'.name'); },get desc(){ return _t('ach.'+id+'.desc'); }};
-    if(o.s){ d.secret=true; I18N.en['ach.'+id+'.hint']=o.s; Object.defineProperty(d,'hint',{get(){ return _t('ach.'+id+'.hint'); },enumerable:true}); } if(o.g) d.goal=o.g; defs.push(d); byId[id]=d; }
+    if(o.s){ d.secret=true; I18N.en['ach.'+id+'.hint']=o.s; Object.defineProperty(d,'hint',{get(){ return _t('ach.'+id+'.hint'); },enumerable:true}); } if(o.g) d.goal=o.g; if(HOLOF[id]) d.hol=HOLOF[id]; defs.push(d); byId[id]=d; }
   const total=defs.length;
 
   // ----- storage -----
@@ -2927,7 +3068,7 @@ const ach=(()=>{
   let quiet=false;
   function unlock(id){
     const d=byId[id]; if(!d||have[id]) return false;
-    have[id]=Date.now(); cnt++; saveHave();
+    have[id]=Date.now(); cnt++; saveHave(); if(d.hol) dress.grantHoliday(d.hol);
     if(!quiet) enqueue({id,d});
     if(id!=='first_steps') unlock('first_steps');
     if(id!=='halfway'&&cnt>=Math.ceil(total/2)) unlock('halfway');
@@ -2941,7 +3082,9 @@ const ach=(()=>{
     if(d.goal&&v>=d.goal) unlock(id);
   }
   const bump=(id,n)=>{ progress(id,(C.p[id]||0)+(n||1)); };
+  function holidayCheck(){ const dt=nowDate(), h=holidayOn(dt.getFullYear(),dt.getMonth()+1,dt.getDate(),true); if(h&&HOLACH[h]) unlock(HOLACH[h]); }
   function played(game){
+    refreshFest(); holidayCheck();
     if(!C.played[game]){ C.played[game]=1; saveC(); if(GORDER.slice(1).every(g=>C.played[g])) unlock('world_tour'); }
     const h=api.hour(); if(h<4) unlock('night_owl'); else if(h>=5&&h<7) unlock('early_bird');
   }
@@ -3062,7 +3205,7 @@ const ach=(()=>{
 
   function refreshHome(){ const el=document.getElementById('homeAch'), b=document.getElementById('bookBtn'); if(el) el.textContent=cnt; if(b) b.setAttribute('aria-label',_t('book.btn.aria',{n:cnt,total})); }
   const api={defs,total,GCOL,GNAME,GORDER,ICON,badge,unlock,has:id=>!!have[id],at:id=>have[id]||0,count:()=>cnt,progress,bump,prog:id=>C.p[id]||0,
-    all:()=>defs.map(d=>Object.assign({at:have[d.id]||0},d)),onUnlock:null,played,retro,hour:()=>new Date().getHours(),
+    all:()=>defs.map(d=>Object.assign({at:have[d.id]||0},d)),onUnlock:null,played,retro,holidayCheck,hour:()=>new Date().getHours(),
     ctr:()=>C,save:saveC,refreshHome,dbg:{shown:[],played:0,env:null,kind:'',decoded:null,songError:'',state:()=>ac?ac.state:'none',nodes:()=>ac?{t:ac.currentTime,sfx:sfxBus&&sfxBus.gain.value}:null}};
   let book=null; api.setBook=b=>{ book=b; };
   return api;
@@ -3418,7 +3561,7 @@ const wardrobe=(()=>{
   function say(html){ cap.innerHTML=html||_t('ward.hint'); }
   function tap(id){
     const it=ITEM_BY_ID[id]; if(!it) return; const col=RAR[it.rarity].col;
-    if(!dress.owned(id)){ say(`<b>?</b> ${_t('ward.locked',{rar:`<span style="color:${col}">${RAR[it.rarity].name}</span>`,cat:_t('catsing.'+it.cat)})}`); sfx.thud(0.4); return; }
+    if(!dress.owned(id)){ say(`<b>?</b> ${_t(it.hol?'ward.locked.hol':'ward.locked',{rar:`<span style="color:${col}">${RAR[it.rarity].name}</span>`,cat:_t('catsing.'+it.cat),hint:it.hol?_t('ach.'+HOLACH[it.hol]+'.desc'):''})}`); sfx.thud(0.4); return; }
     if(dress.equippedId(it.cat)===id){ dress.unequip(it.cat); say(_t('ward.off',{name:`<b>${escH(it.name)}</b>`})); sfx.swish(); }
     else { dress.equip(id); say(`<b>${escH(it.name)}</b> <span style="color:${col}">${RAR[it.rarity].name}</span>`); sfx.pop(); }
     renderGrid();
@@ -3444,7 +3587,7 @@ const wardrobe=(()=>{
     cg.setTransform(K,0,0,K,PADX*K,PADT*K);
     cg.fillStyle='rgba(90,50,15,.18)'; cg.beginPath(); cg.ellipse(150,358,104-hop*0.8,9-hop*0.15,0,0,TAU_); cg.fill();
     cg.translate(150,360-hop); cg.scale(1+sq,1-sq); cg.translate(-150,-360);
-    drawLulu(cg,{mood:barking?'catch':'happy',look:barking?0:Math.sin(time*0.8)*0.5,blink:!barking&&(time%3.7)<0.13,wag:Math.sin(time*(barking?24:11))});
+    drawLuluSaved(cg,{mood:barking?'catch':'happy',look:barking?0:Math.sin(time*0.8)*0.5,blink:!barking&&(time%3.7)<0.13,wag:Math.sin(time*(barking?24:11))});
   }
   function onKey(e){
     if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); close(); }
@@ -4428,16 +4571,143 @@ function glowSVG(L){
   return s;
 }
 
+// ---- art helpers (world coordinates; inked: #2E2620 outlines, flat fill plus one shadow tone) ----
+const RED='#D8343C', GOLD='#F2C14E', PINK='#F4A9C0', BLUE='#3F6BC7', GRN='#4E9A5A', CRM='#FFFDF6';
+const sk=(w)=>`stroke="${INK}" stroke-width="${w||2}" stroke-linejoin="round" stroke-linecap="round"`;
+const G=(x,y,s,c)=>`<g transform="translate(${x} ${y})${s&&s!==1?` scale(${s})`:''}">${c}</g>`;
+const f1=n=>Math.round(n*10)/10;
+const shd=(d,o)=>`<path d="${d}" fill="#000" fill-opacity="${o||.14}" stroke="none"/>`;
+const qpt=(a,c,b,t)=>{ const u=1-t; return [u*u*a[0]+2*u*t*c[0]+t*t*b[0],u*u*a[1]+2*u*t*c[1]+t*t*b[1]]; };
+const heartD=(x,y,r)=>`M${f1(x)} ${f1(y+r*.95)} C${f1(x-r*1.7)} ${f1(y-r*.1)} ${f1(x-r*.8)} ${f1(y-r*1.25)} ${f1(x)} ${f1(y-r*.4)} C${f1(x+r*.8)} ${f1(y-r*1.25)} ${f1(x+r*1.7)} ${f1(y-r*.1)} ${f1(x)} ${f1(y+r*.95)}Z`;
+const starD=(x,y,r,k)=>{ let d=''; for(let i=0;i<10;i++){ const a=i*Math.PI/5-Math.PI/2, q=i%2?r*(k||.45):r; d+=(i?'L':'M')+f1(x+Math.cos(a)*q)+' '+f1(y+Math.sin(a)*q); } return d+'Z'; };
+// a string of pennants / hearts hanging from a curve a -> b (control c)
+function garland(a,c,b,cols,n,r,heart){ let s=`<path d="M${a} Q${c} ${b}" fill="none" ${sk(1.8)}/>`;
+  for(let i=1;i<=n;i++){ const [x,y]=qpt(a,c,b,i/(n+1)), col=cols[i%cols.length];
+    s+=heart?`<path d="${heartD(x,y+r*1.1,r)}" fill="${col}" ${sk(1.5)}/>`:`<path d="M${f1(x-r*.62)} ${f1(y)} L${f1(x+r*.62)} ${f1(y)} L${f1(x)} ${f1(y+r*1.35)}Z" fill="${col}" ${sk(1.5)}/>`; }
+  return s; }
+const EAVE=[[114,206],[196,222],[278,206]]; // bunting across the cottage front, just under the roof edge
+const balloon=(x,y,r,col,ax,ay,heart)=>`<path d="M${x} ${f1(y+r*1.3)} Q${f1(x+5)} ${f1((y+ay)/2)} ${ax} ${ay}" fill="none" stroke="${INK}" stroke-width="1.3"/>`+(heart
+  ?`<path d="${heartD(x,y,r)}" fill="${col}" ${sk(1.8)}/>${shd(`M${x} ${f1(y+r*.95)} C${f1(x+r*1.7)} ${f1(y-r*.1)} ${f1(x+r*.8)} ${f1(y-r*1.25)} ${x} ${f1(y-r*.4)}Z`)}<ellipse cx="${f1(x-r*.7)}" cy="${f1(y-r*.4)}" rx="${f1(r*.28)}" ry="${f1(r*.18)}" fill="#fff" fill-opacity=".7" transform="rotate(-30 ${f1(x-r*.7)} ${f1(y-r*.4)})"/>`
+  :`<ellipse cx="${x}" cy="${y}" rx="${r}" ry="${f1(r*1.2)}" fill="${col}" ${sk(1.8)}/><path d="M${f1(x+r*.2)} ${f1(y-r*1.18)} A${r} ${f1(r*1.2)} 0 0 1 ${f1(x+r*.2)} ${f1(y+r*1.18)} A${f1(r*1.2)} ${f1(r*1.2)} 0 0 0 ${f1(x+r*.2)} ${f1(y-r*1.18)}Z" fill="#000" fill-opacity=".12"/><ellipse cx="${f1(x-r*.4)}" cy="${f1(y-r*.5)}" rx="${f1(r*.22)}" ry="${f1(r*.34)}" fill="#fff" fill-opacity=".7"/><path d="M${x} ${f1(y+r*1.2)} l-2.4 3.4 h4.8Z" fill="${col}" ${sk(1.2)}/>`);
+const tulip=(x,y,c,s)=>G(x,y,s||1,`<g ${sk(1.6)}><path d="M0 0 V-11" stroke="#4F8A3A" stroke-width="2.2"/><path d="M0 -2 C-7 -4 -8 -9 -9 -11 C-4 -9 -1 -6 0 -2Z" fill="#6DB35A"/><path d="M-5 -19 C-6 -10 6 -10 5 -19 L2.4 -15 L0 -20 L-2.4 -15Z" fill="${c}"/><path d="M5 -19 C6 -10 -1 -10 0 -11 C4 -12 4 -15 2.4 -15Z" fill="#000" fill-opacity=".14" stroke="none"/></g>`);
+const egg=(x,y,c1,c2,k,s)=>G(x,y,s||1,`<g ${sk(1.6)}><path d="M0 -7 C5 -7 6.4 0 5.4 3.4 C4.4 7 -4.4 7 -5.4 3.4 C-6.4 0 -5 -7 0 -7Z" fill="${c1}"/><clipPath id="eg${k}"><path d="M0 -7 C5 -7 6.4 0 5.4 3.4 C4.4 7 -4.4 7 -5.4 3.4 C-6.4 0 -5 -7 0 -7Z"/></clipPath><g clip-path="url(#eg${k})" stroke="none"><path d="M-7 -1 L-3.500 -3 L0 -1 L3.500 -3 L7 -1 V1.600 L3.500 -0.400 L0 1.600 L-3.500 -0.400 L-7 1.600Z" fill="${c2}"/><circle cx="-2" cy="4" r="1.2" fill="${c2}"/><circle cx="2" cy="4.600" r="1.2" fill="${c2}"/><path d="M2 -8 C7 -8 7 8 2 8 C4 4 4 -4 2 -8Z" fill="#000" fill-opacity=".12"/></g><path d="M0 -7 C5 -7 6.4 0 5.4 3.4 C4.4 7 -4.4 7 -5.4 3.4 C-6.4 0 -5 -7 0 -7Z" fill="none"/></g>`);
+const maple=(x,y,c,r,s)=>G(x,y,s||1,`<path transform="rotate(${r})" d="M0 -8 L2 -4 L6 -6 L5 -1 L9 0 L5 3 L6 6 L1 5 L1 9 L-1 9 L-1 5 L-6 6 L-5 3 L-9 0 L-5 -1 L-6 -6 L-2 -4Z" fill="${c}" ${sk(1.5)}/>`);
+const present=(x,y,w,h,c,r)=>`<g ${sk(1.8)}><rect x="${x}" y="${y-h}" width="${w}" height="${h}" rx="1.5" fill="${c}"/><path d="M${x+w} ${y-h} V${y} H${f1(x+w*.62)} V${y-h}Z" fill="#000" fill-opacity=".14" stroke="none"/><path d="M${f1(x+w/2-2)} ${y-h} V${y} M${f1(x+w/2+2)} ${y-h} V${y}" stroke="none"/><rect x="${f1(x+w/2-2)}" y="${y-h}" width="4" height="${h}" fill="${r}" stroke-width="1.2"/><path d="M${f1(x+w/2)} ${y-h} C${f1(x+w/2-7)} ${y-h-8} ${f1(x+w/2-8)} ${y-h-1} ${f1(x+w/2)} ${y-h} C${f1(x+w/2+7)} ${y-h-8} ${f1(x+w/2+8)} ${y-h-1} ${f1(x+w/2)} ${y-h}Z" fill="${r}" stroke-width="1.4"/></g>`;
+const cane=(x,y,s)=>G(x,y,s||1,`<path d="M0 0 V-15 C0 -23 10 -23 10 -15" fill="none" stroke="${INK}" stroke-width="6.2" stroke-linecap="round"/><path d="M0 0 V-15 C0 -23 10 -23 10 -15" fill="none" stroke="${CRM}" stroke-width="3.6" stroke-linecap="round"/><path d="M0 0 V-15 C0 -23 10 -23 10 -15" fill="none" stroke="${RED}" stroke-width="3.6" stroke-dasharray="3 3.4" stroke-dashoffset="1"/>`);
+const jol=(x,y,s)=>G(x,y,s||1,`<g ${sk(2)}><ellipse cx="0" cy="-9" rx="13.500" ry="10" fill="#F08A32"/><path d="M-5 -18.500 Q-8 -9 -5 0.500 M5 -18.500 Q8 -9 5 0.500" fill="none" stroke-width="1.3"/>${shd('M0 -19 C10 -19 14 -12 13 -7 C12 -2 5 0 0 1Z')}<path d="M0 -19 l1.500 -6" stroke="#5E8A3A" stroke-width="2.600"/><path d="M-7 -12 l4 -4 l1.500 5Z M7 -12 l-4 -4 l-1.500 5Z" fill="#FFD24A" stroke-width="1.400"/><path d="M-7 -5 l2.500 3 l2.500 -2.500 l2.500 2.500 l2.500 -2.500 l2.500 3" fill="none" stroke="#FFD24A" stroke-width="2.800" stroke-linejoin="miter"/><path d="M-7 -5 l2.500 3 l2.500 -2.500 l2.500 2.500 l2.500 -2.500 l2.500 3" fill="none" stroke-width="1" stroke-linejoin="miter" opacity="0"/></g>`);
+const ghost=(x,y,s,str)=>G(x,y,s||1,`<g ${sk(1.8)}>${str?`<path d="M0 -${str} V-1" stroke-width="1.2"/>`:''}<path d="M-8 14 V0 C-8 -9 8 -9 8 0 V14 L5.300 11 L2.700 14 L0 11 L-2.700 14 L-5.300 11Z" fill="#FFFDF6"/>${shd('M8 14 V0 C8 -9 2 -9 2 -8 C6 -4 4 6 2 14 L5.300 11Z')}<circle cx="-3" cy="1" r="1.500" fill="${INK}" stroke="none"/><circle cx="3" cy="1" r="1.500" fill="${INK}" stroke="none"/><ellipse cx="0" cy="5.500" rx="1.600" ry="2" fill="${INK}" stroke="none"/></g>`);
+const bat=(x,y,s)=>G(x,y,s||1,`<g ${sk(1.5)}><path d="M0 -2 C-3 -6 -10 -8 -19 -3 C-15 -1 -14 2 -12 5 C-8 2 -5 3 0 6 C5 3 8 2 12 5 C14 2 15 -1 19 -3 C10 -8 3 -6 0 -2Z" fill="#4B3A5E"/><path d="M-3 -4 L-3.500 -8.500 L-0.500 -5 L0.500 -5 L3.500 -8.500 L3 -4Z" fill="#4B3A5E"/><circle cx="-1.600" cy="-1.200" r=".9" fill="#FFD24A" stroke="none"/><circle cx="1.600" cy="-1.200" r=".9" fill="#FFD24A" stroke="none"/></g>`);
+const cobweb=(x,y,dx,dy,r)=>{ let s=`<g fill="none" stroke="#9A9AA8" stroke-width="1.2" stroke-linecap="round">`; const n=5; const pts=[]; for(let i=0;i<=n;i++){ const a=(i/n)*Math.PI/2; pts.push([dx*Math.cos(a)*1,dy*Math.sin(a)]); }
+  for(const p of pts) s+=`<path d="M${x} ${y} L${f1(x+p[0]*r)} ${f1(y+p[1]*r)}"/>`; for(let k=1;k<=3;k++){ let d=''; pts.forEach((p,i)=>{ const q=r*k/3; d+=(i?'Q':'M'); if(i){ const m=pts[i-1], cx=(m[0]+p[0])/2*q*.8, cy=(m[1]+p[1])/2*q*.8; d+=`${f1(x+cx)} ${f1(y+cy)} `; } d+=`${f1(x+p[0]*q)} ${f1(y+p[1]*q)}`; }); s+=`<path d="${d}"/>`; }
+  return s+`</g><g ${sk(1.2)}><path d="M${f1(x+dx*r*.55)} ${f1(y+dy*r*.55)} V${f1(y+dy*r*.55+8)}" stroke-width=".8"/><circle cx="${f1(x+dx*r*.55)}" cy="${f1(y+dy*r*.55+10)}" r="2.200" fill="${INK}"/></g>`; };
+const tableTop=(x,y,w,c)=>`<g ${sk(2)}><rect x="${x}" y="${y-5}" width="${w}" height="5" rx="1.5" fill="${c||'#C98B52'}"/></g>`;
+// the little objects that sit on the porch table (top y=276, right of the treat jar)
+const kagami=(x,y)=>G(x,y,1,`<g ${sk(1.6)}><rect x="-8" y="-3.500" width="16" height="3.500" rx="1" fill="#D9A25C"/><ellipse cx="0" cy="-6.500" rx="7.500" ry="3.600" fill="#FFFDF6"/>${shd('M7.500 -6.500 C7.500 -3 2 -3 0 -2.900 C5 -4 6 -5.500 5.500 -8.500Z',.12)}<ellipse cx="0" cy="-11" rx="5.200" ry="3" fill="#FFFDF6"/><circle cx="0" cy="-15.500" r="3.400" fill="#F4A23A"/><path d="M0 -18.800 q3 -2 5 0 q-2 2 -5 0Z" fill="#6DB35A" stroke-width="1.100"/></g>`);
+const cake=(x,y)=>G(x,y,1,`<g ${sk(1.6)}><rect x="-8" y="-6" width="16" height="6" rx="1.500" fill="#F7B9CF"/><rect x="-5.500" y="-11" width="11" height="5" rx="1.500" fill="#FFFDF6"/><path d="M-8 -6 q2 3 4 0 q2 3 4 0 q2 3 4 0 q2 3 4 0" fill="none" stroke-width="1.2"/>${shd('M8 -6 V0 H3 V-6Z',.12)}<rect x="-0.8" y="-16.500" width="1.600" height="5.500" fill="#7BC6E8" stroke-width="1"/><path d="M0 -17 C-2.500 -20 0 -22 0 -23.500 C0 -22 2.500 -20 0 -17Z" fill="#FFB02E" stroke-width="1"/></g>`);
+const bucket=(x,y)=>G(x,y,1,`<g ${sk(1.6)}><path d="M-8 0 L-9 -11 H9 L8 0Z" fill="#F08A32"/>${shd('M8 0 L9 -11 H3 L3 0Z',.14)}<path d="M-9 -11 Q0 -22 9 -11" fill="none"/><circle cx="-4" cy="-13" r="2.400" fill="#7B5CE0"/><circle cx="1" cy="-14" r="2.400" fill="#F4A9C0"/><circle cx="5.500" cy="-12.500" r="2.200" fill="#9ED36A"/><path d="M-3 -4 l2 3 l2 -3Z M2 -6 l3 0" fill="#2E2620" stroke="none" opacity=".7"/></g>`);
+const flagUS=(x,y)=>G(x,y,1,`<g ${sk(1.4)}><path d="M0 0 V-24" stroke-width="2"/><path d="M0 -24 q5 -2 11 0 t11 0 V-12 q-5 -2 -11 0 t-11 0Z" fill="#FFFDF6"/><path d="M0 -22.500 q5 -1.500 11 0 V-12 q-5 -1.500 -11 0Z" fill="${BLUE}" stroke="none"/><path d="M11 -22 q5.500 1.500 11 0 M11 -19.500 q5.500 1.500 11 0 M11 -17 q5.500 1.500 11 0 M11 -14.500 q5.500 1.500 11 0" stroke="${RED}" stroke-width="1.700" fill="none"/><path d="M0 -24 q5 -2 11 0 t11 0 V-12 q-5 -2 -11 0 t-11 0Z" fill="none"/></g>`);
+const kadomatsu=(x,y,s)=>{ const st=(xc,w,h)=>`<path d="M${xc-w/2} -6 V${-h} L${xc+w/2} ${-h-3.500} V-6Z" fill="#9AD16F"/>${shd(`M${xc+w*.1} -6 V${-h-1.500} L${xc+w/2} ${-h-3.500} V-6Z`)}<ellipse cx="${xc}" cy="${f1(-h-1.700)}" rx="${f1(w/2)}" ry="1.300" fill="#3F6B2D" stroke-width="1" transform="rotate(-18 ${xc} ${f1(-h-1.700)})"/><path d="M${xc-w/2} ${f1(-h*.5)} h${w}" stroke-width="1.300"/>`;
+  return G(x,y,s||1,`<g ${sk(1.8)}><path d="M-10 -9 L-14 -16 L-6 -14 L-12 -22 L-3 -16Z M10 -9 L14 -16 L6 -14 L12 -22 L3 -16Z" fill="#3E8A4F"/>${st(-5.5,6,26)}${st(5.500,6,19)}${st(0,7,34)}<path d="M-10 0 L-9 -9 H9 L10 0Z" fill="#D9B27C"/><path d="M-9.500 -4.500 H9.500" stroke-width="1.300"/><path d="M-3 -2 v-6 M3 -2 v-6" stroke="${RED}" stroke-width="1.800"/></g>`); };
+const daruma=(x,y)=>G(x,y,1,`<g ${sk(1.8)}><path d="M-9.500 0 C-13 -10 -10 -23 0 -23 C10 -23 13 -10 9.500 0 Q0 3 -9.500 0Z" fill="${RED}"/>${shd('M9.500 0 C13 -10 10 -23 0 -23 C6 -17 6 -8 4 2Q7 1.500 9.500 0Z',.16)}<ellipse cx="0" cy="-14.500" rx="6" ry="5.300" fill="#FFF1E2"/><circle cx="-2.500" cy="-14.500" r="1.200" fill="${INK}" stroke="none"/><circle cx="2.500" cy="-14.500" r="1.200" fill="${INK}" stroke="none"/><path d="M-5 -18.500 q2.300 -2 4 0 M1 -18.500 q2.300 -2 4 0" fill="none" stroke="${GOLD}" stroke-width="1.700"/><path d="M-4 -11 q2 2.200 4 0 q2 2.200 4 0" fill="none" stroke-width="1.100"/><path d="M-4 -5 h8 M-4 -2.500 h8" stroke="${GOLD}" stroke-width="1.500"/></g>`);
+const sphere=(c,r,x,y)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" ${sk(1.2)}/><circle cx="${f1(x-r*.35)}" cy="${f1(y-r*.35)}" r="${f1(r*.28)}" fill="#fff" fill-opacity=".7" stroke="none"/>`;
+const xtree=(x,y,s)=>G(x,y,s||1,`<g ${sk(2.2)}><rect x="-5" y="9" width="10" height="11" fill="#8A5A33"/><path d="M0 -72 L20 -34 L11 -34 L26 -8 L14 -8 L32 11 L-32 11 L-14 -8 L-26 -8 L-11 -34 L-20 -34Z" fill="#3E8A4F"/>${shd('M0 -72 L20 -34 L11 -34 L26 -8 L14 -8 L32 11 L6 11 C14 -8 10 -40 0 -72Z',.16)}<path d="M-14 -22 Q0 -14 14 -22 M-20 -2 Q0 8 20 -2 M-9 -46 Q0 -40 9 -46" fill="none" stroke="${GOLD}" stroke-width="2.600"/><path d="${starD(0,-76,9,.46)}" fill="#F7C93A" stroke-width="1.800"/></g>${sphere(RED,3.600,-8,-24)}${sphere('#7BC6E8',3.600,12,-12)}${sphere(GOLD,3.200,-18,0)}${sphere(RED,3.600,4,2)}${sphere('#B58CF0',3.400,21,3)}${sphere('#7BC6E8',3.200,-4,-42)}${sphere(RED,3,5,-52)}`);
+const lampBox=(x,y,s,c)=>G(x,y,s,c);
+// ---- the cottage roof edge (string lights) ----
+function roofBulbs(cols,n,r){ let s=`<path d="M114 209 L196 151 L278 209" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/>`, k=0;
+  for(const [a,b] of [[[114,209],[196,151]],[[196,151],[278,209]]]) for(let i=0;i<n;i++){ const t=(i+.5)/n, x=a[0]+(b[0]-a[0])*t, y=a[1]+(b[1]-a[1])*t+2.500; s+=`<circle class="tw" style="animation-delay:-${f1((k%5)*.55)}s" cx="${f1(x)}" cy="${f1(y)}" r="${r||3}" fill="${cols[k%cols.length]}" ${sk(1.2)}/>`; k++; }
+  return s; }
+const halo=(x,y,r,c)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const basket=(x,y)=>G(x,y,1,`<g ${sk(1.6)}><path d="M-10 -9 C-10 -22 10 -22 10 -9" fill="none" stroke-width="2.800"/><path d="M-10 -9 C-10 -22 10 -22 10 -9" fill="none" stroke="#D9B27C" stroke-width="1.100"/><path d="M-7 -9 l-3 -5 M-3 -9 l-1 -6 M1 -9 l1 -6 M5 -9 l3 -5" stroke="#6DB35A" stroke-width="2.200"/>${egg(-4,-11,'#F7B9CF',CRM,'b1',.8)}${egg(4,-12,'#9ED36A',CRM,'b2',.8)}<path d="M-12 -9 H12 L9 0 H-9Z" fill="#D9A25C"/>${shd('M12 -9 L9 0 H3 L5 -9Z',.14)}<path d="M-11 -5 H11 M-6 -9 L-5 0 M0 -9 V0 M6 -9 L5 0" stroke-width="1" opacity=".5"/><path d="M0 -9 C-6 -14 -9 -8 0 -9 C9 -8 6 -14 0 -9Z" fill="#B58CF0" stroke-width="1.200"/></g>`);
+const bunnySign=(x,y)=>G(x,y,1,`<g ${sk(1.8)}><rect x="-2.400" y="-18" width="4.800" height="18" fill="#8A5A33"/><rect x="-13" y="-30" width="26" height="15" rx="3" fill="#E8C99A"/><path d="M13 -30 V-15 H8 V-30Z" fill="#000" fill-opacity=".1" stroke="none"/><path d="M-8 -30 C-12 -42 -8 -50 -5 -48 C-2 -46 -3 -38 -3 -30Z" fill="#FFFDF6"/><path d="M8 -30 C12 -42 8 -50 5 -48 C2 -46 3 -38 3 -30Z" fill="#FFFDF6"/><path d="M-6.500 -31 C-8 -38 -7 -43 -5.600 -43 C-4.500 -43 -4.800 -37 -4.600 -31Z M6.500 -31 C8 -38 7 -43 5.600 -43 C4.500 -43 4.800 -37 4.600 -31Z" fill="${PINK}" stroke="none"/><circle cx="-5" cy="-24" r="1.500" fill="${INK}" stroke="none"/><circle cx="5" cy="-24" r="1.500" fill="${INK}" stroke="none"/><path d="M-1.600 -21.500 h3.200 l-1.600 2Z" fill="${PINK}" stroke-width="1"/><path d="M-9 -21 h5 M-9 -19 l5 -0.600 M9 -21 h-5 M9 -19 l-5 -0.600" stroke-width=".8"/></g>`);
+const cornucopia=(x,y)=>G(x,y,1,`<g ${sk(1.6)}><circle cx="13" cy="-4" r="4.400" fill="#D8343C"/><ellipse cx="19" cy="-9" rx="4.800" ry="3.800" fill="#F08A32"/><ellipse cx="9" cy="-9.500" rx="3.800" ry="3.200" fill="#F2C14E"/><g fill="#7B5CE0" stroke-width="1.100"><circle cx="17" cy="-1" r="2.200"/><circle cx="20.500" cy="-3.500" r="2.200"/><circle cx="14.500" cy="-0.200" r="2.200"/></g><path d="M-14 -3 C-14 -14 -2 -20 8 -14 C14 -12 14 -4 8 0 C0 3 -10 3 -14 -3Z" fill="#C98B52"/>${shd('M8 0 C14 -4 14 -12 8 -14 C10 -8 6 -3 -2 1Z',.16)}<path d="M-12 -6 C-8 -8 -4 -8 0 -6 M-9 -11 C-5 -12 -2 -11 2 -9 M-9 -1 C-5 -2 0 0 4 -1" fill="none" stroke-width="1" opacity=".6"/><path d="M-14 -3 C-16 -8 -19 -9 -20 -7 C-19 -5 -17 -4 -14 -3Z" fill="#C98B52"/></g>`);
+const hay=(x,y,s)=>G(x,y,s||1,`<g ${sk(2)}><path d="M-22 0 V-16 Q-22 -20 -18 -20 H18 Q22 -20 22 -16 V0Z" fill="#E8C468"/>${shd('M22 0 V-16 Q22 -20 18 -20 H8 V0Z',.14)}<path d="M-10 0 V-20 M10 0 V-20" stroke="#8A5A33" stroke-width="2.200"/><path d="M-18 -12 l4 -2 M-4 -6 l5 -2 M12 -13 l5 1 M-16 -4 l4 0 M6 -3 l5 0" stroke-width="1" opacity=".55"/></g><g ${sk(1.2)} stroke-width="1.200"><path d="M-22 -20 l-4 -3 M-20 -20 l-2 -5 M22 -20 l4 -3" /></g>`);
+const gourd=(x,y,c,s)=>G(x,y,s||1,`<g ${sk(1.6)}><ellipse cx="0" cy="-5" rx="6.500" ry="5" fill="${c}"/>${shd('M0 0 C6.500 0 8 -6 5 -9 C4 -5 2 -2 -2 0Z')}<path d="M-2 -9.500 q-1 5 0 9 M2 -9.500 q1 5 0 9" fill="none" stroke-width="1" opacity=".6"/><path d="M0 -10 q1 -3 3 -3.500" stroke="#5E8A3A" stroke-width="1.800"/></g>`);
+const pieTable=(x,y)=>G(x,y,1,`<g ${sk(1.8)}><path d="M-17 0 L-12 -13 M17 0 L12 -13" stroke-width="3.200"/><rect x="-22" y="-18" width="44" height="6" rx="1.500" fill="#C98B52"/><path d="M-22 -18 h44" stroke="${RED}" stroke-width="1.600" opacity="0"/><ellipse cx="-2" cy="-19" rx="10.500" ry="3.200" fill="#FFFDF6" stroke-width="1.400"/><path d="M-10 -20 Q-10 -27 -2 -27.500 Q6 -27 6 -20 Q-2 -17 -10 -20Z" fill="#E3A84A"/>${shd('M6 -20 Q6 -27 -2 -27.500 Q1 -24 0 -18Q4 -18 6 -20Z',.16)}<path d="M-8 -24 L2 -19.500 M-2 -26.500 L4 -21 M-8 -20.500 L-3 -26 M4 -22 L-2 -19" stroke-width="1" opacity=".7"/><circle cx="14" cy="-22" r="3.600" fill="#F08A32" stroke-width="1.400"/></g>`);
+// ---- one builder per holiday: s = static scene art (above the trees), d = animated art (separate small SVG), g = night glow (above the tint) ----
+const DOOR=[196,240];
+function wreathD(c1,c2,bow){ return G(DOOR[0],DOOR[1],1,`<circle r="11.500" fill="none" stroke="${INK}" stroke-width="9" /><circle r="11.500" fill="none" stroke="${c1}" stroke-width="6"/><circle r="11.500" fill="none" stroke="${c2}" stroke-width="6" stroke-dasharray="3 7" stroke-linecap="round"/>${bow}`); }
+const ART={
+  newyear(){ const kd=(x)=>kadomatsu(x,274), side=kadomatsu(-34,350,1.15)+daruma(-70,360)+kagami(-100,360);
+    const s=garland(EAVE[0],EAVE[1],EAVE[2],[RED,CRM],9,6)
+      +`<g ${sk(2)}><path d="M168 224 Q196 236 224 224" fill="none" stroke-width="7.500"/></g><path d="M168 224 Q196 236 224 224" fill="none" stroke="#EBD9A0" stroke-width="4.200" stroke-linecap="round"/><path d="M168 224 Q196 236 224 224" fill="none" stroke="#B8923E" stroke-width="1.100" stroke-dasharray="2 3.600"/><path d="M166 224 l-3 8 M169 224 l-1 9 M226 224 l3 8 M223 224 l1 9" stroke="#EBD9A0" stroke-width="1.700" stroke-linecap="round"/>`
+      +[183,196,209].map((x,i)=>{ const y=f1(i===1?233:230.200); return `<path transform="translate(${x} ${y})" d="M-4 0 H4 L1 5 L5 10 L-1 10 L2 15 L-6 8 L-2 5Z" fill="#FFFDF6" ${sk(1.4)}/>`; }).join('')
+      +`<g transform="translate(196 236)"><circle r="3.800" fill="#F4A23A" ${sk(1.4)}/><path d="M0 -3.500 q3 -2 5 0 q-2 2 -5 0Z" fill="#6DB35A" ${sk(1)}/></g>`
+      +kd(162)+kd(272)+daruma(138,277)+kagami(253,276)+side;
+    return {s,d:`<rect class="hs" x="-3000" y="-3000" width="7000" height="3500" fill="url(#yhs)"/>`,g:'',defs:`<linearGradient id="yhs" gradientUnits="userSpaceOnUse" x1="0" y1="-200" x2="0" y2="430"><stop offset="0" stop-color="#FF9A6A" stop-opacity=".62"/><stop offset=".55" stop-color="#FFC490" stop-opacity=".28"/><stop offset="1" stop-color="#FFD9A8" stop-opacity="0"/></linearGradient>`}; },
+  christmas(){ let s='';
+    s+=`<g ${sk(2.4)}><circle cx="196" cy="192" r="12" fill="#FFE590"/><path d="M196 180 v24 M184 192 h24" stroke-width="1.800"/><rect x="150" y="230" width="14" height="18" fill="#FFE590"/><rect x="236" y="230" width="14" height="18" fill="#FFE590"/></g>`;
+    s+=wreathD('#3E8A4F','#6DB35A',`<g transform="translate(0 11)"><path d="M0 0 C-9 -6 -10 4 0 0 C10 4 9 -6 0 0Z" fill="${RED}" ${sk(1.4)}/><circle r="1.800" fill="${RED}" ${sk(1.2)}/></g><circle cx="-6" cy="-8" r="1.800" fill="${RED}"/><circle cx="7" cy="-6" r="1.800" fill="${RED}"/><circle cx="-8" cy="4" r="1.800" fill="${RED}"/>`);
+    s+=xtree(342,298,1)+xtree(-46,340,.85);
+    s+=present(322,444,19,14,RED,GOLD)+present(344,446,16,11,'#3F86D9',CRM)+present(326,430,12,10,'#6DB35A',RED);
+    for(const c of [[176,304],[180,340],[224,348],[186,376],[222,388]]) s+=cane(c[0],c[1],1);
+    s+=present(-112,368,16,12,RED,GOLD)+cane(-80,372);
+    return {s,d:roofBulbs([RED,GOLD,'#7BC6E8',GRN],7,3.100),g:halo(342,224,30,'url(#yg)')+halo(-46,270,24,'url(#yg)')+halo(196,160,70,'url(#yg)')}; },
+  thanksgiving(){ let s=wreathD('#E0553E','#F4B23E',`<path d="M0 8 C-9 3 -9 14 0 11 C9 14 9 3 0 8Z" fill="#F08A32" ${sk(1.4)}/><circle cx="-8" cy="-7" r="2" fill="#7B3F22"/><circle cx="8" cy="-8" r="2" fill="#7B3F22"/>`);
+    s+=cornucopia(142,278)+hay(82,330,1)+hay(352,560,.9)+pieTable(332,304);
+    s+=`<use href="#pump" x="168" y="296"/><use href="#pump" x="312" y="272"/>`+gourd(150,302,'#7DBB5C')+gourd(184,300,'#F2C14E',.9)+gourd(300,302,'#E0553E',.9)+gourd(66,380,'#F08A32')+gourd(344,456,'#F2C14E');
+    [[196,300,'#E0553E',20],[174,326,'#F08A32',-30],[226,338,'#F4B23E',40],[188,364,'#E0553E',10],[216,392,'#F08A32',-20],[150,430,'#F4B23E',25],[250,436,'#E0553E',-35],[78,430,'#F08A32',15],[326,410,'#F4B23E',-10]].forEach(l=>{ s+=maple(l[0],l[1],l[2],l[3],1.1); });
+    s+=hay(-40,380,1.1)+cornucopia(-90,384);
+    return {s,d:'',g:''}; },
+  halloween(){ let s=cobweb(264,208,-1,1,30)+cobweb(-92,178,-1,1,30)+ghost(146,222,1.15,14)+ghost(246,222,1.15,14)+bat(84,176,1.1)+bat(318,170,1.1)+bat(338,214,.9)+bat(236,162,.8)+bat(62,236,.9);
+    s+=jol(154,284,1.2)+jol(304,292,1)+jol(348,338,.9)+bucket(253,276)+jol(-40,340,1.2)+jol(-90,352,.9)+ghost(-66,320,1.1,0)+bat(-30,250,1)+bat(430,300,1);
+    return {s,d:roofBulbs(['#F08A32','#8E5BD0'],7,3.100),g:[[154,284,1.2],[304,292,1],[348,338,.9],[-40,340,1.2],[-90,352,.9]].map(j=>halo(j[0],j[1]-9,38*j[2],'url(#yg)')).join('')}; },
+  valentine(){ let s=garland(EAVE[0],EAVE[1],EAVE[2],[PINK,RED,CRM,'#E2557A'],8,5.200,true);
+    s+=balloon(284,226,8,RED,272,272,true)+balloon(296,216,8,PINK,272,272,true)+balloon(268,214,8,'#E2557A',272,272,true);
+    s+=balloon(476,340,9,RED,482,372,true)+balloon(492,334,9,PINK,482,372,true)+balloon(466,330,9,'#E2557A',482,372,true);
+    for(const t of [[132,288,PINK],[142,290,RED],[152,288,'#E2557A'],[206,290,PINK],[60,352,RED],[70,356,PINK],[332,384,PINK],[342,386,RED],[84,430,RED],[336,590,PINK],[76,590,RED],[-40,350,PINK],[-30,352,RED],[430,330,RED]]) s+=tulip(t[0],t[1],t[2]);
+    s+=`<g ${sk(1.6)}><path d="${heartD(253,262,7)}" fill="${RED}"/></g>`;
+    return {s,d:'',g:''}; },
+  easter(){ let s=basket(142,278)+bunnySign(272,276);
+    const cs=[[PINK,CRM],['#9BD1E8',CRM],['#F7D96A','#FFFFFF'],['#B58CF0',CRM],['#9ED36A',CRM]];
+    [[92,360],[160,308],[252,342],[330,372],[66,450],[182,560],[72,592],[330,600],[226,606],[44,300],[188,330],[-40,360],[-80,380],[420,330],[460,360]].forEach((p,i)=>{ const c=cs[i%cs.length]; s+=egg(p[0],p[1],c[0],c[1],'e'+i,1.1); });
+    for(const t of [[134,290,PINK],[144,292,'#F7D96A'],[206,292,'#B58CF0'],[58,350,PINK],[336,380,'#F7D96A'],[84,436,'#B58CF0'],[332,592,PINK],[-50,350,PINK],[440,340,'#B58CF0']]) s+=tulip(t[0],t[1],t[2]);
+    return {s,d:'',g:''}; },
+  july4(){ const cs=[RED,CRM,BLUE]; let s=garland(EAVE[0],EAVE[1],EAVE[2],cs,9,6.500);
+    for(const p of [[162,276],[272,276],[176,306],[222,312],[130,296],[306,300],[70,380],[336,470]]) s+=flagUS(p[0],p[1]);
+    s+=flagUS(-40,350)+flagUS(-60,356)+flagUS(430,330)+flagUS(450,336)+`<g ${sk(1.6)}><path d="${starD(253,265,6,.45)}" fill="${RED}"/></g>`;
+    return {s,d:'',g:''}; },
+  birthday(){ const cs=[RED,GOLD,'#3F86D9','#6DB35A','#B58CF0',PINK]; let s=garland(EAVE[0],EAVE[1],EAVE[2],cs,10,6);
+    s+=balloon(282,228,8.500,RED,272,272)+balloon(296,218,8.500,GOLD,272,272)+balloon(268,214,8.500,'#3F86D9',272,272)+balloon(150,238,8,PINK,142,278)+balloon(136,228,8,'#6DB35A',142,278)+balloon(124,242,8,'#B58CF0',142,278);
+    s+=cake(253,276)+balloon(-40,330,9,RED,-34,360)+balloon(-24,322,9,GOLD,-34,360)+balloon(430,330,9,'#3F86D9',436,360);
+    return {s,d:'',g:''}; }
+};
+
+const HOL_STR={
+  newyear:["Lulu is wishing you a happy New Year","Akemashite omedetou from Lulu!","ルルがあけましておめでとうって言ってるよ","あけましておめでとう！"],
+  christmas:["Lulu is waiting for Santa","Merry Christmas from Lulu!","ルルはサンタさんを待ってるよ","ルルからメリークリスマス！"],
+  thanksgiving:["Lulu is thankful for you","Happy Thanksgiving!","ルルはあなたにありがとう","ハッピーサンクスギビング！"],
+  halloween:["Lulu is guarding the pumpkins","Trick or treat!","ルルはかぼちゃの番をしてるよ","トリック・オア・トリート！"],
+  valentine:["Lulu is sending you hearts","Happy Valentine’s Day!","ルルはハートをとどけてるよ","ハッピーバレンタイン！"],
+  easter:["Lulu is hunting for eggs","Happy Easter!","ルルはたまごをさがしてるよ","ハッピーイースター！"],
+  july4:["Lulu is waiting for the fireworks","Happy Fourth of July!","ルルは花火を待ってるよ","ハッピー独立記念日！"],
+  birthday:["Lulu is ready to party","Happy birthday, Lulu!","ルルはパーティーの準備ばっちり！","ルル、お誕生日おめでとう！"]};
+for(const k in HOL_STR){ const a=HOL_STR[k]; I18N.en['yard.hol.'+k+'.a']=a[0]; I18N.en['yard.hol.'+k+'.b']=a[1]; I18N.ja['yard.hol.'+k+'.a']=a[2]; I18N.ja['yard.hol.'+k+'.b']=a[3]; }
+// tiny inked ornaments for the title chip (24x24, #2E2620 outlines)
+const ORNS=(()=>{ const o=(c)=>`<svg viewBox="0 0 24 24" aria-hidden="true" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round">${c}</svg>`;
+  return {
+  kado:o('<path d="M3 15 L8 12 M21 15 L16 12" stroke="#3E8A4F" stroke-width="2.600"/><path d="M6 20 V10 L9.500 8.500 V20Z M14.500 20 V12 L18 10.500 V20Z M10 20 V4 L14 2.500 V20Z" fill="#9AD16F"/><path d="M4.500 22 L5.500 18 H18.500 L19.500 22Z" fill="#D9B27C"/>'),
+  holly:o('<path d="M12 14 C7 17 3 14 3 11 C6 11 7 8 9 8 C10 10 12 10 12 14Z M12 14 C17 17 21 14 21 11 C18 11 17 8 15 8 C14 10 12 10 12 14Z" fill="#4E9A5A"/><circle cx="9" cy="15.500" r="2.300" fill="#D8343C"/><circle cx="15" cy="15.500" r="2.300" fill="#D8343C"/><circle cx="12" cy="18.500" r="2.300" fill="#D8343C"/>'),
+  acorn:o('<path d="M6 11 C6 20 18 20 18 11Z" fill="#C98B52"/><path d="M4.500 11 C4.500 4 19.500 4 19.500 11Z" fill="#8A5A33"/><path d="M12 5 V2.500"/>'),
+  pump:o('<ellipse cx="12" cy="14" rx="9.500" ry="7.500" fill="#F08A32"/><path d="M8.500 7.500 Q6 14 8.500 20.500 M15.500 7.500 Q18 14 15.500 20.500" fill="none" stroke-width="1.300"/><path d="M12 7 Q12 4 14 3" stroke="#5E8A3A" stroke-width="2.400"/>'),
+  heart:o('<path d="M12 21 C3 14 3 6 8.500 5.500 C10.500 5.500 12 7 12 8.500 C12 7 13.500 5.500 15.500 5.500 C21 6 21 14 12 21Z" fill="#E2557A"/>'),
+  egg:o('<path d="M12 2.500 C17.500 2.500 20 11 19 15 C18 20 6 20 5 15 C4 11 6.500 2.500 12 2.500Z" fill="#F4A9C0"/><path d="M5.500 12 L8.500 9.500 L12 12 L15.500 9.500 L18.500 12" fill="none" stroke="#FFFDF6" stroke-width="2"/>'),
+  star:o('<path d="M12 2.500 L14.800 9 L21.800 9.600 L16.500 14.200 L18.200 21 L12 17.400 L5.800 21 L7.500 14.200 L2.200 9.600 L9.200 9Z" fill="#3F6BC7"/>'),
+  cone:o('<path d="M5 21 L12 2.500 L19 21Z" fill="#B58CF0"/><path d="M7.500 15 L16.500 15 M9 10.500 L15 10.500" stroke="#F6D44A" stroke-width="2.200"/><circle cx="12" cy="2.800" r="2.200" fill="#F2C14E"/>')}; })();
+
+const ORN_OF={newyear:'kado',christmas:'holly',thanksgiving:'acorn',halloween:'pump',valentine:'heart',easter:'egg',july4:'star',birthday:'cone'};
+let fw=[], fwT=1;
+
 // ---- environment: season / time of day / rain from the device clock (offline), with a debug override ----
 let dbg=null;
 function env(){
-  const d=new Date(); let hour=d.getHours()+d.getMinutes()/60, month=d.getMonth(), rain=null;
+  const d=nowDate(), rd=new Date(); let hour=rd.getHours()+rd.getMinutes()/60, month=d.getMonth(), rain=null, hol=curHol(); if(hol&&!HOLI[hol]) hol=null;
+  if(hol&&HOLDBG!==undefined&&!(dbg&&dbg.month!=null)&&HOLI[hol].mo!=null) month=HOLI[hol].mo;
   if(dbg){ if(dbg.hour!=null) hour=+dbg.hour; if(dbg.month!=null) month=(+dbg.month+11)%12; if(dbg.rain!=null) rain=!!dbg.rain; }
   const season=month===11||month<2?'winter':month<5?'spring':month<8?'summer':'autumn';
   const tod=hour<5||hour>=20?'night':hour>=17?'evening':hour<10?'morning':'day';
   if(rain==null){ let h=(d.getFullYear()*400+d.getMonth()*31+d.getDate())|0; h=Math.imul(h^(h>>>15),2246822507); h=Math.imul(h^(h>>>13),3266489909); rain=season!=='winter'&&((h>>>0)%6===0); }
   if(season==='winter') rain=false;
-  return {season,tod,rain,hour,month};
+  return {season,tod,rain,hour,month,hol};
 }
 const R=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 const q=id=>document.getElementById(id);
@@ -4459,8 +4729,8 @@ function place(force){
     let lo=0.2, hi=1.25; if(fit(hi)) lo=hi; else for(let n=0;n<24;n++){ const m=(lo+hi)/2; if(fit(m)) lo=m; else hi=m; }
     s=Math.max(lo,W/2100); const e=ext(s); wx0=195-W/(2*s); wy0=(e[0]-(top+4+Math.max(0,(band-(e[1]-e[0]))/2)))/s; }
   view={land,k:'p',s,wx0,wy0,W,H,L};
-  if(EV.season!==sceneKey){ sceneKey=EV.season; el.scene.innerHTML=sceneSVG(L,EV.season,true); el.glow.innerHTML=glowSVG(L); }
-  const vb=wx0+' '+wy0+' '+(W/s)+' '+(H/s); el.scene.setAttribute('viewBox',vb); el.glow.setAttribute('viewBox',vb);
+  const skey=EV.season+'|'+(EV.hol||''); if(skey!==sceneKey){ sceneKey=skey; const A=EV.hol&&ART[EV.hol]?ART[EV.hol]():null; el.scene.innerHTML=sceneSVG(L,EV.season,true)+(A?A.s:''); el.deco.innerHTML=A?'<defs>'+(A.defs||'')+'</defs>'+A.d:''; el.glow.innerHTML=glowSVG(L)+(A?'<defs>'+(A.gdefs||'')+'</defs>'+A.g:''); }
+  const vb=wx0+' '+wy0+' '+(W/s)+' '+(H/s); el.scene.setAttribute('viewBox',vb); el.glow.setAttribute('viewBox',vb); el.deco.setAttribute('viewBox',vb); el.root.classList.toggle('lite',!!lite);
   dpr=dprCap(); for(const c of [el.cv,el.fx]){ const w=Math.round(W*dpr),h=Math.round(H*dpr); if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } }
   cg=el.cv.getContext('2d'); fg=el.fx.getContext('2d');
   const hc=HOT.map((h,i)=>{ const p=L[h.pos], b=hotEls[i], x=(p[0]-wx0)*s, y=(p[1]-wy0)*s; b.style.transform=`translate(${x-30}px,${y-30}px)`; ringEls[i].style.transform=b.style.transform; const ch=b.firstElementChild; return {x,y,ch,cw:ch.offsetWidth||90,chh:ch.offsetHeight||34}; });
@@ -4483,8 +4753,8 @@ function resetLulu(){ const s=SP(); lu.x=s.start[0]; lu.y=s.start[1]; lu.mv=null
 function say(key,vars){ lu.txt=key; lu.txtv=vars||null; if(el) el.bubble.textContent=_t(key,vars); }
 function setSt(st,dur){ lu.st=st; lu.t=0; lu.dur=dur||3; lu.mv=null; lu.zz=0;
   const night=EV.tod==='night';
-  if(st==='sit') say(EV.rain?'yard.say.sit.rain':night?'yard.say.sit.night':'yard.say.sit');
-  else if(st==='walk') say('yard.say.wander');
+  if(st==='sit') say(EV.hol?'yard.hol.'+EV.hol+'.a':EV.rain?'yard.say.sit.rain':night?'yard.say.sit.night':'yard.say.sit');
+  else if(st==='walk') say(EV.hol?'yard.hol.'+EV.hol+'.b':'yard.say.wander');
   else if(st==='sniff') say(EV.season==='autumn'?'yard.say.sniff.pumpkin':EV.season==='winter'?'yard.say.sniff.snowman':'yard.say.sniff.flower');
   else if(st==='nap') say('yard.say.nap');
   else if(st==='chase') say(EV.season==='winter'?'yard.say.chase.snow':EV.season==='spring'?'yard.say.chase.petal':'yard.say.chase.leaf'); }
@@ -4527,14 +4797,21 @@ function spawnParts(){
   if(EV.rain){ const m=lite?28:60; for(let i=0;i<m;i++) parts.push({k:'rain',x:wx0+Math.random()*vw,y:wy0+Math.random()*vh,vy:520+Math.random()*180}); return; }
   const kind=S==='winter'?'snow':S==='spring'?'petal':S==='autumn'?'leaf':'', cols=PAL[S].bits;
   if(kind) for(let i=0;i<(S==='winter'?n*2:n);i++) parts.push({k:kind,x:wx0+Math.random()*vw,y:wy0+Math.random()*vh,vy:(S==='winter'?24:34)+Math.random()*26,vx:(Math.random()-.5)*14,r:Math.random()*6,vr:(Math.random()-.5)*3,ph:Math.random()*6,c:cols[i%cols.length],sz:S==='winter'?1.6+Math.random()*1.8:1+Math.random()*.3});
+  const rnd=Math.random, HL=EV.hol;
+  if(HL==='valentine') for(let i=0;i<(lite?5:9);i++) parts.push({k:'heart',x:wx0+rnd()*vw,y:wy0+rnd()*vh,vy:-(22+rnd()*16),vx:(rnd()-.5)*10,r:0,vr:0,ph:rnd()*6,c:['#E2557A','#F4A9C0','#D8343C'][i%3],sz:.9+rnd()*.5});
+  if(HL==='birthday') for(let i=0;i<(lite?10:20);i++) parts.push({k:'conf',x:wx0+rnd()*vw,y:wy0+rnd()*vh,vy:34+rnd()*26,vx:(rnd()-.5)*10,r:rnd()*6,vr:(rnd()-.5)*7,ph:rnd()*6,c:['#E85A5A','#F2C14E','#3F86D9','#6DB35A','#B58CF0','#F4A9C0'][i%6],sz:1});
+  if(HL==='newyear') for(let i=0;i<(lite?3:6);i++) parts.push({k:'petal',x:wx0+rnd()*vw,y:wy0+rnd()*vh,vy:28+rnd()*18,vx:(rnd()-.5)*12,r:rnd()*6,vr:(rnd()-.5)*3,ph:rnd()*6,c:i%2?'#F6B8CE':'#FFFDF6',sz:1.15});
   if(S==='summer'&&(EV.tod==='night'||EV.tod==='evening')) for(let i=0;i<(lite?5:10);i++) flies.push({x:wx0+Math.random()*vw,y:wy0+vh*(.3+Math.random()*.5),ph:Math.random()*6,sp:.4+Math.random()*.6});
 }
 function updParts(dt){
   if(!view) return; const {s,wx0,wy0,W,H}=view, vw=W/s, vh=H/s;
   for(const p of parts){
     if(p.k==='rain'){ p.y+=p.vy*dt; p.x-=p.vy*dt*0.12; if(p.y>wy0+vh){ p.y=wy0-20; p.x=wx0+Math.random()*(vw+60); } }
-    else { p.ph+=dt; p.x+=(p.vx+Math.sin(p.ph*1.3)*16)*dt; p.y+=p.vy*dt; p.r+=p.vr*dt; if(p.y>wy0+vh+10){ p.y=wy0-10; p.x=wx0+Math.random()*vw; } if(p.x<wx0-20) p.x=wx0+vw+10; else if(p.x>wx0+vw+20) p.x=wx0-10; }
+    else { p.ph+=dt; p.x+=(p.vx+Math.sin(p.ph*1.3)*16)*dt; p.y+=p.vy*dt; p.r+=p.vr*dt; if(p.y>wy0+vh+10){ p.y=wy0-10; p.x=wx0+Math.random()*vw; } else if(p.vy<0&&p.y<wy0-14){ p.y=wy0+vh+10; p.x=wx0+Math.random()*vw; } if(p.x<wx0-20) p.x=wx0+vw+10; else if(p.x>wx0+vw+20) p.x=wx0-10; }
   }
+  if(EV.hol==='july4'&&!R&&(EV.tod==='night'||EV.tod==='evening')){ fwT-=dt; if(fwT<=0){ fwT=2.8+Math.random()*2.4; const n=lite?9:16, pal=[['#FF6A5A','#FFFDF6'],['#6FA8FF','#FFFDF6'],['#FFD84A','#FF9A5A']][Math.floor(Math.random()*3)];
+      fw.push({x:wx0+vw*(.15+Math.random()*.7),y:wy0+vh*(.12+Math.random()*.22),t:0,c:pal,p:Array.from({length:n},(_,i)=>{ const a=i/n*6.283+Math.random()*.3, v=42+Math.random()*28; return [Math.cos(a)*v,Math.sin(a)*v]; })}); } }
+  for(let i=fw.length-1;i>=0;i--){ fw[i].t+=dt; if(fw[i].t>1.5) fw.splice(i,1); }
   for(const f of flies){ f.ph+=dt*f.sp; f.x+=Math.sin(f.ph*1.7)*14*dt; f.y+=Math.cos(f.ph*1.3)*10*dt; }
   if(chaseLeaf){ chaseLeaf.t+=dt; } 
   for(let i=zs.length-1;i>=0;i--){ const z=zs[i]; z.t+=dt; z.y-=14*dt; if(z.t>2.2) zs.splice(i,1); }
@@ -4567,6 +4844,7 @@ function draw(dt){
   fg.restore();
   fg.setTransform(dpr*s,0,0,dpr*s,-wx0*s*dpr,-wy0*s*dpr); fg.globalCompositeOperation='destination-over';
   if(EV.tod==='night'||EV.tod==='evening'){ const a=EV.tod==='night'?.5:.22, cx=lu.x, cy=lu.y-34, gr=fg.createRadialGradient(cx,cy,4,cx,cy,64); gr.addColorStop(0,'rgba(255,200,130,'+a+')'); gr.addColorStop(.6,'rgba(255,190,120,'+(a*.4).toFixed(2)+')'); gr.addColorStop(1,'rgba(255,190,120,0)'); fg.fillStyle=gr; fg.beginPath(); fg.ellipse(cx,cy+4,66,56,0,0,6.283); fg.fill(); }
+  for(const f of fw){ const u=f.t/1.5; fg.globalAlpha=Math.max(0,1-u); f.p.forEach((v,i)=>{ fg.fillStyle=f.c[i%2]; fg.beginPath(); fg.arc(f.x+v[0]*f.t*(1-.3*u),f.y+v[1]*f.t*(1-.3*u)+26*f.t*f.t,2.3*(1-u*.55),0,6.283); fg.fill(); }); if(f.t<.18){ fg.globalAlpha=1-f.t/.18; fg.fillStyle='#FFFDF6'; fg.beginPath(); fg.arc(f.x,f.y,6,0,6.283); fg.fill(); } } fg.globalAlpha=1;
   fg.globalCompositeOperation='source-over';
   fg.setTransform(dpr*s,0,0,dpr*s,-wx0*s*dpr,-wy0*s*dpr);
   for(const f of flies){ const a=0.5+0.5*Math.sin(f.ph*3); fg.fillStyle='rgba(255,230,120,'+(0.18*a).toFixed(2)+')'; fg.beginPath(); fg.arc(f.x,f.y,6,0,6.283); fg.fill(); fg.fillStyle='rgba(255,246,170,'+(0.35+0.65*a).toFixed(2)+')'; fg.beginPath(); fg.arc(f.x,f.y,1.8,0,6.283); fg.fill(); }
@@ -4575,17 +4853,20 @@ function draw(dt){
 }
 function drawBit(g,p){
   g.save(); g.translate(p.x,p.y);
-  if(p.k==='snow'){ g.fillStyle='#FFFFFF'; g.strokeStyle='rgba(120,150,175,.5)'; g.lineWidth=.8; g.beginPath(); g.arc(0,0,p.sz,0,6.283); g.fill(); g.stroke(); }
+  if(p.k==='heart'){ g.scale(p.sz,p.sz); g.fillStyle=p.c; g.strokeStyle=INK; g.lineWidth=1.2; g.beginPath(); g.moveTo(0,4); g.bezierCurveTo(-7,-1,-3.5,-5,0,-1.6); g.bezierCurveTo(3.5,-5,7,-1,0,4); g.fill(); g.stroke(); }
+  else if(p.k==='conf'){ g.rotate(p.r); g.fillStyle=p.c; g.strokeStyle=INK; g.lineWidth=.7; g.fillRect(-2.5,-1.4*Math.abs(Math.cos(p.ph*2)),5,2.8*Math.abs(Math.cos(p.ph*2))+.4); }
+  else if(p.k==='snow'){ g.fillStyle='#FFFFFF'; g.strokeStyle='rgba(120,150,175,.5)'; g.lineWidth=.8; g.beginPath(); g.arc(0,0,p.sz,0,6.283); g.fill(); g.stroke(); }
   else { g.rotate(p.r); g.scale(p.sz,p.sz); g.fillStyle=p.c; g.strokeStyle=INK; g.lineWidth=1.2; g.beginPath(); g.ellipse(0,0,p.k==='petal'?4:5,p.k==='petal'?2.4:3,0,0,6.283); g.fill(); g.stroke(); }
   g.restore();
 }
 // ---- UI refresh ----
 function applyEnv(){
-  EV=env(); const T={morning:['rgba(255,214,168,.22)','normal'],day:['transparent','normal'],evening:['#FFBE80','multiply'],night:['#4A5AA6','multiply']}[EV.tod];
+  refreshFest(); const pH=EV&&EV.hol; EV=env(); const T={morning:['rgba(255,214,168,.22)','normal'],day:['transparent','normal'],evening:['#FFBE80','multiply'],night:['#4A5AA6','multiply']}[EV.tod];
   el.tint.style.background=T[0]; el.tint.style.mixBlendMode=T[1]; el.rainv.style.opacity=EV.rain?'1':'0';
   el.glow.style.opacity=EV.tod==='night'?'1':EV.tod==='evening'?'.5':'0'; el.root.dataset.tod=EV.tod; el.root.dataset.season=EV.season; music.mood=EV.tod==='night'?'night':EV.tod==='evening'?'evening':'day';
-  if(EV.season!==sceneKey||!view) { sceneKey=''; place(false); } 
-  spawnParts();
+  if((EV.season+'|'+(EV.hol||''))!==sceneKey||!view) { sceneKey=''; place(false); } 
+  spawnParts(); el.ornL.innerHTML=el.ornR.innerHTML=EV.hol?ORNS[ORN_OF[EV.hol]]||'':'';
+  if(pH!==EV.hol&&lu.st==='sit') setSt('sit',3);
   if(lu.txt) say(lu.txt,lu.txtv);
   if(window.__edge) window.__edge();
 }
@@ -4606,15 +4887,15 @@ function refresh(){
 function frameStep(dt){
   if(!isOn()||overlay()||q('menu').classList.contains('pickmode')) return;
   const sig=[lu.x|0,lu.y|0].join(); const lying=updLulu(dt); updParts(dt);
-  const moving=lu.mv||parts.length||flies.length||zs.length||rip.length||chaseLeaf||lu.st==='pounce'||lu.st==='nap'||lu.st==='sniff'||lu.st==='go';
+  const moving=lu.mv||parts.length||flies.length||fw.length||(EV.hol==='july4'&&EV.tod!=='day'&&EV.tod!=='morning'&&!R)||zs.length||rip.length||chaseLeaf||lu.st==='pounce'||lu.st==='nap'||lu.st==='sniff'||lu.st==='go';
   const s2=sig+'|'+lu.blink+'|'+lu.look.toFixed(1)+'|'+lu.mood+'|'+lu.st+'|'+(lu.wag*4|0);
   if(!moving&&s2===lastSig) return; lastSig=s2; draw(dt);
 }
 function show(){
-  if(!el) return; lastSig=''; applyEnv(); refresh(); place(false); if(lu.st==='nap'||lu.st==='go'||lu.txt==='yard.say.go'){ lu.busy=false; setSt('sit',2); } if(lu.mv) lu.mv=null; draw(0);
+  if(!el) return; try{ ach.holidayCheck(); }catch(e){} lastSig=''; applyEnv(); refresh(); place(false); if(lu.st==='nap'||lu.st==='go'||lu.txt==='yard.say.go'){ lu.busy=false; setSt('sit',2); } if(lu.mv) lu.mv=null; draw(0);
 }
 function init(){
-  el={root:q('yard'),scene:q('yScene'),cv:q('yCv'),tint:q('yTint'),rainv:q('yRain'),glow:q('yGlow'),fx:q('yFx'),bubble:q('yBubble'),top:q('yTop'),lulu:q('yLulu'),book:q('yBook'),badge:q('yAch'),
+  el={root:q('yard'),scene:q('yScene'),deco:q('yDeco'),ornL:q('yOrnL'),ornR:q('yOrnR'),cv:q('yCv'),tint:q('yTint'),rainv:q('yRain'),glow:q('yGlow'),fx:q('yFx'),bubble:q('yBubble'),top:q('yTop'),lulu:q('yLulu'),book:q('yBook'),badge:q('yAch'),
     boxes:q('yBoxes'),boxesB:q('yPBoxes'),ach:q('yAchT'),achB:q('yPAch'),items:q('yItems'),itemsB:q('yPItems')};
   hotEls=HOT.map((h,i)=>q('yHot'+i)); ringEls=HOT.map((h,i)=>q('yRing'+i)); HOT.forEach((h,i)=>{ hotEls[i].addEventListener('click',()=>go(i)); q('yTile'+i).addEventListener('click',()=>go(i)); });
   el.lulu.addEventListener('click',()=>{ if(lu.busy) return; if(lu.st==='nap'){ lu.st='pounce'; lu.t=0; lu.dur=.5; } menuBark(); });
@@ -4625,13 +4906,14 @@ function init(){
   el.boxesB.addEventListener('click',()=>{ sfx.click(); audio(); if(dress.boxes()>0) mbox.open(()=>{ refresh(); }); else scrapbook.open(); });
   onViewport(()=>{ if(isOn()) place(); }); if(window.ResizeObserver) try{ let rt=0; new ResizeObserver(()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(isOn()) place(); },30); }).observe(el.root); }catch(e){}
   langHooks.push(()=>{ if(!el) return; refresh(); if(lu.txt) say(lu.txt,lu.txtv); place(false); });
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&isOn()){ const e=env(); if(e.season!==EV.season||e.tod!==EV.tod||e.rain!==EV.rain) applyEnv(); } });
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&isOn()){ const e=env(); if(e.season!==EV.season||e.tod!==EV.tod||e.rain!==EV.rain||e.hol!==EV.hol) applyEnv(); } });
   resetLulu(); applyEnv();
 }
 const api={init,show,refresh,frame:frameStep,isOn,
-  debug(o){ dbg=o&&Object.keys(o).length?o:null; if(el){ applyEnv(); place(false); } if(o&&o.at&&SP()[o.at]){ const s=SP(); lu.busy=false; lu.mv=null; lu.x=s[o.at][0]; lu.y=s[o.at][1]; setSt('sit',99); }
+  envChanged(){ if(el){ applyEnv(); place(false); draw(0); } },
+  debug(o){ dbg=o&&Object.keys(o).length?o:null; HOLDBG=(o&&o.holiday!==undefined)?o.holiday:undefined; if(o&&o.date!==undefined) setFake(o.date); refreshFest(); if(el){ applyEnv(); place(false); } if(o&&o.at&&SP()[o.at]){ const s=SP(); lu.busy=false; lu.mv=null; lu.x=s[o.at][0]; lu.y=s[o.at][1]; setSt('sit',99); }
     if(o&&o.state){ const s=SP(); lu.busy=false; lu.mv=null; lu.last='x'; if(o.state==='nap'){ lu.x=s.nap[0]; lu.y=s.nap[1]; setSt('nap',99); } else if(o.state==='sit') setSt('sit',99); else if(o.state==='walk'){ setSt('walk'); moveTo(s.wander[1],{then:()=>setSt('sit',99)}); } else if(o.state==='sniff'){ lu.x=s.sniff[0]; lu.y=s.sniff[1]; setSt('sniff',99); } }
-    if(el){ applyEnv(); place(false); draw(0); } return {env:EV,view:view&&{k:view.k,land:view.land,s:view.s,wx0:view.wx0,wy0:view.wy0,W:view.W,H:view.H},lulu:{x:lu.x,y:lu.y,st:lu.st,txt:lu.txt},parts:parts.length}; }};
+    if(el){ applyEnv(); place(false); draw(0); } return {env:EV,view:view&&{k:view.k,land:view.land,s:view.s,wx0:view.wx0,wy0:view.wy0,W:view.W,H:view.H},lulu:{x:lu.x,y:lu.y,st:lu.st,txt:lu.txt},parts:parts.length,fw:fw.length}; }};
 return api;
 })();
 
@@ -4662,7 +4944,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent=_t('update.updating'); navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
-window.LuluShared={t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
+window.LuluShared={t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
 window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_K; } if(o.hx!=null) dog.hx=o.hx; if(o.hz!=null) dog.hz=o.hz; ball.T=0.5; launch.vx=0; launch.vy=0; launch.vz=1;
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({ball:{x:ball.x,y:ball.y,z:ball.z},hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
@@ -4696,7 +4978,7 @@ Loop.kick();
   document.addEventListener('visibilitychange',()=>{ if(document.hidden||dayStr()===lastDay) return; if(free()) show(); });
 })();
 // one-time retro unlock of what saved stats already prove, shortly after the menu has painted
-if(document.readyState==='complete') setTimeout(()=>ach.retro(),500); else addEventListener('load',()=>setTimeout(()=>ach.retro(),500));
+{ const boot=()=>setTimeout(()=>{ ach.retro(); ach.holidayCheck(); },500); if(document.readyState==='complete') boot(); else addEventListener('load',boot); }
 })();
 </script>
 
