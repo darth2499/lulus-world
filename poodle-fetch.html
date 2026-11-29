@@ -2562,30 +2562,63 @@ let ac=null, noiseBuf=null, sfxBus=null, musicBus=null, musicVol=null, ambBus=nu
 let ambSrc=null, ambStopT=0, ambVol=-1, ambFreq=-1, idleAt=0, sleepT=0;
 // Sound effects (muted) and Music (musicOn) are independent: the engine only needs to be awake while either can be heard.
 const audible=()=>musicOn||!muted;
+let selfSusp=false, ctxGen=0, lastRebuild=0, gestureT=0;
+function buildGraph(){
+  ac=new (window.AudioContext||window.webkitAudioContext)(); const my=ac; selfSusp=false;
+  const n=ac.sampleRate*2; noiseBuf=ac.createBuffer(1,n,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
+  const comp=ac.createDynamicsCompressor(); comp.connect(ac.destination);
+  const master=ac.createGain(); master.gain.value=0.9; master.connect(comp);
+  sfxBus=ac.createGain(); sfxBus.connect(master);
+  musicVol=ac.createGain(); musicVol.gain.value=0; musicVol.connect(master);
+  musicBus=ac.createGain(); musicBus.connect(musicVol); // musicBus is the per-track crossfade fader, musicVol the on/off level
+  // a soft echo that only the music melody feeds
+  echo=ac.createDelay(1); echo.delayTime.value=0.42; const fb=ac.createGain(); fb.gain.value=0.32; const eg=ac.createGain(); eg.gain.value=0.5;
+  const elp=ac.createBiquadFilter(); elp.type='lowpass'; elp.frequency.value=1800;
+  echo.connect(elp); elp.connect(fb); fb.connect(echo); elp.connect(eg); eg.connect(musicBus);
+  // wind / fan ambience: looping noise through a low-pass, level follows the wind
+  ambBus=ac.createGain(); ambBus.gain.value=0; ambBus.connect(master);
+  ambFilter=ac.createBiquadFilter(); ambFilter.type='lowpass'; ambFilter.frequency.value=400; ambFilter.connect(ambBus);
+  ambSrc=null; ambStopT=0; ambVol=-1; ambFreq=-1; ctxGen++;
+  ac.onstatechange=()=>{ if(ac===my) onCtxState(); };
+}
+// iOS moves the context to 'interrupted' (alarm, call, Siri, another audio app) and never brings it back by itself.
+function onCtxState(){
+  if(!ac) return; const st=ac.state;
+  if(st==='running'){ selfSusp=false; if(audible()){ music.stop(); applyMix(); wakeAudio(); } return; }
+  if(st==='closed'){ if(audible()) rebuildAudio(); return; }
+  // interrupted or suspended: if it was not us (sleep / hidden) the music scheduler must stop; a gesture or the page coming back resumes it
+  if(!selfSusp&&audible()){ music.stop(); clearTimeout(sleepT); sleepT=0; }
+}
+function rebuildAudio(){
+  const now=performance.now(); if(now-lastRebuild<1500) return; lastRebuild=now;
+  music.stop(); clearTimeout(sleepT); sleepT=0; clearTimeout(ambStopT); ambStopT=0;
+  const old=ac; ac=null; if(old){ old.onstatechange=null; try{ old.close().catch(()=>{}); }catch(e){} }
+  audio(); unlockNow();
+}
+// try to get the context running; only a call made inside a user gesture is guaranteed to work on iOS
+function tryResume(){
+  if(!ac||ac.state==='closed'||ac.state==='running') return;
+  selfSusp=false; try{ const p=ac.resume(); if(p&&p.then) p.then(()=>{ if(ac&&ac.state==='running') onCtxState(); },()=>{}); }catch(e){}
+}
+function unlockNow(){
+  if(!audible()) return; if(!ac) audio(); if(!ac) return;
+  if(ac.state==='closed'){ rebuildAudio(); return; }
+  tryResume();
+  try{ const b=ac.createBuffer(1,1,22050), s=ac.createBufferSource(); s.buffer=b; s.connect(ac.destination); s.start(0); }catch(e){}  // classic iOS unlock
+  if(ac.state!=='running'){ const g=ctxGen; clearTimeout(gestureT); gestureT=setTimeout(()=>{ if(ac&&g===ctxGen&&ac.state!=='running'&&audible()&&!document.hidden) rebuildAudio(); },2000); }
+  else onCtxState();
+  applyMix();
+}
+['pointerdown','touchstart','touchend','click','keydown'].forEach(ev=>addEventListener(ev,()=>{ if(!audible()) return; if(ac&&ac.state==='running'&&(music.timer||!musicOn)) return; unlockNow(); },{capture:true,passive:true}));
 function audio(){
-  if(!ac){ if(!audible()) return; try{
-    ac=new (window.AudioContext||window.webkitAudioContext)();
-    const n=ac.sampleRate*2; noiseBuf=ac.createBuffer(1,n,ac.sampleRate); const d=noiseBuf.getChannelData(0); for(let i=0;i<n;i++)d[i]=Math.random()*2-1;
-    const comp=ac.createDynamicsCompressor(); comp.connect(ac.destination);
-    const master=ac.createGain(); master.gain.value=0.9; master.connect(comp);
-    sfxBus=ac.createGain(); sfxBus.connect(master);
-    musicVol=ac.createGain(); musicVol.gain.value=0; musicVol.connect(master);
-    musicBus=ac.createGain(); musicBus.connect(musicVol); // musicBus is the per-track crossfade fader, musicVol the on/off level
-    // a soft echo that only the music melody feeds
-    echo=ac.createDelay(1); echo.delayTime.value=0.42; const fb=ac.createGain(); fb.gain.value=0.32; const eg=ac.createGain(); eg.gain.value=0.5;
-    const elp=ac.createBiquadFilter(); elp.type='lowpass'; elp.frequency.value=1800;
-    echo.connect(elp); elp.connect(fb); fb.connect(echo); elp.connect(eg); eg.connect(musicBus);
-    // wind / fan ambience: looping noise through a low-pass, level follows the wind
-    ambBus=ac.createGain(); ambBus.gain.value=0; ambBus.connect(master);
-    ambFilter=ac.createBiquadFilter(); ambFilter.type='lowpass'; ambFilter.frequency.value=400; ambFilter.connect(ambBus);
-  }catch(e){ac=null} }
+  if(!ac){ if(!audible()) return; try{ buildGraph(); }catch(e){ ac=null; } }
   if(ac){ if(!audible()){ idleAt=0; clearTimeout(sleepT); sleepT=setTimeout(sleepCheck,1500); } else wakeAudio(); }
   applyMix();
 }
 // The audio engine only runs while something can be heard: it is suspended when music and effects are both off, hidden, or idle for a while.
 function wakeAudio(){
   if(!ac||document.hidden) return; idleAt=performance.now()+8000;
-  if(ac.state==='suspended') ac.resume().catch(()=>{});
+  if(ac.state!=='running'&&ac.state!=='closed') tryResume();
   if(!sleepT) sleepT=setTimeout(sleepCheck,8000);
 }
 function sleepCheck(){
@@ -2594,19 +2627,20 @@ function sleepCheck(){
     if(music.timer||ambSrc){ sleepT=setTimeout(sleepCheck,8000); return; }
     const rem=idleAt-performance.now(); if(rem>0){ sleepT=setTimeout(sleepCheck,rem+50); return; }
   }
-  ac.suspend().catch(()=>{});
+  selfSusp=true; ac.suspend().catch(()=>{});
 }
 function startAmb(){ ambSrc=ac.createBufferSource(); ambSrc.buffer=noiseBuf; ambSrc.loop=true; ambSrc.connect(ambFilter); ambSrc.start(); }
 function stopAmb(){ ambStopT=0; if(ambSrc){ try{ambSrc.stop()}catch(e){} ambSrc.disconnect(); ambSrc=null; } }
-function quietAudio(){ music.stop(); clearTimeout(sleepT); sleepT=0; clearTimeout(ambStopT); stopAmb(); ambVol=-1; if(ac) ac.suspend().catch(()=>{}); }
+function quietAudio(){ music.stop(); clearTimeout(sleepT); sleepT=0; clearTimeout(ambStopT); stopAmb(); ambVol=-1; if(ac&&ac.state!=='closed'){ selfSusp=true; ac.suspend().catch(()=>{}); } }
 function applyMix(){
   if(!ac) return; const t=ac.currentTime;
   sfxBus.gain.setTargetAtTime(muted?0:1,t,0.05);
   musicVol.gain.setTargetAtTime(musicOn?0.5:0,t,0.3);
-  if(musicOn&&!document.hidden) music.start(); else music.stop();
+  if(musicOn&&!document.hidden&&ac.state==='running') music.start(); else music.stop();
   setAmbience();
 }
 document.addEventListener('visibilitychange',()=>{ if(!ac) return; if(document.hidden) quietAudio(); else { if(audible()) wakeAudio(); applyMix(); } });
+['pageshow','focus'].forEach(ev=>addEventListener(ev,()=>{ if(ac&&!document.hidden&&audible()){ tryResume(); applyMix(); } }));
 addEventListener('pagehide',()=>{ if(ac) quietAudio(); });
 // the wind/fan ambience is a looping noise source that only exists while it is audible
 function setAmbience(){
@@ -2821,8 +2855,9 @@ const TRACKS={
   golf:{bpm:92,swing:0.28,len:128,step:golfStep}
 };
 const music={timer:null,step:0,next:0,track:'home',playing:'home',swapAt:0,mood:'day',
-  start(){ if(this.timer||!ac) return; if(this.swapAt||this.playing!==this.track){ this.playing=this.track; this.step=0; this.swapAt=0; }
+  start(){ if(!ac) return; if(this.timer){ if(ac.state==='running') return; this.stop(); } if(ac.state!=='running') return; if(this.swapAt||this.playing!==this.track){ this.playing=this.track; this.step=0; this.swapAt=0; }
     musicBus.gain.cancelScheduledValues(0); musicBus.gain.value=1; this.next=ac.currentTime+0.12; this.timer=setInterval(()=>this.tick(),50); },
+  // clock re-sync: drop the look-ahead so a resumed context never tries to catch up
   stop(){ if(this.timer){ clearInterval(this.timer); this.timer=null; } },
   // crossfade (~1 s: fade out, swap at the bottom, fade in) to another track; a no-op when it is already the current one
   setTrack(name){
@@ -2830,7 +2865,7 @@ const music={timer:null,step:0,next:0,track:'home',playing:'home',swapAt:0,mood:
     if(!this.timer||!ac){ this.playing=name; this.step=0; this.swapAt=0; return; }
     const t=ac.currentTime, g=musicBus.gain; g.cancelScheduledValues(t); g.setValueAtTime(g.value,t); g.linearRampToValueAtTime(0.0001,t+0.5); this.swapAt=t+0.5;
   },
-  tick(){ const now=ac.currentTime; if(this.next<now-0.2) this.next=now+0.05;
+  tick(){ if(!ac||ac.state!=='running'){ this.stop(); return; } const now=ac.currentTime; if(this.next<now-0.2) this.next=now+0.05;
     while(this.next<now+0.3){
       if(this.swapAt&&this.next>=this.swapAt){ const ts=this.next, g=musicBus.gain; this.playing=this.track; this.step=0; this.swapAt=0;
         g.cancelScheduledValues(ts); g.setValueAtTime(0.0001,ts); g.linearRampToValueAtTime(1,ts+0.5); }
@@ -4944,7 +4979,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent=_t('update.updating'); navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
-window.LuluShared={t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
+window.LuluShared={audioState:()=>({state:ac?ac.state:'none',musicTimer:!!music.timer,musicOn,muted}),_audioDbg:{get ac(){ return ac; },rebuild:()=>{ lastRebuild=0; rebuildAudio(); }},t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
 window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_K; } if(o.hx!=null) dog.hx=o.hx; if(o.hz!=null) dog.hz=o.hz; ball.T=0.5; launch.vx=0; launch.vy=0; launch.vz=1;
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({ball:{x:ball.x,y:ball.y,z:ball.z},hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
