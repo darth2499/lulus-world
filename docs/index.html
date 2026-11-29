@@ -782,7 +782,7 @@ const VP=(()=>{
     const sig=iw+'|'+ih+'|'+ow+'|'+oh+'|'+(st?1:0);
     if(sig!==last){
       last=sig; let n=null, g={t:0,r:0};
-      if(st&&ow>0&&oh>0&&(ow>oh)===(iw>ih)&&ow>=iw&&oh>=ih&&ow-iw<=140&&oh-ih<=140){ n={w:ow,h:oh}; g={t:oh-ih,r:ow-iw}; }
+      if(st&&ow>0&&oh>0&&(ow>oh)===(iw>ih)&&ow>=iw&&oh>=ih&&ow-iw<=140&&oh-ih<=140){ n={w:ow,h:oh}; g={t:ih>iw?oh-ih:0,r:ow-iw}; } // vertical gap is a top inset only in portrait; in landscape the status bar is the right column and any vertical shortfall is a phantom
       apply(n,g);
     }
     cur=ov?{w:ov.w,h:ov.h}:{w:iw,h:ih};
