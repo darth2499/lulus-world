@@ -546,7 +546,8 @@ table.card9 .blank{opacity:.3}
 #yGlow{opacity:0;transition:opacity .8s}
 #yLulu{position:absolute;left:0;top:0;width:80px;height:110px;border-radius:40px}
 .y-hot{position:absolute;left:0;top:0;width:60px;height:60px;border-radius:30px}
-.y-hot::before{content:"";position:absolute;inset:8px;border-radius:50%;border:2.5px dashed rgba(46,38,32,.55);background:rgba(255,253,246,.22)}
+.y-ring{position:absolute;left:0;top:0;width:60px;height:60px;pointer-events:none}
+.y-ring::before{content:"";position:absolute;inset:8px;border-radius:50%;border:2.5px dashed rgba(46,38,32,.55);background:rgba(255,253,246,.22)}
 .y-chip{position:absolute;top:56px;left:50%;transform:translate(calc(-50% + var(--dx,0px)),var(--dy,0px));display:block;white-space:nowrap;text-align:center;padding:3px 9px 4px;border-radius:12px;border:2px solid #2E2620;background:#FFFDF6;box-shadow:0 2px 0 #2E2620;font-size:12px;line-height:1.15;pointer-events:auto}
 .y-chip b{display:block;font-weight:900}
 .y-chip i{display:block;font-style:normal;font-size:10px;font-weight:800;opacity:.7}
@@ -695,6 +696,7 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
   <section class="screen" id="homeScreen">
   <div id="yard" data-tod="day" data-season="autumn">
     <svg id="yScene" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
+    <i class="y-ring" id="yRing0" aria-hidden="true"></i><i class="y-ring" id="yRing1" aria-hidden="true"></i><i class="y-ring" id="yRing2" aria-hidden="true"></i><i class="y-ring" id="yRing3" aria-hidden="true"></i>
     <canvas id="yCv" aria-hidden="true"></canvas>
     <div id="yTint"></div><div id="yRain"></div>
     <svg id="yGlow" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
@@ -4453,7 +4455,7 @@ function env(){
 }
 const R=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
 const q=id=>document.getElementById(id);
-let el=null, EV=env(), view=null, sceneKey='', dpr=1, cg=null, fg=null, lastSig='', hotEls=[];
+let el=null, EV=env(), view=null, sceneKey='', dpr=1, cg=null, fg=null, lastSig='', hotEls=[], ringEls=[];
 const HOT=[{id:'fetch',pick:'pickFetch',pos:'ball',stand:'ball',best:'homeFetchBest'},{id:'drop',pick:'pickDrop',pos:'jar',stand:'jar',best:'homeDropBest'},{id:'hop',pick:'pickHop',pos:'bed',stand:'bed',best:'homeHopBest'},{id:'golf',pick:'pickGolf',pos:'flag',stand:'green',best:'homeGolfBest'}];
 const isOn=()=>!!el&&mode==='menu'&&!q('menu').hidden&&q('menu').classList.contains('yardmode');
 const overlay=()=>{ for(const id of ['book','box','ward','gmenu','settings','daily']){ const e=q(id); if(e&&!e.hidden) return true; } return false; };
@@ -4475,7 +4477,7 @@ function place(force){
   const vb=wx0+' '+wy0+' '+(W/s)+' '+(H/s); el.scene.setAttribute('viewBox',vb); el.glow.setAttribute('viewBox',vb);
   dpr=dprCap(); for(const c of [el.cv,el.fx]){ const w=Math.round(W*dpr),h=Math.round(H*dpr); if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } }
   cg=el.cv.getContext('2d'); fg=el.fx.getContext('2d');
-  const hc=HOT.map((h,i)=>{ const p=L[h.pos], b=hotEls[i], x=(p[0]-wx0)*s, y=(p[1]-wy0)*s; b.style.transform=`translate(${x-30}px,${y-30}px)`; const ch=b.firstElementChild; return {x,y,ch,cw:ch.offsetWidth||90,chh:ch.offsetHeight||34}; });
+  const hc=HOT.map((h,i)=>{ const p=L[h.pos], b=hotEls[i], x=(p[0]-wx0)*s, y=(p[1]-wy0)*s; b.style.transform=`translate(${x-30}px,${y-30}px)`; ringEls[i].style.transform=b.style.transform; const ch=b.firstElementChild; return {x,y,ch,cw:ch.offsetWidth||90,chh:ch.offsetHeight||34}; });
   // chips sit under their hotspot; where that would collide with another chip or hotspot (zoomed-out wide view), they slide to the side or above
   const cand=c=>[[0,0],[-(30+c.cw/2+4),-26-c.chh/2],[30+c.cw/2+4,-26-c.chh/2],[0,-(62+c.chh)]];
   const rect=(c,o)=>{ let dx=o[0]; const l0=c.x-c.cw/2+dx; if(!o[2]){ if(l0-6<0) dx-=l0-6; else if(c.x+c.cw/2+dx+6>W) dx-=c.x+c.cw/2+dx+6-W; } const t=c.y+26+o[1]; return {l:c.x-c.cw/2+dx,r:c.x+c.cw/2+dx,t,b:t+c.chh,dx,dy:o[1]}; };
@@ -4628,7 +4630,7 @@ function show(){
 function init(){
   el={root:q('yard'),scene:q('yScene'),cv:q('yCv'),tint:q('yTint'),rainv:q('yRain'),glow:q('yGlow'),fx:q('yFx'),bubble:q('yBubble'),top:q('yTop'),lulu:q('yLulu'),book:q('yBook'),badge:q('yAch'),
     boxes:q('yBoxes'),boxesB:q('yPBoxes'),ach:q('yAchT'),achB:q('yPAch'),items:q('yItems'),itemsB:q('yPItems')};
-  hotEls=HOT.map((h,i)=>q('yHot'+i)); HOT.forEach((h,i)=>{ hotEls[i].addEventListener('click',()=>go(i)); q('yTile'+i).addEventListener('click',()=>go(i)); });
+  hotEls=HOT.map((h,i)=>q('yHot'+i)); ringEls=HOT.map((h,i)=>q('yRing'+i)); HOT.forEach((h,i)=>{ hotEls[i].addEventListener('click',()=>go(i)); q('yTile'+i).addEventListener('click',()=>go(i)); });
   el.lulu.addEventListener('click',()=>{ if(lu.busy) return; if(lu.st==='nap'){ lu.st='pounce'; lu.t=0; lu.dur=.5; } menuBark(); });
   el.book.addEventListener('click',()=>{ sfx.click(); scrapbook.open(); });
   q('ySet').addEventListener('click',()=>{ sfx.click(); setw.open(); });
@@ -4641,7 +4643,8 @@ function init(){
   resetLulu(); applyEnv();
 }
 const api={init,show,refresh,frame:frameStep,isOn,
-  debug(o){ dbg=o&&Object.keys(o).length?o:null; if(el){ applyEnv(); place(false); } if(o&&o.state){ const s=SP(); lu.busy=false; lu.mv=null; lu.last='x'; if(o.state==='nap'){ lu.x=s.nap[0]; lu.y=s.nap[1]; setSt('nap',99); } else if(o.state==='sit') setSt('sit',99); else if(o.state==='walk'){ setSt('walk'); moveTo(s.wander[1],{then:()=>setSt('sit',99)}); } else if(o.state==='sniff'){ lu.x=s.sniff[0]; lu.y=s.sniff[1]; setSt('sniff',99); } }
+  debug(o){ dbg=o&&Object.keys(o).length?o:null; if(el){ applyEnv(); place(false); } if(o&&o.at&&SP()[o.at]){ const s=SP(); lu.busy=false; lu.mv=null; lu.x=s[o.at][0]; lu.y=s[o.at][1]; setSt('sit',99); }
+    if(o&&o.state){ const s=SP(); lu.busy=false; lu.mv=null; lu.last='x'; if(o.state==='nap'){ lu.x=s.nap[0]; lu.y=s.nap[1]; setSt('nap',99); } else if(o.state==='sit') setSt('sit',99); else if(o.state==='walk'){ setSt('walk'); moveTo(s.wander[1],{then:()=>setSt('sit',99)}); } else if(o.state==='sniff'){ lu.x=s.sniff[0]; lu.y=s.sniff[1]; setSt('sniff',99); } }
     if(el){ applyEnv(); place(false); draw(0); } return {env:EV,view:view&&{k:view.k,land:view.land,s:view.s,wx0:view.wx0,wy0:view.wy0,W:view.W,H:view.H},lulu:{x:lu.x,y:lu.y,st:lu.st,txt:lu.txt},parts:parts.length}; }};
 return api;
 })();
