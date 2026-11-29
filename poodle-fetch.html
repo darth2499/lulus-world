@@ -199,6 +199,9 @@ table.card9 th{font:900 9px var(--body);letter-spacing:.06em;text-transform:uppe
 table.card9 tr:first-child td{font:900 11px var(--body);background:var(--paper)}
 table.card9 .tot{background:var(--lav-l)}
 table.card9 .blank{opacity:.3}
+#golfPaper{grid-auto-rows:max-content} /* scorecard tables must not be squashed together when the card is shorter than its content (short landscape screens): it scrolls instead */
+#golfPaper .row{position:sticky;bottom:-14px;z-index:1;background:var(--cream);padding:6px 10px 4px;border-radius:12px} /* the buttons stay reachable while a tall card scrolls */
+@media (max-height:460px){#golfPaper{padding:8px 10px;gap:5px}#golfPaper h3{font-size:19px}#golfPaper .big{font-size:24px}table.card9 th,table.card9 td{height:21px;padding:1px 0}}
 .mk{display:inline-grid;place-items:center;min-width:20px;height:20px;box-sizing:border-box;line-height:1}
 .mk.bird,.mk.eag,.mk.ace{border:1.8px solid var(--ink);border-radius:50%}
 .mk.eag,.mk.ace{box-shadow:0 0 0 1.6px var(--cream),0 0 0 3px var(--ink);margin:0 1px}
@@ -5552,13 +5555,26 @@ function drawRoom(){
     else if(k===1) drawShelf(X(px),Y(y),0.34*S);
     else if(k===2) drawClock(X(px),Y(y+0.1),S*0.07);
     else drawPennants(X(px),Y(y+0.2),0.4*S); }
+  // landscape: dress the side margins with their own furniture (drawn before the dim overlay, so it reads as the far wall)
+  const mw=OX, rw=W-OX-S;
+  if(mw>S*0.34&&rw>S*0.34) for(let i=i0;i<=i1;i++) for(const sd of [-1,1]){
+    const j=i*2+(sd>0?1:0)+31, h=hash(j*3.7+1), y=1.25+(i+0.5)*SL, cx=sd<0?mw/2:OX+S+rw/2, k=Math.floor(h*5);
+    if(k===0&&mw>S*0.55) drawWindow(cx,Y(y+0.5));
+    else if(k===1) drawFrame(cx,Y(y+0.16),0.15*S,0.18*S,j%3);
+    else if(k===2) drawShelf(cx,Y(y),Math.min(0.34*S,mw*0.8));
+    else if(k===3) drawClock(cx,Y(y+0.1),S*0.07);
+    else drawPennants(cx,Y(y+0.2),Math.min(0.4*S,mw*0.8)); }
 }
 
+// soft radial glows are painted once per colour into a small sprite instead of building a gradient per pickup per frame
+const glowC=new Map();
+function glow(x,y,rad,rgb){ let c=glowC.get(rgb); if(!c){ c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba('+rgb+',.7)'); gr.addColorStop(1,'rgba('+rgb+',0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); glowC.set(rgb,c); } ctx.drawImage(c,x-rad,y-rad,rad*2,rad*2); }
+let skyG=null, skyCt='', skyCb='', skyH=0;
 function drawBackground(time){
   const m=Math.max(0,(camB+VH*0.5)*10), key=W+'|'+H+'|'+dpr+'|'+S+'|'+(L.lite?1:0);
   if(!BG||key!==bgKey){ BG=buildBG(); bgKey=key; }
   const aRoom=1-sm(150,450,m), aSun=sm(300,600,m)*(1-sm(1000,1450,m)), aCloud=sm(1100,1600,m)*(1-0.65*sm(2800,3300,m)), aStar=sm(2500,3200,m), aPlanet=sm(3000,3700,m);
-  if(aRoom<1){ const [ct,cb]=skyAt(m); const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,ct); g.addColorStop(1,cb); ctx.fillStyle=g; ctx.fillRect(0,0,W,H); }
+  if(aRoom<1){ const [ct,cb]=skyAt(m); if(!skyG||ct!==skyCt||cb!==skyCb||H!==skyH){ skyG=ctx.createLinearGradient(0,0,0,H); skyG.addColorStop(0,ct); skyG.addColorStop(1,cb); skyCt=ct; skyCb=cb; skyH=H; } ctx.fillStyle=skyG; ctx.fillRect(0,0,W,H); }
   if(aStar>0){ ctx.globalAlpha=aStar; const oy=(camB*S*0.05)%H; ctx.drawImage(BG.stars,0,oy,W,H); ctx.drawImage(BG.stars,0,oy-H,W,H);
     ctx.fillStyle='#FFF6D6'; for(let i=0,ns=L.lite?6:12;i<ns;i++){ const x=hash(i+500)*W, y=((hash(i+700)*H+camB*S*0.07)%H+H)%H, tw=0.5+0.5*Math.sin(time*2+i*3.1); ctx.globalAlpha=aStar*(0.25+0.75*tw); sparkle(ctx,x,y,3+hash(i+9)*3.5); }
     ctx.globalAlpha=aStar; ctx.drawImage(BG.moon,W*0.8-BG.moonR-4,H*0.16-BG.moonR-4,BG.moonR*2+8,BG.moonR*2+8);
@@ -5735,7 +5751,7 @@ function drawEnemy(e,time){ if(e.type==='bee') drawBee(e,time); else if(e.type==
 // ---------- pickups and power-ups ----------
 function drawTreat(k,time){
   const x=X(k.x), y=Y(k.y+0.012*Math.sin(time*3+k.x*7)), r=0.026*S;
-  const gl=ctx.createRadialGradient(x,y,0,x,y,r*2.6); gl.addColorStop(0,'rgba(255,240,180,.7)'); gl.addColorStop(1,'rgba(255,240,180,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y,r*2.6,0,TAU); ctx.fill();
+  glow(x,y,r*2.6,'255,240,180');
   ctx.save(); ctx.translate(x,y); ctx.rotate(-0.5+0.15*Math.sin(time*2+k.x*5));
   ctx.beginPath(); ctx.rect(-r*0.9,-r*0.33,r*1.8,r*0.66); for(const [cx,cy] of [[-0.95,-0.38],[-0.95,0.38],[0.95,-0.38],[0.95,0.38]]){ ctx.moveTo(cx*r+r*0.42,cy*r); ctx.arc(cx*r,cy*r,r*0.42,0,TAU); }
   outlined(ctx,'#F0C48A',OLW*0.85); ctx.fillStyle='rgba(255,253,246,.8)'; ctx.fillRect(-r*0.6,-r*0.2,r*0.9,r*0.12); ctx.restore();
@@ -5808,7 +5824,7 @@ function render(time){
   for(const p of world.plats) if(Y(p.y)>-60&&Y(p.y)-p.h*S<H+60) drawPlat(p,time);
   for(const k of world.picks) if(!k.got){ const x=X(k.x), y=Y(k.y);
     if(k.kind==='treat') drawTreat(k,time);
-    else { const bob=Math.sin(time*3+k.x*7)*0.012*S, gl=ctx.createRadialGradient(x,y,0,x,y,0.07*S); gl.addColorStop(0,'rgba(255,253,246,.7)'); gl.addColorStop(1,'rgba(255,253,246,0)'); ctx.fillStyle=gl; ctx.beginPath(); ctx.arc(x,y,0.07*S,0,TAU); ctx.fill();
+    else { const bob=Math.sin(time*3+k.x*7)*0.012*S; glow(x,y,0.07*S,'255,253,246');
       if(k.kind==='balloon') drawBalloon(x,y+bob,0.05*S,Math.sin(time*2+k.x*5)*0.1);
       else { ctx.save(); ctx.translate(x,y+bob); ctx.scale(S/185,S/185); ctx.translate(-14,-14); drawPowIconAt(k.kind); ctx.restore(); } } }
   if(fbox) L.found.draw(ctx,X(fbox.x),Y(fbox.y),fbW(),{alpha:L.found.alpha(fbox),seed:fbox.seed,shadow:false});
@@ -6312,12 +6328,28 @@ let OL=2.4; // outline width in world units, chosen so it reads ~2px on screen a
 const hex2=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const mixc=(a,b,t)=>{ const A=hex2(a),B=hex2(b); return 'rgb('+Math.round(lerp(A[0],B[0],t))+','+Math.round(lerp(A[1],B[1],t))+','+Math.round(lerp(A[2],B[2],t))+')'; };
 const glow=()=>!reduced&&!L.lite;
-function resize(){ dpr=L.dprCap(); W=VPW(); H=VPH(); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); if(hole) layoutCamera(); }
+function resize(){ dpr=L.dprCap(); W=VPW(); H=VPH(); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); if(hole){ layoutCamera(); relocateLulu(); } }
+// after a size change (rotation) Lulu may be off screen or over the new course/UI: put her somewhere free
+function relocateLulu(){
+  if(ft||st==='making') return; view={S:cam.s,OX:cam.ox,OY:cam.oy};
+  if(!luluRectOK(lu.x,lu.y)||!luluRectOK(lu.tx,lu.ty)) luluPlace();
+}
 function layoutCamera(){
   const b=hole.bb;
-  let top=0, bot=0; for(const e of $('golfHud').children){ const r=e.getBoundingClientRect(); if(r.height) top=Math.max(top,r.bottom+6); } for(const e of $('golfBottom').querySelectorAll('.btn')){ const r=e.getBoundingClientRect(); if(r.height) bot=Math.max(bot,H-r.top+6); } if(!top) top=78; if(!bot) bot=62; const side=14;
-  const aw=W-2*side, ah=H-top-bot, bw=b.x1-b.x0, bh=b.y1-b.y0;
-  cam.s=Math.max(0.1,Math.min(aw/bw,ah/bh,1.45));
+  // reserve space only where a HUD pill / bottom button actually overlaps the board's horizontal span, so a tall board on a wide
+  // landscape screen can use the full height beside the corner buttons (the span narrows as the scale shrinks, hence the loop)
+  const hud=[], btn=[]; for(const e of $('golfHud').children){ const r=e.getBoundingClientRect(); if(r.height) hud.push(r); } for(const e of $('golfBottom').querySelectorAll('.btn')){ const r=e.getBoundingClientRect(); if(r.height) btn.push(r); }
+  const side=14, aw=W-2*side, bw=b.x1-b.x0, bh=b.y1-b.y0, wide=W>H;
+  let s=Math.min(aw/bw,(H-16)/bh,1.45), top=0, bot=0;
+  for(let i=0;i<6;i++){
+    const hx0=W/2-bw*s/2-3, hx1=W/2+bw*s/2+3; top=0; bot=0;
+    for(const r of hud) if(!wide||(r.right>hx0&&r.left<hx1)) top=Math.max(top,r.bottom+6);
+    for(const r of btn) if(!wide||(r.right>hx0&&r.left<hx1)) bot=Math.max(bot,H-r.top+6);
+    if(!top&&!hud.length) top=78; if(!bot&&!btn.length) bot=62; if(wide) { top=Math.max(top,8); bot=Math.max(bot,8); }
+    const sn=Math.min(aw/bw,(H-top-bot)/bh,1.45); if(sn>=s-1e-3) break; s=sn;
+  }
+  const ah=H-top-bot;
+  cam.s=Math.max(0.1,s);
   cam.ox=side+aw/2-(b.x0+bw/2)*cam.s; cam.oy=top+ah/2-(b.y0+bh/2)*cam.s;
   OL=clamp(1.9/cam.s,2.2,4.4);
   buildTable(); buildDecor();
