@@ -36,7 +36,7 @@
 }
 [hidden]{display:none!important}
 html,body,button,canvas{touch-action:manipulation}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ik-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:42px;min-width:42px;padding:8px 15px;font:900 15px/1.15 var(--body);color:var(--ink);background:var(--cream);border:var(--ol) solid var(--ink);border-radius:var(--r);box-shadow:0 var(--sh) 0 var(--ink);cursor:pointer;text-align:center;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}
 .ik-btn:active:not(:disabled){transform:translateY(var(--sh));box-shadow:0 0 0 var(--ink)}
 .ik-btn.primary{background:var(--lav);color:var(--lav-d)}
@@ -651,10 +651,10 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
   <h1 data-i18n="app.title">Lulu&rsquo;s World</h1>
   <section class="screen" id="homeScreen">
   <div id="yard" data-tod="day" data-season="autumn">
-    <svg id="yScene" aria-hidden="true" preserveAspectRatio="none"></svg>
+    <svg id="yScene" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <canvas id="yCv" aria-hidden="true"></canvas>
     <div id="yTint"></div><div id="yRain"></div>
-    <svg id="yGlow" aria-hidden="true" preserveAspectRatio="none"></svg>
+    <svg id="yGlow" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <canvas id="yFx" aria-hidden="true"></canvas>
     <button id="yLulu" type="button" data-i18n-aria="home.portrait.aria" aria-label="Lulu. Tap to dress her up."></button>
     <button class="y-hot" id="yHot0" type="button"><span class="y-chip"></span></button>
@@ -714,6 +714,21 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
   <p id="offlineNote" hidden style="font:700 12px var(--body);opacity:.8;margin:0" data-i18n="home.offline">Saved for offline play</p>
 </div>
 
+<script>
+/* Viewport helpers: iOS standalone can report a wrong innerWidth/innerHeight for the first frames, so read the
+   layout viewport from the root element and re-run layouts whenever the real size may have changed. */
+function VPW(){ const w=document.documentElement.clientWidth; return w>0?w:(window.innerWidth||0); }
+function VPH(){ const h=document.documentElement.clientHeight; return h>0?h:(window.innerHeight||0); }
+function onViewport(fn){
+  let q=0; const run=()=>{ q=0; try{ fn(); }catch(e){} }, go=()=>{ if(!q) q=requestAnimationFrame(run); };
+  addEventListener('resize',go); addEventListener('orientationchange',go); addEventListener('pageshow',go);
+  if(window.visualViewport) visualViewport.addEventListener('resize',go);
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) go(); });
+  if(window.ResizeObserver) try{ new ResizeObserver(go).observe(document.documentElement); }catch(e){}
+  requestAnimationFrame(()=>requestAnimationFrame(go)); setTimeout(go,250); setTimeout(go,1000);
+  return go;
+}
+</script>
 <script>
 (()=>{
 const cv=document.getElementById('game'); let ctx=cv.getContext('2d');
@@ -1546,12 +1561,12 @@ try{muted=localStorage.getItem('poodleFetchMute')==='1'; musicOn=localStorage.ge
 const saveBest=()=>{try{localStorage.setItem('poodleFetchBest',JSON.stringify(best))}catch(e){}};
 
 function resize(){
-  dpr=dprCap(); W=window.innerWidth; H=window.innerHeight;
+  dpr=dprCap(); W=VPW(); H=VPH();
   cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
   f=Math.min(H*0.95,W*1.6);
   horizon=Math.min(H*0.46,H*0.85-f*(CAM_H-START.y)/START.z);
 }
-addEventListener('resize',resize); resize();
+onViewport(resize); resize();
 const proj=(x,y,z)=>({x:W/2+f*x/z,y:horizon+f*(CAM_H-y)/z,s:f/z});
 const rng=s=>()=>(s=(s*16807)%2147483647)/2147483647;
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -2923,7 +2938,7 @@ const scrapbook=(()=>{
   }
   // Fill pages greedily by measuring real rows in the real page box, so any screen size paginates correctly.
   function layout(keep){
-    two=innerWidth>=760; root.classList.toggle('two',two);
+    two=VPW()>=760; root.classList.toggle('two',two);
     const m=el('bkL'), old=pages.length?(pages[pos]&&pages[pos].ids?pages[pos].ids[0]:''):''; const want=keep||old||anchor;
     pages=[]; m.style.visibility='hidden';
     for(const g of A.GORDER){
@@ -3130,7 +3145,7 @@ const mbox=(()=>{
   function open(cb){
     if(isOpen||dress.boxes()<1) return false;
     if(!root) build(); onDone=cb||null; isOpen=true; lastFocus=document.activeElement; root.hidden=false; takeLoop('box',st);
-    addEventListener('keydown',onKey,true); addEventListener('resize',sizeFx); sizeFx(); start(); return true;
+    addEventListener('keydown',onKey,true); onViewport(sizeFx); sizeFx(); start(); return true;
   }
   function close(){
     if(!isOpen) return; isOpen=false; phase='idle'; root.hidden=true; parts.length=0; fxOn=false; strip.innerHTML='';
@@ -3138,7 +3153,7 @@ const mbox=(()=>{
     try{ if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true}); }catch(e){}
     if(onDone){ const f=onDone; onDone=null; f(); }
   }
-  function sizeFx(){ if(!fx) return; const r=dprCap(); fx.width=Math.round(innerWidth*r); fx.height=Math.round(innerHeight*r); fg.setTransform(r,0,0,r,0,0); }
+  function sizeFx(){ if(!fx) return; const r=dprCap(); fx.width=Math.round(VPW()*r); fx.height=Math.round(VPH()*r); fg.setTransform(r,0,0,r,0,0); }
   function card(it){ const c=document.createElement('div'); c.className='bx-card'; c.style.setProperty('--rc',RAR[it.rarity].col);
     const cv=document.createElement('canvas'); cv.width=cv.height=112; cv.getContext('2d').drawImage(itemAloneIcon(it),0,0); c.appendChild(cv);
     const b=document.createElement('b'); b.textContent=it.name; c.appendChild(b); c.appendChild(document.createElement('i')); return c; }
@@ -3150,7 +3165,7 @@ const mbox=(()=>{
     for(let i=0;i<N;i++) frag.appendChild(card(i===WIN?item:dress.rollItem())); strip.appendChild(frag);
     root.classList.remove('rev','sr','show'); $q('.bx-gift').style.cssText=''; $q('#bxLid').style.cssText=''; $q('#bxBase').style.cssText='';
     reel.style.opacity='0'; $q('.bx-skip').style.opacity=reducedUI?'0':'0.7';
-    vw=innerWidth; const off=CW*(0.14+0.72*Math.random()); x0=vw/2-CW/2; x1=vw/2-(WIN*P+off); strip.style.transform=`translate3d(${x0}px,0,0)`; lastIdx=-1; parts.length=0;
+    vw=VPW(); const off=CW*(0.14+0.72*Math.random()); x0=vw/2-CW/2; x1=vw/2-(WIN*P+off); strip.style.transform=`translate3d(${x0}px,0,0)`; lastIdx=-1; parts.length=0;
     const b=$q('.bx-wear'); b.textContent=_t('box.wear'); b.disabled=false;
     phase=reducedUI?'reel':'gift'; pt=0; if(reducedUI){ $q('.bx-gift').style.display='none'; reel.style.opacity='1'; strip.style.transform=`translate3d(${x1}px,0,0)`; } else { $q('.bx-gift').style.display=''; sfx.rattle(); }
     Loop.kick();
@@ -3160,7 +3175,7 @@ const mbox=(()=>{
     if(phase==='gift'||phase==='pop'||phase==='reel'){ strip.style.transform=`translate3d(${x1}px,0,0)`; reveal(); }
   }
   function burst(n,cols,speed,x,y){ if(lite) n=Math.ceil(n/2); for(let i=0;i<n;i++){ const a=Math.random()*TAU_, v=speed*(0.35+Math.random()*0.8); parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-speed*0.25,g:520,life:0,max:0.7+Math.random()*0.7,r:2+Math.random()*4,c:cols[i%cols.length],k:Math.random()<0.5?0:1,rot:Math.random()*6,vr:(Math.random()-0.5)*12}); } fxOn=true; }
-  function confetti(n,cols){ if(lite) n=Math.ceil(n/2); for(let i=0;i<n;i++) parts.push({x:Math.random()*innerWidth,y:-20-Math.random()*innerHeight*0.5,vx:(Math.random()-0.5)*90,vy:90+Math.random()*160,g:60,life:0,max:2.6+Math.random()*1.4,r:4+Math.random()*5,c:cols[i%cols.length],k:2,rot:Math.random()*6,vr:(Math.random()-0.5)*9}); fxOn=true; }
+  function confetti(n,cols){ if(lite) n=Math.ceil(n/2); for(let i=0;i<n;i++) parts.push({x:Math.random()*VPW(),y:-20-Math.random()*VPH()*0.5,vx:(Math.random()-0.5)*90,vy:90+Math.random()*160,g:60,life:0,max:2.6+Math.random()*1.4,r:4+Math.random()*5,c:cols[i%cols.length],k:2,rot:Math.random()*6,vr:(Math.random()-0.5)*9}); fxOn=true; }
   function reveal(){
     phase='reveal'; pt=0; const col=RAR[item.rarity].col, sr=item.rarity==='super';
     reel.style.opacity='0'; $q('.bx-skip').style.opacity='0';
@@ -3172,7 +3187,7 @@ const mbox=(()=>{
     const more=dress.boxes(), an=$q('.bx-another'); an.hidden=more<1; an.textContent=_t('box.another',{n:more});
     root.classList.remove('rev'); root.classList.add('show'); big.style.transform='scale(.5)'; big.style.opacity='0';
     if(reducedUI){ big.style.transform='none'; big.style.opacity='1'; } else {
-      const cx=innerWidth/2, cy=innerHeight*(innerHeight<430?0.5:0.36);
+      const cx=VPW()/2, cy=VPH()*(VPH()<430?0.5:0.36);
       const n={common:26,uncommon:40,rare:60,super:90}[item.rarity]; burst(n,[col,'#FFFFFF',hexA(col,0.7)],sr?520:380,cx,cy);
       if(sr) confetti(110,['#F2C14E','#FFFDF6','#E2557A','#8FCBE6','#7DBB5C','#B9A3F0','#F3A0C0']); }
     sfx.reveal(item.rarity); Loop.kick();
@@ -3204,12 +3219,12 @@ const mbox=(()=>{
       if(u>=1){ phase='result'; root.classList.add('rev'); big.style.transform=''; big.style.opacity=''; const b=$q('.bx-wear'); try{ b.focus({preventScroll:true}); }catch(e){} }
     }
     // particles
-    if(fxOn){ fg.clearRect(0,0,innerWidth,innerHeight); let alive=0;
+    if(fxOn){ fg.clearRect(0,0,VPW(),VPH()); let alive=0;
       for(const p of parts){ p.life+=dt; if(p.life>=p.max) continue; alive++; p.vy+=p.g*dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.rot+=p.vr*dt; const a=Math.min(1,(p.max-p.life)/0.4);
         fg.save(); fg.globalAlpha=a; fg.translate(p.x,p.y); fg.rotate(p.rot); fg.fillStyle=p.c;
         if(p.k===2) fg.fillRect(-p.r,-p.r*0.5,p.r*2,p.r); else if(p.k===1){ fg.beginPath(); for(let i=0;i<8;i++){ const rad=i%2?p.r*0.3:p.r*1.8, ang=i*Math.PI/4; fg.lineTo(Math.cos(ang)*rad,Math.sin(ang)*rad); } fg.closePath(); fg.fill(); } else { fg.beginPath(); fg.arc(0,0,p.r,0,TAU_); fg.fill(); }
         fg.restore(); }
-      if(!alive){ parts.length=0; fxOn=false; fg.clearRect(0,0,innerWidth,innerHeight); } }
+      if(!alive){ parts.length=0; fxOn=false; fg.clearRect(0,0,VPW(),VPH()); } }
     // nothing left to animate: stop the loop's work until something changes
     if(phase==='result'&&!fxOn) idle();
   }
@@ -4247,10 +4262,10 @@ const overlay=()=>{ for(const id of ['book','box','ward','gmenu','settings','dai
 
 // ---- layout ----
 function place(force){
-  if(!el) return; const W=el.root.clientWidth, H=el.root.clientHeight; if(!W||!H) return;
+  if(!el) return; const rr=el.root.getBoundingClientRect(), W=Math.round(rr.width)||el.root.clientWidth, H=Math.round(rr.height)||el.root.clientHeight; if(!W||!H) return;
   const land=W>H*1.15, k=land?'l':'p', L=LAY[k]; let s,wx0,wy0;
   if(land){ s=H/340; wy0=0; wx0=390-W/(2*s); }
-  else { const top=el.top.getBoundingClientRect().bottom+2, bot=el.bubble.getBoundingClientRect().top-4, band=Math.max(150,bot-top), cover=W/390;
+  else { const top=el.top.getBoundingClientRect().bottom-rr.top+2, bot=el.bubble.getBoundingClientRect().top-rr.top-4, band=Math.max(150,bot-top), cover=W/390;
     s=Math.max(0.6,Math.min(band/485,cover*1.12)); wx0=195-W/(2*s); wy0=382-((top+bot)/2)/s; }
   view={k,s,wx0,wy0,W,H,L};
   if(k!==lk||EV.season!==sceneKey){ lk=k; sceneKey=EV.season; el.scene.innerHTML=sceneSVG(L,EV.season,true); el.glow.innerHTML=glowSVG(L); if(lu.k!==k){ lu.k=k; resetLulu(); } }
@@ -4404,7 +4419,7 @@ function init(){
   el.achB.addEventListener('click',()=>{ sfx.click(); scrapbook.open(); });
   el.itemsB.addEventListener('click',()=>{ sfx.click(); wardrobe.open(); });
   el.boxesB.addEventListener('click',()=>{ sfx.click(); audio(); if(dress.boxes()>0) mbox.open(()=>{ refresh(); }); else scrapbook.open(); });
-  let rz=0; const rs=()=>{ if(!rz) rz=requestAnimationFrame(()=>{ rz=0; if(isOn()) place(); }); }; addEventListener('resize',rs); addEventListener('orientationchange',rs);
+  onViewport(()=>{ if(isOn()) place(); }); if(window.ResizeObserver) try{ let rt=0; new ResizeObserver(()=>{ clearTimeout(rt); rt=setTimeout(()=>{ if(isOn()) place(); },30); }).observe(el.root); }catch(e){}
   langHooks.push(()=>{ if(!el) return; refresh(); if(lu.txt) say(lu.txt,lu.txtv); place(false); });
   document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&isOn()){ const e=env(); if(e.season!==EV.season||e.tod!==EV.tod||e.rain!==EV.rain) applyEnv(); } });
   resetLulu(); applyEnv();
@@ -4641,9 +4656,9 @@ const dr={fails:0,attempts:0,replayWon:false,firstCut:-1,cuts:0,cutT:[],grabs:0,
 let W=0,H=0,dpr=1,S=1,OX=0,OY=0;
 function freeTop(id,fb){ let m=0; for(const e of $(id).children){ const r=e.getBoundingClientRect(); if(r.height) m=Math.max(m,r.bottom); } return m?m+6:fb; }
 function freeBot(id,fb){ let m=H; for(const e of $(id).querySelectorAll('.btn,.pill')){ const r=e.getBoundingClientRect(); if(r.height) m=Math.min(m,r.top); } return m<H?H-m+6:fb; }
-function resize(){ dpr=L.dprCap(); W=innerWidth; H=innerHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
+function resize(){ dpr=L.dprCap(); W=VPW(); H=VPH(); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
   const top=freeTop('dropHud',84), bot=freeBot('dropBottom',64); S=Math.min(W*0.96/BW,(H-top-bot)/BH); OX=(W-S*BW)/2; OY=top+((H-top-bot)-S*BH)/2; }
-addEventListener('resize',resize); resize();
+onViewport(resize); resize();
 const X=x=>OX+x*S, Y=y=>OY+y*S;
 
 const HEART_SVG='<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 7a5.5 5.5 0 0 1 11-1 5.5 5.5 0 0 1 11 1c0 4.5-4 8-11 14z"/></svg>';
@@ -5099,9 +5114,9 @@ let rn=newRun(), lulu, world, parts, rings, gst, maxY, camB, bonus, squash, trea
 let ctlMode='touch', haveTilt=false, tiltG=0, tiltAsked=false, keyL=false, keyR=false, touchDir=0, touchId=null, tap=null, shownScore=-1;
 try{ const m=localStorage.getItem('luluHopCtl'); if(m==='tilt'||m==='touch') ctlMode=m; else if(window.DeviceOrientationEvent&&matchMedia&&matchMedia('(pointer:coarse)').matches) ctlMode='tilt'; }catch(e){}
 
-function resize(){ dpr=L.dprCap(); W=innerWidth; H=innerHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
+function resize(){ dpr=L.dprCap(); W=VPW(); H=VPH(); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px';
   S=Math.min(W,H*0.62); OX=(W-S)/2; VH=H/S; gradC.clear(); if(state==='ready'&&gst) camB=startY-0.26*VH; }
-addEventListener('resize',resize); resize();
+onViewport(resize); resize();
 const X=x=>OX+x*S, Y=y=>H-(y-camB)*S;
 
 const score=()=>Math.floor(maxY*10)+bonus;
@@ -6209,7 +6224,7 @@ let OL=2.4; // outline width in world units, chosen so it reads ~2px on screen a
 const hex2=h=>[parseInt(h.slice(1,3),16),parseInt(h.slice(3,5),16),parseInt(h.slice(5,7),16)];
 const mixc=(a,b,t)=>{ const A=hex2(a),B=hex2(b); return 'rgb('+Math.round(lerp(A[0],B[0],t))+','+Math.round(lerp(A[1],B[1],t))+','+Math.round(lerp(A[2],B[2],t))+')'; };
 const glow=()=>!reduced&&!L.lite;
-function resize(){ dpr=L.dprCap(); W=innerWidth; H=innerHeight; cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px'; if(hole) layoutCamera(); }
+function resize(){ dpr=L.dprCap(); W=VPW(); H=VPH(); cv.width=Math.round(W*dpr); cv.height=Math.round(H*dpr); cv.style.width=W+'px'; cv.style.height=H+'px'; if(hole) layoutCamera(); }
 function layoutCamera(){
   const b=hole.bb;
   let top=0, bot=0; for(const e of $('golfHud').children){ const r=e.getBoundingClientRect(); if(r.height) top=Math.max(top,r.bottom+6); } for(const e of $('golfBottom').querySelectorAll('.btn')){ const r=e.getBoundingClientRect(); if(r.height) bot=Math.max(bot,H-r.top+6); } if(!top) top=78; if(!bot) bot=62; const side=14;
@@ -7039,7 +7054,7 @@ $('golf9').addEventListener('click',()=>{ L.sfx.click(); startMode(9); });
 $('golf18').addEventListener('click',()=>{ L.sfx.click(); startMode(18); });
 const homeBest=()=>{ $('homeGolfBest').textContent=stats.best9===null?'–':fmtVs(stats.best9); };
 
-addEventListener('resize',resize); resize();
+onViewport(resize); resize();
 L.loop.add('golf',frame,0,now=>{ last=now; }); homeBest();
 L.onLang(()=>{ buildScreen(); homeBest(); if(hole) updateHud(); });
 
