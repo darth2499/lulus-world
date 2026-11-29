@@ -2132,7 +2132,7 @@ function paintLulu(g,d,DL){
 }
 function drawLulu(g,d){ paintLulu(g,d,dressLayers()); }
 // small preview of one item worn by Lulu (cached, drawn on first use). Crops are [centre x, centre y, size] in ink units.
-const ICON_CROP={hat:[60,8,68],clothes:[60,89,70],ears:[33,42,48],collar:[60,76,54],glasses:[60,46,74],tail:[114,75,44],boots:[60,108,64]};
+const ICON_CROP={hat:[60,3,78],clothes:[60,89,70],ears:[33,42,48],collar:[60,76,54],glasses:[60,46,74],tail:[114,75,44],boots:[60,108,64]};
 const iconCache={}; const ICON_PX=112;
 const inkToSprite=(x,y)=>[LOX+x*LK,LOY+y*LK];
 function itemIcon(it){
