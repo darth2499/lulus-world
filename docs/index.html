@@ -314,8 +314,19 @@ table.card9 .blank{opacity:.3}
 .bk-book::after{content:"";position:absolute;left:9px;top:14px;bottom:14px;border-left:2.5px dashed var(--cream);opacity:.75}
 .bk-spread{position:relative;height:100%;display:flex;overflow:hidden}
 .bk-spread.sliding>.bk-page{visibility:hidden}
-.bk-track{position:absolute;top:0;bottom:0;left:0;width:200%;display:flex;z-index:4;will-change:transform;touch-action:none}
-.bk-pane{flex:0 0 50%;min-width:0;display:flex}
+.bk-flip{position:absolute;inset:0;z-index:4;pointer-events:none;transform:translateZ(0)}
+.bk-base{position:absolute;inset:0;display:flex}
+.bk-sh{position:absolute;top:0;bottom:0;opacity:0;pointer-events:none}
+.bk-sh.a{left:0;width:50%;background:linear-gradient(to left,rgba(46,38,32,.3),rgba(46,38,32,0) 75%)}
+.bk-sh.b{left:50%;width:50%;background:linear-gradient(to right,rgba(46,38,32,.3),rgba(46,38,32,0) 75%)}
+.bk-flip:not(.two2) .bk-sh.a{width:100%;background:linear-gradient(to right,rgba(46,38,32,.3),rgba(46,38,32,0) 75%)}
+.bk-flip:not(.two2) .bk-sh.b{display:none}
+.bk-leaf{position:absolute;top:0;bottom:0;transform-style:preserve-3d;-webkit-transform-style:preserve-3d;will-change:transform}
+.bk-face{position:absolute;inset:0;display:flex;-webkit-backface-visibility:hidden;backface-visibility:hidden}
+.bk-face.bk{transform:rotateY(180deg)}
+.bk-face>.bk-page{width:100%}
+.bk-fx{position:absolute;inset:0;pointer-events:none;opacity:0;border-radius:inherit;background:linear-gradient(90deg,rgba(46,38,32,.28),rgba(46,38,32,0) 38%,rgba(255,255,255,.5) 100%)}
+.bk-face.bk .bk-fx{background:linear-gradient(90deg,rgba(255,255,255,.5),rgba(46,38,32,0) 62%,rgba(46,38,32,.28) 100%)}
 .bk-page{position:relative;flex:1;min-width:0;box-sizing:border-box;display:flex;flex-direction:column;padding:12px 12px 30px;overflow:hidden;color:var(--ink);
   background:var(--cream);border:var(--ol) solid var(--ink);border-radius:6px 10px 10px 6px;box-shadow:inset -8px 0 0 -4px var(--ink-10)}
 .bk-page.right{display:none}
@@ -3347,7 +3358,7 @@ const scrapbook=(()=>{
       else if(t.classList.contains('bk-tab')) toChapter(t.dataset.g);
     });
     const stage=root.querySelector('#bkStage');
-    // drag-to-turn: pointer events with capture; the page slides under the finger, then settles on the next spread (or springs back)
+    // drag-to-turn: pointer events with capture; the leaf angle follows the finger, then completes the turn (or falls back)
     let dp=null;
     stage.addEventListener('pointerdown',e=>{
       if(dp||anim||e.target.closest('button')||(e.pointerType==='mouse'&&e.button!==0)) return;
@@ -3360,15 +3371,15 @@ const scrapbook=(()=>{
       if(!dp.mode){
         if(Math.abs(dx)<8&&Math.abs(dy)<8) return;
         dp.mode=Math.abs(dx)>Math.abs(dy)*1.2?'h':'v';
-        if(dp.mode==='h'){ const d=dx<0?1:-1, np=nextPos(d); if(np<0){ dp.mode='v'; } else { dp.dir=d; dragStart(np); } }
+        if(dp.mode==='h'){ const d=dx<0?1:-1, np=nextPos(d); if(np<0){ dp.mode='v'; } else { dp.dir=d; if(!reduced) dragStart(np); } }
       }
       if(dp.mode==='h'&&anim){ e.preventDefault(); dragTo(dx); }
     });
     const endDrag=(e,cancel)=>{
       if(!dp||e.pointerId!==dp.id) return; const d=dp; dp=null; try{ stage.releasePointerCapture(e.pointerId); }catch(err){}
-      if(d.mode!=='h'||!anim) return; const dx=e.clientX-d.x;
+      if(d.mode!=='h') return; const dx=e.clientX-d.x;
       const commit=!cancel&&((dx*d.dir<0&&Math.abs(dx)>=40)||(d.v*d.dir<-0.35&&Math.abs(dx)>=14));
-      dragEnd(commit);
+      if(anim) dragEnd(commit); else if(reduced&&commit) turn(d.dir);
     };
     stage.addEventListener('pointerup',e=>endDrag(e,false));
     stage.addEventListener('pointercancel',e=>endDrag(e,true));
@@ -3389,7 +3400,7 @@ const scrapbook=(()=>{
     else if(e.key==='Tab'){ const f=[...root.querySelectorAll('button:not(:disabled)')]; if(!f.length) return; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus(); } }
   }
   // rotation / resize / language: settle any slide first, then re-measure; the reader stays on the same content
-  function relayout(){ if(!isOpen) return; if(anim) endAnim(false); layout(); paint(); }
+  function relayout(){ if(!isOpen) return; if(anim) endAnim(!!(anim.settling&&anim.to===1)); layout(); paint(); }
   let onClose=null;
   function open(id,cb){
     onClose=cb||null;
@@ -3414,41 +3425,56 @@ const scrapbook=(()=>{
   const nextPos=d=>{ const np=pos+d*span(); return np<0||np>=pages.length?-1:np; };
   function setPos(np){ if(np===pos&&!anim){ paint(); return; } if(anim){ queued=()=>setPos(np); return; } turnTo(np); }
   const turn=d=>{ if(anim){ queued=()=>turn(d); return; } const np=nextPos(d); if(np>=0) turnTo(np); };
-  // a slide: both pages of the old and of the new spread sit side by side on one track that moves as a single piece
-  function paneHTML(p){ return '<div class="bk-pane"><div class="bk-page left">'+pageHTML(pgAt(p),p)+'</div>'+(two?'<div class="bk-page right">'+pageHTML(pgAt(p+1),p+1)+'</div>':'')+'</div>'; }
-  function mkTrack(np){
-    const sp=el('bkSpread'), t=document.createElement('div'); t.className='bk-track';
-    const dir=np>pos?1:-1; t.innerHTML=dir>0?paneHTML(pos)+paneHTML(np):paneHTML(np)+paneHTML(pos);
-    sp.classList.add('sliding'); sp.appendChild(t); flipping=true;
-    anim={track:t,np,dir,w:sp.clientWidth||1,x:0,fin:null};
-    setX(dir>0?0:-anim.w); return anim;
+  // a page turn: one leaf with two faces (front = the page being lifted, back = the page it lands on) hinged at the spine, over a static base showing the page revealed underneath
+  const ph=(p,cls)=>'<div class="bk-page '+cls+'">'+pageHTML(pgAt(p),p)+'</div>';
+  function mkFlip(np){
+    const sp=el('bkSpread'), dir=np>pos?1:-1, w=sp.clientWidth||1, f=document.createElement('div'), lf=document.createElement('div');
+    f.className='bk-flip'+(two?' two2':''); f.style.perspective=Math.round(w*(two?1.6:3))+'px'; f.style.webkitPerspective=f.style.perspective;
+    let base,front,back;
+    if(two){ base=dir>0?ph(pos,'left')+ph(np+1,'right'):ph(np,'left')+ph(pos+1,'right'); front=dir>0?ph(pos+1,'right'):ph(pos,'left'); back=dir>0?ph(np,'left'):ph(np+1,'right'); }
+    else { base=ph(dir>0?np:pos,'left'); front=ph(dir>0?pos:np,'left'); back='<div class="bk-page left"></div>'; }
+    f.innerHTML='<div class="bk-base">'+base+'</div><i class="bk-sh a"></i><i class="bk-sh b"></i>';
+    lf.className='bk-leaf'; lf.style.width=two?'50%':'100%'; lf.style.left=two&&dir>0?'50%':'0'; lf.style.transformOrigin=two&&dir<0?'100% 50%':'0 50%';
+    lf.innerHTML='<div class="bk-face">'+front+'<i class="bk-fx"></i></div><div class="bk-face bk">'+back+'<i class="bk-fx"></i></div>';
+    f.appendChild(lf); sp.classList.add('sliding'); sp.appendChild(f); flipping=true;
+    anim={flip:f,leaf:lf,sh:f.querySelectorAll('.bk-sh'),fx:lf.querySelectorAll('.bk-fx'),np,dir,w,p:0,travel:w*(two?0.8:0.9),fin:null};
+    setP(0); return anim;
   }
-  function setX(x){ anim.x=x; anim.track.style.transform='translate3d('+x+'px,0,0)'; }
+  function setP(p){
+    const a=anim; a.p=p; const ang=two?(a.dir>0?-180*p:180*p):(a.dir>0?-180*p:-180*(1-p));
+    a.leaf.style.transform='rotateY('+ang.toFixed(2)+'deg)';
+    const s=lite?0:Math.sin(Math.PI*p); // shadows and the curl highlight are skipped in battery saver
+    a.sh[0].style.opacity=a.sh[1].style.opacity=(s*0.85).toFixed(3); a.fx[0].style.opacity=a.fx[1].style.opacity=(s*0.9).toFixed(3);
+  }
   function endAnim(commit){
-    if(!anim) return; const a=anim; anim=null; clearTimeout(a.tm); a.track.remove(); el('bkSpread').classList.remove('sliding'); flipping=false;
-    if(commit) pos=a.np; if(dirty){ dirty=false; layout(); } paint();
+    if(!anim) return; const a=anim; anim=null; clearTimeout(a.tm); if(a.raf) cancelAnimationFrame(a.raf);
+    if(commit) pos=a.np;
+    if(dirty){ dirty=false; layout(); } paint();
+    if(a.fade) el('bkSpread').style.opacity=''; else { a.flip.remove(); el('bkSpread').classList.remove('sliding'); }
+    flipping=false;
     if(queued){ const q=queued; queued=null; q(); }
   }
-  function slideTo(commit){
-    const a=anim, tx=a.dir>0?(commit?-a.w:0):(commit?0:-a.w), dist=Math.abs(tx-a.x)/a.w;
-    a.settling=true; a.track.style.transition='transform '+Math.round(120+240*dist)+'ms cubic-bezier(.25,.7,.3,1)';
-    void a.track.offsetWidth; setX(tx);
-    const fin=()=>{ if(anim===a) endAnim(commit); };
-    a.track.addEventListener('transitionend',e=>{ if(e.propertyName==='transform') fin(); });
-    a.tm=setTimeout(fin,Math.round(120+240*dist)+150);
-    if(dist<0.002) fin();
+  // ease the leaf from where it is to flat-open (0) or fully turned (1); max about 450 ms, shorter in battery saver
+  function settle(to){
+    const a=anim; if(!a||a.settling) return; a.settling=true; a.to=to; const p0=a.p, dist=Math.abs(to-p0);
+    const dur=Math.round((120+330*dist)*(lite?0.6:1)), tap=p0<0.02||p0>0.98, t0=performance.now();
+    const ease=t=>tap?0.5-0.5*Math.cos(Math.PI*t):1-Math.pow(1-t,2.4);
+    const done=()=>{ if(anim===a) endAnim(to===1); };
+    if(dist<0.002){ done(); return; }
+    const step=now=>{ if(anim!==a) return; const t=Math.min(1,(now-t0)/dur); setP(p0+(to-p0)*ease(t)); if(t>=1) done(); else a.raf=requestAnimationFrame(step); };
+    a.raf=requestAnimationFrame(step); a.tm=setTimeout(done,dur+200);
   }
-  function dragStart(np){ mkTrack(np); }
-  function dragTo(dx){ const a=anim; if(!a||a.settling) return; setX(a.dir>0?Math.max(-a.w,Math.min(0,dx)):-a.w+Math.max(0,Math.min(a.w,dx))); }
-  function dragEnd(commit){ if(anim&&!anim.settling) slideTo(commit); }
+  function dragStart(np){ mkFlip(np); }
+  function dragTo(dx){ const a=anim; if(!a||a.settling) return; setP(Math.max(0,Math.min(1,-a.dir*dx/a.travel))); }
+  function dragEnd(commit){ if(anim&&!anim.settling) settle(commit?1:0); }
   function fade(np){
     const sp=el('bkSpread'); sp.classList.add('bk-fade'); sp.style.opacity='0'; flipping=true; anim={fade:true,np};
-    setTimeout(()=>{ anim=null; pos=np; paint(); sp.style.opacity=''; flipping=false; if(queued){ const q=queued; queued=null; q(); } },170);
+    anim.tm=setTimeout(()=>{ if(anim&&anim.fade) endAnim(true); },170);
   }
   function turnTo(np){
     if(anim||np===pos) return;
     if(reduced||!root.getBoundingClientRect().width){ fade(np); return; }
-    mkTrack(np); slideTo(true);
+    mkFlip(np); settle(1);
   }
   function refresh(soft){ if(!isOpen) return; if(anim){ dirty=true; return; } if(soft){ paint(); return; } layout(pages[pos]&&pages[pos].ids?pages[pos].ids[0]:''); paint(); }
   return {open,close,refresh,relang,isOpen:()=>isOpen,debug:()=>({pos,anim:!!anim,pages:pages.map(p=>p.blank?'blank':p.g+':'+p.ids.length),two,flipping})};
