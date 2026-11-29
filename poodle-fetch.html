@@ -28,12 +28,13 @@
 }
 [hidden]{display:none!important}
 html,body,button,canvas{touch-action:manipulation}
-/* Viewport vars. Defaults = browser behaviour. In an installed iOS app whose innerWidth/innerHeight are short of the outer size (status bar column/strip),
-   JS sets html.vpo + --vpw/--vph/--vw/--vh (outer size) and --gt/--gr (the gap, as insets). <html> is pinned to the outer size and is the containing block of every fixed layer. */
-:root{--vw:100vw;--vh:100vh;--vpw:100%;--vph:100%;--gt:0px;--gr:0px;
-  --sat:max(env(safe-area-inset-top,0px),var(--gt));--sar:max(env(safe-area-inset-right,0px),var(--gr));--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
-html.vpo{position:fixed;left:0;top:0;width:var(--vpw);height:var(--vph);transform:translateZ(0)}
-html,body{height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+/* Viewport vars: plain browser behaviour; safe-area insets come from env() only. */
+:root{--vw:100vw;--vh:100vh;
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px)}
+/* Installed app: 100lvh, not 100%. Coming back / rotating on a foldable, iOS can leave the viewport short (innerHeight, 100%, 100dvh all follow it); 100lvh keeps the real height and a document that tall makes iOS put its viewport right. The document never scrolls. */
+html.app-shell,html.app-shell body{height:100%;height:100lvh;overflow:hidden;overscroll-behavior:none}
+body{position:relative}
+html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ik-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:42px;min-width:42px;padding:8px 15px;font:900 15px/1.15 var(--body);color:var(--ink);background:var(--cream);border:var(--ol) solid var(--ink);border-radius:var(--r);box-shadow:0 var(--sh) 0 var(--ink);cursor:pointer;text-align:center;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}
 .ik-btn:active:not(:disabled){transform:translateY(var(--sh));box-shadow:0 0 0 var(--ink)}
 .ik-btn.primary{background:var(--lav);color:var(--ink)}
@@ -63,7 +64,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(
 .ik-heart.got path{fill:var(--pink)}
 /* ----- game chrome: HUD, bottom bar, hints ----- */
 #game,#drop,#hop,#golf{width:100%;height:100%}
-#game{position:fixed;inset:0;display:block;touch-action:none;cursor:grab}
+#game{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
 #game:active{cursor:grabbing}
 .hud{position:fixed;left:0;right:0;top:0;display:flex;justify-content:space-between;align-items:flex-start;gap:8px;
   padding:calc(var(--sat) + 12px) max(16px,var(--sar)) 0 max(16px,var(--sal));pointer-events:none}
@@ -79,8 +80,8 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(
   padding:0 calc(max(16px,var(--sar)) + var(--tg))  calc(var(--sab) + 14px) max(16px,var(--sal));pointer-events:none}
 .bottom .ik-btn{min-height:42px;padding:7px 14px;font-size:14px}
 .bottom .left{display:flex;gap:7px;justify-self:start}
-#drop{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
-#hop{position:fixed;inset:0;display:block;touch-action:none}
+#drop{position:absolute;inset:0;display:block;touch-action:none;cursor:crosshair}
+#hop{position:absolute;inset:0;display:block;touch-action:none}
 #hopPow{position:fixed;left:50%;top:calc(var(--sat) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:8px;padding:4px 12px 4px 8px;pointer-events:none}
 #hopPow canvas{width:28px;height:28px}
 #hopPow .bar{width:58px;height:12px;border-radius:6px;background:var(--paper);border:2px solid var(--ink);overflow:hidden;box-sizing:border-box}
@@ -108,7 +109,7 @@ html,body{height:100%;margin:0;overflow:hidden;background:var(--yard);color:var(
 #toast.found::before{content:"";display:inline-block;width:22px;height:22px;margin:-4px 8px -4px 0;vertical-align:middle;background:var(--gift-ico) center/contain no-repeat}
 :root{--gift-ico:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect x='3.500' y='10' width='17' height='10.500' rx='2.200' fill='%23F2C14E' stroke='%232E2620' stroke-width='1.800'/%3E%3Crect x='2.500' y='7' width='19' height='4.200' rx='1.800' fill='%23F2C14E' stroke='%232E2620' stroke-width='1.800'/%3E%3Cpath d='M12 7v13.500' stroke='%23E2557A' stroke-width='3'/%3E%3C/svg%3E")}
 #hint,#hopHint,#golfHint{position:fixed;left:50%;bottom:calc(var(--sab) + 70px);transform:translateX(-50%);pointer-events:none;transition:opacity .4s;width:max-content;max-width:calc(var(--vw) - 32px)}
-#menu{position:fixed;inset:0;overflow:hidden;display:block;background:var(--yard);color:var(--ink)}
+#menu{position:absolute;inset:0;overflow:hidden;display:block;background:var(--yard);color:var(--ink)}
 #menu>.portrait,#menu>h1,#offlineNote{display:none}
 /* Japanese: Hiragino Sans has real heavy weights, so the 800-900 inked headings stay bold (the rounded Maru Gothic only has one) */
 html:lang(ja){--jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Hiragino Maru Gothic ProN"}
@@ -169,7 +170,7 @@ html:lang(ja) .bx-big b{white-space:normal;text-overflow:clip;text-wrap:balance}
 #daily h2{font-size:26px;line-height:1.1}
 #daily .ik-btn{min-height:46px;min-width:96px}
 /* ----- golf chrome: banner, intro, scorecard paper ----- */
-#golf{position:fixed;inset:0;display:block;touch-action:none;cursor:crosshair}
+#golf{position:absolute;inset:0;display:block;touch-action:none;cursor:crosshair}
 #golfHud .pill{min-width:70px}
 #golfHud .num{font-size:22px;white-space:nowrap}
 #golfHud .label{white-space:nowrap}
@@ -743,47 +744,21 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
 </div>
 
 <script>
-/* Viewport helpers. In an installed iOS app the layout viewport (innerWidth/innerHeight) is short of the real paintable area (outerWidth x outerHeight)
-   by the status-bar column/strip, and the page background shows in the gap. So when standalone and outer is >= inner (within 140px per axis),
-   VPW/VPH return the outer size (only if outer's orientation class matches inner's; outer can lag after rotation, so it is re-checked on delayed timers), <html> is pinned to it (html.vpo, --vpw/--vph), and the gap becomes extra safe-area insets (--gr right, --gt top). Otherwise inner size. */
+/* Viewport helpers: VPW/VPH are the root (body) rect, = inner size in a browser. In the installed iOS app the web view can shrink after a rotation (iOS bug); HEAL below reloads to recover. */
 const VP=(()=>{
-  let ov=null, last='', cur={w:0,h:0}, gap={t:0,r:0}, logs=[], lastDisp='', dispT=0;
-  const t0=performance.now(), de=document.documentElement;
-  try{ localStorage.removeItem('lulu.vpgood.v1'); }catch(e){} // old remembered-size map (3516580): never read, removed
+  let logs=[]; const t0=performance.now(), de=document.documentElement;
+  try{ localStorage.removeItem('lulu.vpgood.v1'); }catch(e){} // old remembered-size map: never read, removed
   const sa=()=>{ try{ return navigator.standalone===true||(matchMedia('(display-mode: standalone)').matches&&/iPhone|iPad|iPod/.test(navigator.userAgent)); }catch(e){ return false; } };
   const rawW=()=>window.innerWidth||de.clientWidth||0, rawH=()=>window.innerHeight||de.clientHeight||0;
   const log=s=>{ logs.push(Math.round(performance.now()-t0)+' '+s); if(logs.length>10) logs.shift(); try{ if(window.__vpLogHook) window.__vpLogHook(); }catch(e){} };
-  function apply(n,g){
-    ov=n; gap=g; const st=de.style;
-    if(n){ st.setProperty('--vpw',n.w+'px'); st.setProperty('--vph',n.h+'px'); st.setProperty('--vw',n.w+'px'); st.setProperty('--vh',n.h+'px'); st.setProperty('--gt',g.t+'px'); st.setProperty('--gr',g.r+'px'); de.classList.add('vpo'); }
-    else { de.classList.remove('vpo'); for(const k of ['--vpw','--vph','--vw','--vh','--gt','--gr']) st.removeProperty(k); }
-    const d=n?'outer '+n.w+'x'+n.h+' gap t'+g.t+' r'+g.r:'inner '+rawW()+'x'+rawH();
-    if(d!==lastDisp){ lastDisp=d; log('VP '+(n?'outer-mode ON ':'outer-mode off ')+d);
-      clearTimeout(dispT); dispT=setTimeout(()=>{ try{ window.dispatchEvent(new Event('resize')); }catch(e){} },0); }
-  }
-  function measure(){
-    const iw=rawW(), ih=rawH();
-    if(!iw||!ih) return cur.w?cur:{w:iw,h:ih};
-    const ow=window.outerWidth||0, oh=window.outerHeight||0, st=sa();
-    const sig=iw+'|'+ih+'|'+ow+'|'+oh+'|'+(st?1:0);
-    if(sig!==last){
-      last=sig; let n=null, g={t:0,r:0};
-      if(st&&ow>0&&oh>0&&(ow>oh)===(iw>ih)&&ow>=iw&&oh>=ih&&ow-iw<=140&&oh-ih<=140){ n={w:ow,h:oh}; g={t:ih>iw?oh-ih:0,r:ow-iw}; } // vertical gap is a top inset only in portrait; in landscape the status bar is the right column and any vertical shortfall is a phantom
-      apply(n,g);
-    }
-    cur=ov?{w:ov.w,h:ov.h}:{w:iw,h:ih};
-    return cur;
-  }
-  const re=()=>{ measure(); for(const d of [100,300,600,1000]) setTimeout(measure,d); };
-  addEventListener('resize',measure); addEventListener('pageshow',re); addEventListener('orientationchange',re);
-  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) re(); });
-  try{ if(screen.orientation) screen.orientation.addEventListener('change',re); }catch(e){}
-  try{ if(window.visualViewport) visualViewport.addEventListener('resize',()=>{ if(visualViewport.height>0) measure(); }); }catch(e){}
-  measure();
-  const f=n=>Math.round(n);
-  return {measure,standalone:sa,logs:()=>logs.slice(),
-    info:()=>'VP outer-mode '+(ov?'ON':'off')+'  chosen '+cur.w+'x'+cur.h,
-    insets:()=>{ const c=getComputedStyle(de); return 'sat/sar/sab/sal '+[c.getPropertyValue('--sat'),c.getPropertyValue('--sar'),c.getPropertyValue('--sab'),c.getPropertyValue('--sal')].map(v=>v.trim()).join(' / ')+'  gap t'+gap.t+' r'+gap.r; }};
+  // Root size: the body's rect (follows 100lvh in the installed app); inner size when that is unavailable.
+  const shell=()=>{ if(sa()!==de.classList.contains('app-shell')) de.classList.toggle('app-shell'); };
+  shell();
+  const measure=()=>{ shell(); const b=document.body, r=b&&b.getBoundingClientRect(); return r&&r.width>0&&r.height>0?{w:Math.round(r.width),h:Math.round(r.height)}:{w:rawW(),h:rawH()}; };
+  let lp=null; const lvhH=()=>{ try{ if(!lp){ lp=document.createElement('div'); lp.setAttribute('aria-hidden','true'); lp.style.cssText='position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none'; document.body.appendChild(lp); } return lp.offsetHeight||0; }catch(e){ return 0; } };
+  return {measure,standalone:sa,logs:()=>logs.slice(),log,
+    lvhH,info:()=>{ const m=measure(); return 'VP root '+m.w+'x'+m.h+' inner '+rawW()+'x'+rawH()+' lvh '+lvhH()+(de.classList.contains('app-shell')?' app-shell':''); },
+    insets:()=>{ const c=getComputedStyle(de); return 'sat/sar/sab/sal '+[c.getPropertyValue('--sat'),c.getPropertyValue('--sar'),c.getPropertyValue('--sab'),c.getPropertyValue('--sal')].map(v=>v.trim()).join(' / '); }};
 })();
 function VPW(){ return VP.measure().w; }
 function VPH(){ return VP.measure().h; }
@@ -823,11 +798,52 @@ const EDGE=(()=>{
     meta.setAttribute('content',r.c);
     if(!started){ started=true; requestAnimationFrame(()=>requestAnimationFrame(()=>{ const s=document.createElement('style'); s.textContent='html,body{transition:background-color .45s ease}'; document.head.appendChild(s); })); }
   }
-  // Only matters in the installed app (the page background shows in the status-bar gap). Poll slowly, only while visible.
-  let iv=0; const arm=()=>{ clearInterval(iv); iv=0; if(!document.hidden&&VP.standalone()){ update(); iv=setInterval(update,500); } };
-  document.addEventListener('visibilitychange',arm); addEventListener('pageshow',arm); arm();
+  // Event-driven only (no polling): the native strip outside the web view cannot be painted anyway.
+  document.addEventListener('visibilitychange',update); addEventListener('pageshow',update); setTimeout(update,0);
   window.__edge=update; addEventListener('resize',update);
   return {update,hx,blend,css,tag:'',color:()=>curC};
+})();
+
+/* Auto-heal: after a rotation iOS can leave the standalone web view short (root short of real height by >= 40) until reload. Reload once the home screen is idle. */
+const HEAL=(()=>{
+  const KL='lulu.heal.log', KG='lulu.heal.guard', cls=()=>innerWidth>innerHeight?'L':'P', now=()=>Date.now();
+  const ss=(k,v)=>{ try{ if(v===undefined) return JSON.parse(sessionStorage.getItem(k)||'null'); sessionStorage.setItem(k,JSON.stringify(v)); }catch(e){} return null; };
+  let hist=ss(KL)||[], lastCls=cls(), rotT=0, rotated=false, pending=false, pt=0, busy=false;
+  const gapH=()=>Math.max(window.outerHeight||0,VP.lvhH())-VP.measure().h; // how far the root is short of the real height
+  const dec=s=>{ const t=new Date().toTimeString().slice(0,8); hist.push(t+' '+s); if(hist.length>5) hist.shift(); ss(KL,hist); VP.log('HEAL '+s); };
+  const ovIds=['book','box','ward','result','hopResult','gmenu','settings','daily','drop','hop','golf'];
+  const vis=id=>{ const e=document.getElementById(id); return !!e&&!e.hidden&&e.style.display!=='none'; };
+  const idle=()=>vis('menu')&&!ovIds.some(vis);
+  const guard=()=>ss(KG)||{orient:'',ts:0,count:0,hist:[],failed:''};
+  function reload(){
+    const g=guard(), o=cls(), t=now(); g.hist=(g.hist||[]).filter(x=>t-x<120000);
+    if(g.failed===o){ dec('suppressed (reload did not fix '+o+')'); return stop(); }
+    if(t-((g.at||{})[o]||0)<15000){ dec('suppressed (same orient within 15s)'); return stop(); }
+    if(g.hist.length>=3){ dec('suppressed (3 reloads in 2min)'); return stop(); }
+    g.hist.push(t); (g.at=g.at||{})[o]=t; g.orient=o; g.ts=t; g.count=(g.count||0)+1; g.gap=gapH(); ss(KG,g);
+    dec('reloading '+o+' inner '+innerWidth+'x'+innerHeight+' outer '+outerWidth+'x'+outerHeight);
+    let c='#CBDB8C'; try{ c=window.__yardEdge&&window.__yardEdge()||c; }catch(e){}
+    const v=document.createElement('div'); v.style.cssText='position:fixed;inset:0;z-index:2147483600;background:'+c+';opacity:0;transition:opacity .15s ease;pointer-events:all';
+    document.body.appendChild(v); requestAnimationFrame(()=>{ v.style.opacity='1'; });
+    setTimeout(()=>{ (window.__healReload||(()=>location.reload()))(); },170);
+    stop(); busy=true; setTimeout(()=>{ busy=false; v.remove(); },2500); // only reached if the reload did not happen
+  }
+  function stop(){ pending=false; clearInterval(pt); pt=0; }
+  function check(){
+    if(busy) return;
+    if(!VP.standalone()||!rotated||now()-rotT<1000) return;
+    if(gapH()<40){ if(pending) dec('gap gone, cancelled'); stop(); return; }
+    if(!idle()){ if(!pending){ pending=true; dec('deferred (not home, gap '+gapH()+')'); pt=setInterval(check,500); } return; }
+    if(!pending) dec('detected gap '+gapH());
+    reload();
+  }
+  function rot(){ const c=cls(); if(c!==lastCls){ lastCls=c; rotated=true; rotT=now(); dec('rotation -> '+c); }
+    if(rotated){ for(const d of [1050,2000]) setTimeout(check,d); } }
+  addEventListener('resize',rot); addEventListener('orientationchange',()=>{ rot(); });
+  try{ if(screen.orientation) screen.orientation.addEventListener('change',rot); }catch(e){}
+  // after a heal reload: did it work? Same gap again means stop trying for this orientation.
+  setTimeout(()=>{ const g=guard(); if(g.ts&&now()-g.ts<20000&&VP.standalone()){ if(gapH()>=40&&g.orient===cls()){ g.failed=g.orient; ss(KG,g); dec('reload did not fix gap '+gapH()+', giving up'); } else { dec('reload ok, gap '+gapH()); if(g.failed){ g.failed=''; ss(KG,g); } } } },1500);
+  const api={logs:()=>hist.slice(),check,idle,pending:()=>pending}; window.__heal=api; return api;
 })();
 </script>
 <script>
@@ -7369,7 +7385,9 @@ function snap(){
   L.push(yv?'yard view '+wh(yv.W,yv.H)+' s '+r0(yv.s)+' '+(yv.land?'landscape':'portrait'):'yard view n/a');
   L.push('--- events (ms, inner, vv, client)');
   for(const e of log) L.push(e);
-  L.push('--- VP choice log');
+  L.push('--- heal decisions');
+  for(const e of HEAL.logs()) L.push(e);
+  L.push('--- VP log');
   for(const e of VP.logs()) L.push(e);
   return L.join('\n');
 }
@@ -7382,7 +7400,7 @@ function note(ev){ if(!on) return; const vv=window.visualViewport, de=document.d
 const EVS=['resize','orientationchange','scroll'];
 function enable(){ if(on) return; on=true;
   panel=document.createElement('div'); panel.id='diagPanel';
-  panel.style.cssText='position:fixed;z-index:2147483000;left:env(safe-area-inset-left,0px);top:env(safe-area-inset-top,0px);max-width:calc(100vw - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));box-sizing:border-box;background:rgba(0,0,0,.62);color:#e8ffe8;font:11px/1.3 ui-monospace,Menlo,monospace;padding:4px 6px;pointer-events:none;white-space:pre;overflow:hidden';
+  panel.style.cssText='position:fixed;z-index:2147483000;left:max(4px,env(safe-area-inset-left,0px));top:max(4px,env(safe-area-inset-top,0px));max-width:calc(100% - 8px - env(safe-area-inset-left,0px) - env(safe-area-inset-right,0px));max-height:calc(100% - 20px);overflow:auto;-webkit-overflow-scrolling:touch;box-sizing:border-box;background:rgba(0,0,0,.62);color:#e8ffe8;font:11px/1.3 ui-monospace,Menlo,monospace;padding:4px 6px;pointer-events:auto;white-space:pre';
   const bar=document.createElement('div'); bar.style.cssText='display:flex;gap:8px;justify-content:flex-end;pointer-events:none';
   const mk=(t,fn)=>{ const x=document.createElement('button'); x.type='button'; x.textContent=t; x.style.cssText='pointer-events:auto;font:11px ui-monospace,Menlo,monospace;color:#fff;background:rgba(255,255,255,.2);border:1px solid #fff8;border-radius:4px;padding:1px 7px;min-height:20px'; x.addEventListener('click',e=>{ e.stopPropagation(); fn(x); }); return x; };
   bar.appendChild(mk('copy',x=>{ const t=lastText||snap(); const ok=()=>{ x.textContent='copied'; setTimeout(()=>{ x.textContent='copy'; },1200); };
