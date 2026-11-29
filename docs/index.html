@@ -5243,24 +5243,36 @@ const fbW=()=>Math.max(44,Math.min(72,0.13*S)), fbR=()=>Math.max(22,fbW()/2+4);
 function dropFbRoll(){
   fbx=null; if(!lv||(levelNo===1&&st0(diff).cleared===0)||!L.found.roll()) return;
   const hw=fbW()/2/S, st=lv.start, pad=hw+0.04;
-  for(let k=0;k<120;k++){
-    const x=rf(pad,BW-pad), y=rf(pad,BH-hw-0.1);
+  // reachable spot: near the fall path of the level's own solution (between the treat's start and Lulu's mouth), else anywhere in the field
+  let traj=[]; try{ const r=lv.solution&&simulate(lv,lv.solution,'gen'); if(r&&r.traj) traj=r.traj.filter(q=>q.y>st.t.y+0.2&&q.y<MOUTH_Y-0.15&&q.x>0&&q.x<BW); }catch(e){}
+  for(let k=0;k<480;k++){
+    let x,y; const near=traj.length&&k<360;
+    if(near){ const q=traj[Math.floor(Math.random()*traj.length)], a=Math.random()*6.283, d=rf(0.04,0.1+0.16*k/360); x=q.x+Math.cos(a)*d; y=q.y+Math.sin(a)*d; if(x<pad||x>BW-pad||y<pad||y>BH-hw-0.1) continue; }
+    else { x=rf(pad,BW-pad); y=rf(pad,BH-hw-0.1); }
     if(dist(x,y,st.t.x,st.t.y)<0.24+hw) continue;
     if(st.ropes.some(r=>dist(x,y,r.ax,r.ay)<0.12+hw||r.nodes.some(n=>dist(x,y,n.x,n.y)<0.1+hw))) continue;
     if(st.pins.some(q=>dist(x,y,q.x,q.y)<PIN_R+hw+0.06)) continue;
     if(lv.hearts.some(h=>dist(x,y,h.x,h.y)<0.1+hw)) continue;
     if(lv.spikes.some(sp=>segDist(x,y,sp.x1,sp.y1,sp.x2,sp.y2)<0.1+hw)) continue;
     if(Math.abs(x-lv.mouth)<0.26&&y>1.0) continue;
-    fbx={x,y,age:0,die:null,seed:Math.random()*6.28}; return;
+    fbx={x,y,age:0,die:null,seed:Math.random()*6.28,near}; return;
   }
+}
+// collected by: a tap on it, the treat touching it (checked every physics step), or a swipe passing through it
+function dropFbGet(){
+  if(!fbx||fbx.die!=null) return; const cx=X(fbx.x), cy=Y(fbx.y);
+  if(L.found.collect()){ fbx.die=0.25; for(let i=0;i<N(14);i++) fxs.push({k:'spark',x:cx,y:cy,vx:rf(-170,170),vy:rf(-190,60),life:0,max:rf(0.5,0.8),size:rf(3,6)}); }
 }
 function dropTap(e){
   const t=tapAt; tapAt=null; if(!t||!fbx||fbx.die!=null||!s) return;
   if(Math.hypot(e.clientX-t.x,e.clientY-t.y)>12||performance.now()-t.t>700) return;
   const cx=X(fbx.x), cy=Y(fbx.y), R=fbR();
   if(Math.hypot(e.clientX-cx,e.clientY-cy)>R||Math.hypot(t.x-cx,t.y-cy)>R) return;
-  if(L.found.collect()){ fbx.die=0.25; for(let i=0;i<N(14);i++) fxs.push({k:'spark',x:cx,y:cy,vx:rf(-170,170),vy:rf(-190,60),life:0,max:rf(0.5,0.8),size:rf(3,6)}); }
+  dropFbGet();
 }
+const dropFbBoxR=()=>fbR()/S*0.8; // board units (the box is not an obstacle; this is only its pickup size)
+function dropFbTreat(){ if(fbx&&fbx.die==null&&s&&dist(fbx.x,fbx.y,s.t.x,s.t.y)<TREAT_R+dropFbBoxR()) dropFbGet(); }
+function dropFbSwipe(q,p){ if(fbx&&fbx.die==null&&s&&segDist(fbx.x,fbx.y,q.x,q.y,p.x,p.y)<dropFbBoxR()+0.01) dropFbGet(); }
 function start(d){ diff=d; fbx=null; window.activeGame='drop'; L.music.setTrack('drop'); L.ach.played('drop'); showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
 function newLevel(){
   fbx=null; $('result').hidden=true; $('making').hidden=false; state='idle';
@@ -5342,7 +5354,8 @@ cv.addEventListener('pointermove',e=>{ if(!down) return;
   const c=L.samples(e)||[e], now=performance.now();
   for(let n=0;n<c.length;n++){ const ev=c[n], p={...toBoard(ev.clientX,ev.clientY),t:c.length>1?ev.timeStamp:now}, q=swipe[swipe.length-1];
     swipe.push(p); if(swipe.length>40) swipe.shift();
-    if(state==='play'&&q) cutSeg(q,p); }
+    if(state==='play'&&q) cutSeg(q,p);
+    if(q) dropFbSwipe(q,p); }
 });
 const up=()=>{ down=false; };
 cv.addEventListener('pointerup',e=>{ up(); dropTap(e); }); cv.addEventListener('pointercancel',()=>{ up(); tapAt=null; });
@@ -5357,7 +5370,7 @@ function frame(now){
     while(acc>=DT*0.75){ acc-=DT;
       if(state==='won') break;
       step(s,true);
-      if(state==='play'){ const r=check(s,lv);
+      if(state==='play'){ dropFbTreat(); const r=check(s,lv);
         while(s.events.length){ const e=s.events.shift(); if(e==='heart'){ const n=s.hearts.filter(h=>h.got).length; L.sfx.heart(n); updateHud(); const h=s.hearts.filter(h=>h.got).pop(); for(let k=0;k<N(8);k++) fxs.push({k:'spark',x:X(h.x),y:Y(h.y),vx:rf(-120,120),vy:rf(-120,120),life:0,max:0.5,size:rf(4,7)}); } else if(e==='grab'){ L.sfx.twang(); dr.grabs++; L.ach.unlock('grab_bag'); if(dr.grabs>=2) L.ach.unlock('ring_leader'); } }
         if(r==='win') finish('won'); else if(r==='spike') finish('spike'); else if(r==='out') finish('out');
       }
