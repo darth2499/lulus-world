@@ -113,15 +113,16 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 #menu>.portrait,#menu>h1,#offlineNote{display:none}
 /* Japanese: Hiragino Sans has real heavy weights, so the 800-900 inked headings stay bold (the rounded Maru Gothic only has one) */
 html:lang(ja){--jp:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic","Noto Sans JP","Hiragino Maru Gothic ProN"}
-/* Japanese: wrap at the zero-width spaces _t puts between phrases, and anywhere if a phrase alone is too long */
-html:lang(ja) body{word-break:keep-all;overflow-wrap:anywhere}
+/* Japanese: running text wraps only at the zero-width spaces _t puts between phrases (strict kinsoku: no 。、！？ー or small kana at a line start),
+   and anywhere only as a last resort if a phrase alone is too long. Labels (titles, buttons, tabs, chips...) never wrap: see FIT_SEL in the script. */
+html:lang(ja) body{word-break:keep-all;overflow-wrap:anywhere;line-break:strict;text-wrap:pretty}
+html:lang(ja) :is(#toast,.y-bubble,.ik-bubble,#dailyT,#dailyN,.ach-ds,.bk-list .ds,.pk-intro,.room small,#resultText,#hopText,.wd-cap,.set-row small,#golfStats){text-wrap:balance}
 html:lang(ja) .bk-ch h3{font-size:18px}
 html:lang(ja) .room .best span{font-size:10px;letter-spacing:.04em;text-transform:none}
 html:lang(ja) .room .tag,html:lang(ja) .ach-lbl,html:lang(ja) .wd-count,html:lang(ja) .bx-skip{letter-spacing:.04em;text-transform:none}
 html:lang(ja) .bx-rar{letter-spacing:.1em}
-/* Japanese item names have no spaces and can be long (パイロットサングラス): let them wrap onto two balanced lines instead of being cut off */
-html:lang(ja) .bx-card b{white-space:normal;text-overflow:clip;font-size:10.5px;line-height:1.15;text-wrap:balance}
-html:lang(ja) .bx-big b{white-space:normal;text-overflow:clip;text-wrap:balance}
+/* Japanese item names have no spaces and can be long (パイロットサングラス): one line, shrunk to fit by fitLabels instead of being cut off */
+html:lang(ja) .bx-card b,html:lang(ja) .bx-big b{text-overflow:clip}
 /* ----- picker screens (Fetch rooms, Treat Drop levels, Paw Putt modes): inked cards over the softly blurred, dimmed yard ----- */
 #menu.pickmode #yard>*{visibility:hidden}
 #menu.pickmode #yard>#yScene,#menu.pickmode #yard>#yCv,#menu.pickmode #yard>#yFx,#menu.pickmode #yard>#yGlow,#menu.pickmode #yard>#yTint,#menu.pickmode #yard>#yRain{visibility:visible;filter:blur(5px);transform:scale(1.06)}
@@ -208,7 +209,7 @@ table.card9 .blank{opacity:.3}
 #golfPaper{grid-auto-rows:max-content} /* scorecard tables must not be squashed together when the card is shorter than its content (short landscape screens): it scrolls instead */
 #golfPaper .row{position:sticky;bottom:-14px;z-index:1;background:var(--cream);padding:6px 10px 4px;border-radius:12px} /* the buttons stay reachable while a tall card scrolls */
 @media (max-height:460px){#golfPaper{padding:8px 10px;gap:5px}#golfPaper h3{font-size:19px}#golfPaper .big{font-size:24px}table.card9 th,table.card9 td{height:21px;padding:1px 0}}
-.mk{display:inline-grid;place-items:center;min-width:20px;height:20px;box-sizing:border-box;line-height:1}
+.mk{display:inline-grid;place-items:center;white-space:nowrap;min-width:20px;height:20px;box-sizing:border-box;line-height:1}
 .mk.bird,.mk.eag,.mk.ace{border:1.8px solid var(--ink);border-radius:50%}
 .mk.eag,.mk.ace{box-shadow:0 0 0 1.6px var(--cream),0 0 0 3px var(--ink);margin:0 1px}
 .mk.ace{background:var(--gold)}
@@ -339,7 +340,7 @@ table.card9 .blank{opacity:.3}
 .st{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px 7px 7px;border-radius:14px;background:var(--cream);border:2px solid var(--ink);box-shadow:0 2px 0 var(--ink);transform:rotate(var(--rot,0deg))}
 .st .bdg{width:44px;height:44px}
 .st .bdg svg{width:26px;height:26px}
-.st .tx{min-width:0;display:grid;gap:1px}
+.st .tx{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1px}
 .st b{font:900 15px/1.15 var(--body)}
 .st .ds{font:800 12px/1.25 var(--body);opacity:.72}
 .st .dt,.st .pr{font:900 10px/1.2 var(--body);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:var(--lav-d);margin-top:1px}
@@ -485,7 +486,9 @@ table.card9 .blank{opacity:.3}
   .wd-grid{--gap:6px}
   .wd-cap{min-height:2.6em}
 }
-@media (max-width:359px){.wd-count{display:none}.wd-grid{--gap:7px}.wd-tab svg{width:20px;height:20px}}
+@media (max-width:359px){.wd-count{display:none}.wd-grid{--gap:7px}.wd-tab svg{width:20px;height:20px}
+  /* a smaller photo leaves the caption wide enough for whole phrases (アメリカ独立記念日) instead of 5 characters a line */
+  .wd-photo{height:min(27vh,150px)}.wd-cap{padding:7px 9px;font-size:12px}.wd-cap b{font-size:14px}}
 /* mystery box */
 #box{position:fixed;inset:0;z-index:1001;display:flex;align-items:center;justify-content:center;color:var(--cream);overflow:hidden;touch-action:manipulation;
   background:radial-gradient(circle at 50% 36%,var(--lav) 0,var(--lav-d) 52%,var(--ink) 100%)}
@@ -578,7 +581,7 @@ table.card9 .blank{opacity:.3}
 #yard .y-tile:active,#yard .y-tile:focus-visible{background:#E6DDFB!important}
 #yard .y-tile:active{transform:translateY(4px);box-shadow:0 0 0 #2E2620}
 #yard .y-tile svg{width:40px;height:40px;flex:none}
-#yard .y-tile b{font-weight:800;overflow-wrap:anywhere}
+#yard .y-tile b{font-weight:800;max-width:100%}
 #yard .y-tile i{font-style:normal;font-size:11px;opacity:.65;min-height:12px}
 @media (max-height:700px){#menu{--th:84px}#yard .y-tile svg{width:32px;height:32px}#yard .y-tile{font-size:12px}}
 @media (max-width:350px){#yard .y-tile{font-size:11px}.y-title{font-size:15px}}
@@ -1615,7 +1618,7 @@ I18N.ja={
 // ===== JAPANESE STRINGS END =====
 let LANG='en';
 try{ const sv=localStorage.getItem('luluLang'); if(sv==='en'||sv==='ja') LANG=sv; else if(/^ja/i.test((navigator.languages&&navigator.languages[0])||navigator.language||'')) LANG='ja'; }catch(e){}
-// Japanese has no spaces, so mark phrase breaks with zero-width spaces (after punctuation, after a particle that follows kanji/katakana unless it starts a word like です or はねる, and between a kanji word and katakana);
+// Japanese has no spaces, so mark phrase breaks with zero-width spaces (after punctuation, after a particle that follows kanji/katakana unless it starts a word like です or はねる, and between a kanji word and a katakana word);
 // with word-break:keep-all (see the CSS) lines then wrap between phrases instead of mid-word.
 const jaBrkMemo=new Map();
 function jaBreaks(s){
@@ -1626,13 +1629,21 @@ function jaBreaks(s){
   r=s.replace(/([、。！？])(?=[^\s\u200b」）、。！？…])/g,'$1\u200b')
      .replace(/([\u30a1-\u30ff\u4e00-\u9fff0-9A-Za-z}）」])(を|に(?![げじ])|で(?![すきもしるた])|が(?![んるりらっれろ])|は(?![ねなじしい])|の(?![るぼ])|へ|も(?![うらっ])|と(?![うっどれりますさしせそ]))(?=[\u3041-\u30ff\u4e00-\u9fff0-9「])/g,'$1$2\u200b')
      .replace(/([\u4e00-\u9fff]{2})(?=[\u30a1-\u30fa])/g,'$1\u200b')
+     .replace(/([\u30a1-\u30fa\u30fc]{3,})(?=[\u4e00-\u9fff]{2})/g,'$1\u200b') // アメリカ|独立記念日
      // never leave a phrase of one or two characters on its own (屋根の上, {name}の章)
      .split('\u200b').reduce((a,p)=>a.length&&p.length<=2?(a[a.length-1]+=p,a):(a.push(p),a),[]).join('\u200b');
   jaBrkMemo.set(s,r); return r;
 }
+// Never break between a closing bracket and its particle (（12月25日）に) or inside a ・ compound (トリック・オア・トリート): word joiners glue them.
+// (A break before an opening bracket stays allowed: クリスマス / （12月25日）に遊ぶ。)
+const jaGlue=s=>s.replace(/([）」』】])(?=[^\s\u200b\u2060、。！？）」』】…ー・：])/g,'$1\u2060').replace(/([^\s\u200b\u2060])・(?=[^\s\u200b])/g,'$1\u2060・\u2060');
+// Keys whose Japanese is running text (descriptions, hints, bubbles, toasts, result lines) may wrap between phrases.
+// Every other key is a label (titles, names, buttons, tabs, chips, counters, aria text): no break points at all, and the label elements stay on one line (FIT_SEL).
+const JA_SENT=/\.(desc|hint|tag|intro|text|canvas|toast|offline|fail|blurb\.\w+)$|^(yard\.(say|hol)\.|hop\.(res|fall)|daily\.(title|many)$|book\.box\.none$|ward\.(hint|locked|locked\.hol|cleared|off)$|ach\.tapbook$|drop\.card\.sub$|golf\.res\.helped\.sub$)/;
+const jaLabel=key=>!JA_SENT.test(key);
 function _t(key,vars){
   let s=I18N[LANG]&&I18N[LANG][key]; if(s==null||s==='') s=I18N.en[key]; if(s==null) s=key;
-  if(LANG==='ja'&&I18N.ja[key]) s=jaBreaks(s);
+  if(LANG==='ja'&&I18N.ja[key]) s=jaGlue(jaLabel(key)?s.replace(/\u200b/g,''):jaBreaks(s));
   return vars?String(s).replace(/\{(\w+)\}/g,(m,k)=>vars[k]!=null?vars[k]:m):s;
 }
 const langHooks=[];
@@ -1643,7 +1654,44 @@ function applyLang(root){
   each('[data-i18n-aria]',e=>e.setAttribute('aria-label',_t(e.getAttribute('data-i18n-aria'))));
   each('[data-i18n-title]',e=>e.setAttribute('title',_t(e.getAttribute('data-i18n-title'))));
 }
-function setLang(l){ if(l!=='en'&&l!=='ja') return; LANG=l; try{ localStorage.setItem('luluLang',l); }catch(e){} const sel=document.getElementById('setLang'); if(sel) sel.value=l; applyLang(); for(const f of langHooks){ try{ f(); }catch(e){} } }
+function setLang(l){ if(l!=='en'&&l!=='ja') return; LANG=l; try{ localStorage.setItem('luluLang',l); }catch(e){} const sel=document.getElementById('setLang'); if(sel) sel.value=l; applyLang(); for(const f of langHooks){ try{ f(); }catch(e){} } fitLabels(); }
+// ----- Japanese labels: one line, never broken; if a label doesn't fit its box, its font steps down (to 62%) until it does -----
+// Re-fitted when a label's text changes, when it is added or first shown (ResizeObserver), on rotation/resize and on a language change.
+const FIT_SEL=['.ik-btn','#roomName','#making','#golfMaking','.hud .label','#dropLabel','.y-tt','#yard .y-tile b','#yard .y-pill','.pk-title','.room>b','.room .best span','#golfStats',
+  '#setTitle','.set-lbl','.ik-sw span','#gmTitle','#resultTitle','#hopTitle','#hopBestText','#golfIntro','#golfBannerT','#golfBannerS','#golfPaper h3','#golfPaper .big','#golfPaper .prev','#golfPaper .newbest','#golfPaper th',
+  '.bk-title','.bk-ch h3','.bk-cnt','.bk-all','.bk-pn','.bk-list b','.bk-tab .tl','.bk-list .dt','.bk-list .pr','.wd-title','.wd-count','.wd-tab small','.bx-skip','.bx-new','.bx-rar','.bx-nm','.bx-ct','.bx-card b','.bx-big b','.ach-lbl','.ach-nm'].join(',');
+const fitLabels=(()=>{
+  const st=document.createElement('style'); st.textContent='html:lang(ja) :is('+FIT_SEL+'){white-space:nowrap;overflow-wrap:normal}'; document.head.appendChild(st);
+  const keyOf=new WeakMap(), seen=new WeakSet(), dirty=new Set(); let raf=0;
+  const ro=typeof ResizeObserver==='function'?new ResizeObserver(es=>{ for(const e of es) mark(e.target); }):null;
+  // fitted before the next paint; the timer covers a page that starts in the background (no animation frames there)
+  function mark(e){ dirty.add(e); if(!raf){ raf=requestAnimationFrame(run); setTimeout(()=>{ if(raf){ cancelAnimationFrame(raf); run(); } },150); } }
+  function watch(e){ if(!seen.has(e)){ seen.add(e); if(ro) ro.observe(e); } mark(e); }
+  function scan(root){ if(root.nodeType!==1) return; if(root.matches(FIT_SEL)) watch(root); root.querySelectorAll(FIT_SEL).forEach(watch); }
+  // does the text stick out of its own box or out of its parent's content box?
+  function over(e){
+    if(e.scrollWidth>e.clientWidth+1&&getComputedStyle(e).display!=='inline') return true;
+    const p=e.parentElement; if(!p) return false; const r=e.getBoundingClientRect(), q=p.getBoundingClientRect(), ps=getComputedStyle(p);
+    return r.right>q.right-parseFloat(ps.borderRightWidth)-parseFloat(ps.paddingRight)+1||r.left<q.left+parseFloat(ps.borderLeftWidth)+parseFloat(ps.paddingLeft)-1;
+  }
+  function fit(e){
+    if(!e.isConnected) return;
+    if(LANG!=='ja'){ if(e.dataset.fit){ e.style.fontSize=''; delete e.dataset.fit; } keyOf.delete(e); return; }
+    if(!e.getClientRects().length) return; // hidden: the ResizeObserver brings it back when shown
+    const p=e.parentElement, k=e.textContent+'|'+(p?p.clientWidth:0)+'|'+innerWidth+'x'+innerHeight;
+    if(keyOf.get(e)===k) return;
+    e.style.fontSize=''; delete e.dataset.fit; const base=parseFloat(getComputedStyle(e).fontSize)||12, min=Math.max(8,base*0.62); let fs=base;
+    while(fs>min&&over(e)){ fs=Math.max(min,fs*0.94); e.style.fontSize=fs.toFixed(2)+'px'; e.dataset.fit='1'; }
+    keyOf.set(e,k);
+  }
+  function run(){ raf=0; const l=[...dirty]; dirty.clear(); for(const e of l) try{ fit(e); }catch(err){} }
+  function all(){ document.querySelectorAll(FIT_SEL).forEach(e=>{ keyOf.delete(e); watch(e); }); }
+  new MutationObserver(ms=>{ for(const m of ms){ const t=m.target.nodeType===1?m.target:m.target.parentElement; if(t){ const l=t.closest(FIT_SEL); if(l) watch(l); } for(const n of m.addedNodes) scan(n); if(ro) for(const n of m.removedNodes) if(n.nodeType===1&&!n.isConnected){ const l=n.matches(FIT_SEL)?[n,...n.querySelectorAll(FIT_SEL)]:n.querySelectorAll(FIT_SEL); for(const e of l) if(seen.has(e)){ seen.delete(e); ro.unobserve(e); } } } })
+    .observe(document.documentElement,{childList:true,subtree:true,characterData:true});
+  addEventListener('resize',()=>{ if(LANG==='ja') all(); });
+  if(document.readyState==='loading') addEventListener('DOMContentLoaded',all); else all();
+  return all;
+})();
 const i18nMissing=()=>Object.keys(I18N.en).filter(k=>!I18N.ja||I18N.ja[k]==null||I18N.ja[k]==='');
 // Display fonts (the Google font has no Japanese glyphs, so system Japanese fonts follow it) and canvas text wrapping that also copes with text without spaces
 const JP_FONTS='"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic","Noto Sans JP"';
@@ -5035,7 +5083,7 @@ if('serviceWorker' in navigator && document.querySelector('link[rel="manifest"]'
     navigator.serviceWorker.addEventListener('controllerchange',()=>{ if(!hadController||swReloading) return; swReloading=true; location.reload(); });
   $('updateBtn').addEventListener('click',()=>{ $('updateBtn').textContent=_t('update.updating'); navigator.serviceWorker.getRegistration().then(r=>{ if(r&&r.waiting) r.waiting.postMessage('skipWaiting'); }); });
 }
-window.LuluShared={audioState:()=>({state:ac?ac.state:'none',musicTimer:!!music.timer,musicOn,muted}),_audioDbg:{get ac(){ return ac; },rebuild:()=>{ lastRebuild=0; rebuildAudio(); }},t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
+window.LuluShared={audioState:()=>({state:ac?ac.state:'none',musicTimer:!!music.timer,musicOn,muted}),_audioDbg:{get ac(){ return ac; },rebuild:()=>{ lastRebuild=0; rebuildAudio(); }},t:_t,get lang(){ return LANG; },setLang,applyLang,onLang:f=>langHooks.push(f),i18nMissing,I18N,fitSel:FIT_SEL,fitLabels,get lite(){ return lite; },setLite,dprCap,fontB:FONT_B,fontD:FONT_D,wrapText,settings:setw,found:FB,fetchBox:()=>fbox,music,ach,scrapbook,loop:Loop,later:Later,gameMenu:gm,samples,dogSprite,yardDebug:o=>yard.debug(o),holidayOn,exactHolidayOn,curHol,fakeDate:setFake,refreshFest,yardRefresh:()=>yard.refresh(),drawFace,drawTail,drawLulu,anchors:lkAnchors,layerHooks:lkHooks,spriteScale:LK,dress,mbox,wardrobe,FUR,sfx,audio,showMenu,toast,rng,clamp,getTime:()=>time};
 window.poodleForce=o=>{ o=o||{}; if(o.wind!=null){ wind=o.wind; windA=wind*WIND_K; } if(o.hx!=null) dog.hx=o.hx; if(o.hz!=null) dog.hz=o.hz; ball.T=0.5; launch.vx=0; launch.vy=0; launch.vz=1;
   dog.plan={kind:o.kind||'catch',ox:0,dx:o.dx||0,j:0,yT:o.yT!=null?o.yT:MOUTH_Y+0.2,fp:o.fp!=null?o.fp:3}; ball.phase='flight'; ball.t=ball.T; resolve(); };
 window.poodleDebug=()=>({ball:{x:ball.x,y:ball.y,z:ball.z},hx:dog.hx,hz:dog.hz,windA,phase:ball.phase,f,horizon,W,H,toast:$('toast').textContent,streak});
