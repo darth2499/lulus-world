@@ -90,6 +90,8 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .hearts svg{width:22px;height:20px}
 .hearts svg path{fill:var(--paper);stroke:var(--ink);stroke-width:1.700;stroke-linejoin:round}
 .hearts svg.got path{fill:var(--pink)}
+.lives svg{width:22px;height:21px}.lives svg path{fill:var(--paper);opacity:.55}.lives svg.got path{fill:#F2A65A;opacity:1}
+#resultText{white-space:pre-line}
 #dropLabel{font:900 17px/1.1 var(--body)}
 #result,#hopResult,#gmenu,#settings,#daily{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--scrim);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:0 max(16px,var(--sar)) 0 max(16px,var(--sal))}
 .card{padding:20px 24px;display:grid;gap:12px;justify-items:center;width:min(100%,320px);max-height:calc(100% - 24px);overflow-y:auto;text-align:center}
@@ -140,6 +142,9 @@ html:lang(ja) .bx-card b,html:lang(ja) .bx-big b{text-overflow:clip}
 .room small{grid-column:2;font:800 13px/1.3 var(--body);opacity:.68}
 .room .best{grid-row:1/3;grid-column:3;text-align:center;font:900 22px/1 var(--body);min-width:46px;padding:6px 10px;border:2px solid var(--ink);border-radius:12px;background:var(--lav-l);font-variant-numeric:tabular-nums}
 .room .best span{display:block;font:900 9px/1.2 var(--body);letter-spacing:.1em;text-transform:uppercase;opacity:.7;margin-top:2px}
+.pk-sub{grid-column:1/-1;justify-self:center;font:900 12px/1 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--cream);background:var(--ink);padding:6px 14px;border-radius:12px}
+html:lang(ja) .pk-sub{letter-spacing:.06em;text-transform:none}
+#drop-lives{--gi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cpath d=%22M12 21.500c-3.700 0-6.200-2.100-6.200-4.700 0-2.500 3-5.700 6.200-5.700s6.200 3.200 6.200 5.700c0 2.600-2.500 4.700-6.200 4.700zM3.400 9.800a2.100 2.800 0 1 0 .01 0zM8.400 4.200a2.100 2.800 0 1 0 .01 0zM15.600 4.200a2.100 2.800 0 1 0 .01 0zM20.600 9.800a2.100 2.800 0 1 0 .01 0z%22 fill=%22%23F2A65A%22 stroke=%22%232E2620%22 stroke-width=%221.600%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E");--ga:#FBDFAE}
 .room:hover{transform:translateY(-1px)}
 .room:active{transform:translateY(4px);box-shadow:0 0 0 var(--ink)}
 #fetchScreen{--ga:var(--g-fetch);--gi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Ccircle cx=%2212%22 cy=%2212%22 r=%229%22 fill=%22%23FFFDF6%22 stroke=%22%232E2620%22 stroke-width=%221.8%22/%3E%3Cpath d=%22M5.6 6c3.8 3.2 3.8 8.8 0 12M18.4 6c-3.8 3.2-3.8 8.8 0 12%22 fill=%22none%22 stroke=%22%232E2620%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E%3C/svg%3E")}#dropScreen{--ga:var(--g-drop);--gi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect x=%226.5%22 y=%228.5%22 width=%2211%22 height=%2212.5%22 rx=%223%22 fill=%22%23FFFDF6%22 stroke=%22%232E2620%22 stroke-width=%221.8%22/%3E%3Crect x=%225.5%22 y=%224.5%22 width=%2213%22 height=%224.5%22 rx=%221.8%22 fill=%22%23E2557A%22 stroke=%22%232E2620%22 stroke-width=%221.8%22/%3E%3Ccircle cx=%2210.5%22 cy=%2215%22 r=%221.6%22 fill=%22%23B5682F%22/%3E%3Ccircle cx=%2214.2%22 cy=%2212.8%22 r=%221.3%22 fill=%22%23B5682F%22/%3E%3C/svg%3E")}#golfScreen{--ga:var(--g-golf);--gi:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Cellipse cx=%2211%22 cy=%2219.5%22 rx=%228%22 ry=%222.8%22 fill=%22%23FFFDF6%22 stroke=%22%232E2620%22 stroke-width=%221.8%22/%3E%3Cpath d=%22M11 19V3.5%22 stroke=%22%232E2620%22 stroke-width=%221.8%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M11.5 3.8l7.5 3-7.5 3z%22 fill=%22%23E2557A%22 stroke=%22%232E2620%22 stroke-width=%221.6%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E")}
@@ -255,6 +260,8 @@ table.card9 .blank{opacity:.3}
   .pk-title{min-height:38px;font-size:17px}.pk-title svg{width:28px;height:28px}
   .pk-intro{font-size:12px;padding:5px 12px;max-width:min(100%,640px)}
   .rooms{grid-template-columns:repeat(3,minmax(0,1fr));width:min(100%,760px);gap:10px}
+  .pk-sub{padding:3px 11px;font-size:10px}#dropScreen .rooms{gap:6px}#dropScreen .room{padding:6px 9px}#dropScreen .room .best{margin-top:2px;padding:2px 8px}
+  #drop-lives{grid-column:1/-1;grid-template-columns:34px 1fr auto;align-items:center}#drop-lives small{grid-column:2}#drop-lives .best{grid-row:1/3;grid-column:3;margin:0}
   .room{grid-template-columns:34px 1fr;gap:2px 8px;padding:8px 10px;align-items:start}
   .room::before{width:34px;height:34px;grid-row:1}
   .room b{font-size:16px}.room small{font-size:11px;grid-column:1/-1}
@@ -635,6 +642,7 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
 <canvas id="drop" hidden data-i18n-aria="drop.canvas" aria-label="Treat Drop: swipe across a rope to cut it"></canvas>
 <div class="hud" id="dropHud" hidden>
   <div class="ik-chip pill"><div class="label" id="dropDiff"></div><div id="dropLabel"></div></div>
+  <div class="ik-chip pill hearts lives" id="dropLives" hidden aria-label="Lives left"></div>
   <div class="ik-chip pill hearts" id="dropHearts" data-i18n-aria="drop.hearts.aria" aria-label="Hearts collected"></div>
 </div>
 <div class="bottom" id="dropBottom" hidden>
@@ -974,7 +982,12 @@ const I18N={en:{
   "ward.hint":"Tap an item to dress Lulu. Tap it again to take it off.","ward.locked":"{rar} {cat}. Not found yet. Keep opening mystery boxes!","ward.locked.hol":"{rar} {cat}. {hint}","ward.off":"{name} taken off",
   "ward.tab.new":"{name}, has new items","ward.tile":"{name}, {rar}","ward.tag.owned":"{n} owned","ward.tag.worn":"worn","ward.tag.new":"new","ward.tile.locked":"Not found yet, {rar}",
   "ward.count":"{n} / {total} collected","ward.new":"NEW",
-  "daily.title":"Lulu’s daily box is here!","daily.many":"You have {n} daily boxes","daily.open":"Open","daily.later":"Later"
+  "daily.title":"Lulu’s daily box is here!","daily.many":"You have {n} daily boxes","daily.open":"Open","daily.later":"Later",
+  // Treat Drop modes
+  "drop.mode.endless":"Endless","drop.mode.lives":"3 Lives","drop.lives.title":"Survive the run","drop.lives.tag":"Three lives and levels that get harder as you go. Hearts are only a bonus.","drop.lives.best":"Best",
+  "drop.lives.aria":"Lives left: {n}","drop.res.over":"Run over","drop.res.newbest":"New best!",
+  "drop.blurb2.easy":"Big grab rings and a gentle swing. Learn to time the let-go.","drop.blurb2.medium":"Smaller rings, more spikes and a swing to time just right.","drop.blurb2.hard":"Tight rings, long swings, sometimes a chain of two.",
+  "drop.res.over.text":"Levels cleared: {n}\nHearts: {h} · Best: {b}","drop.res.lives.won":"Levels cleared: {n}. Lives left: {l}.","drop.res.lifelost":"Lost a life. Lives left: {l}."
 },ja:{}};
 // ===== JAPANESE STRINGS START =====
 I18N.ja={
@@ -1619,7 +1632,27 @@ I18N.ja={
   "catsing.collar":"首輪",
   "catsing.glasses":"メガネ",
   "catsing.tail":"しっぽリボン",
-  "catsing.boots":"靴"
+  "catsing.boots":"靴",
+  "drop.mode.endless":"エンドレス",
+  "drop.mode.lives":"ライフ3つ",
+  "drop.lives.title":"どこまで行ける？",
+  "drop.lives.tag":"ライフは\u200b3つ。\u200bステージは\u200bだんだん\u200b難しくなるよ。\u200bハートは\u200bおまけ。",
+  "drop.lives.best":"ベスト",
+  "drop.lives.aria":"残りライフ：{n}",
+  "drop.blurb2.easy":"大きな\u200bつかまりリングと\u200bゆるやかな\u200bゆれ。\u200b放す\u200bタイミングを\u200b覚えよう。",
+  "drop.blurb2.medium":"リングは\u200b小さめ、\u200bトゲも\u200b増えて、\u200bゆれの\u200bタイミングが\u200b大事。",
+  "drop.blurb2.hard":"せまい\u200bリングと\u200b大きな\u200bゆれ。\u200bリング2つの\u200b連続も。",
+  "drop.res.over":"ゲームオーバー",
+  "drop.res.newbest":"ベスト更新！",
+  "drop.res.over.text":"クリアした\u200bステージ：{n}\n集めた\u200bハート：{h}個\u200b　ベスト：{b}",
+  "drop.res.lives.won":"クリア数：{n}\u200b　残りライフ：{l}",
+  "drop.res.lifelost":"ライフを\u200b1つ\u200b失った。\u200b残りライフ：{l}",
+  "ach.lives_10.name":"ラッキーパウ",
+  "ach.lives_10.desc":"「ライフ3つ」で、\u200b1回の\u200bプレイで\u200b10ステージ\u200bクリアする。",
+  "ach.lives_25.name":"マラソンわんこ",
+  "ach.lives_25.desc":"「ライフ3つ」で、\u200b1回の\u200bプレイで\u200b25ステージ\u200bクリアする。",
+  "ach.lives_flawless.name":"ノーミス・ラン",
+  "ach.lives_flawless.desc":"「ライフ3つ」で、\u200bライフを\u200b1つも\u200b減らさず\u200b5ステージ\u200bクリアする。"
 };
 // ===== JAPANESE STRINGS END =====
 let LANG='en';
@@ -3169,7 +3202,10 @@ const ach=(()=>{
       ['replay_win','Encore','Replay a level you won, and win it again.'],
       ['new_level_skip','Picky Eater','Skip 10 levels with New level.',{g:10,s:'Not that one…'}],
       ['midnight_snack','Midnight Snack','Win a level between midnight and 4 am.'],
-      ['all_diffs','Taste Test','Win at least once on Easy, Medium and Hard.']],
+      ['all_diffs','Taste Test','Win at least once on Easy, Medium and Hard.'],
+      ['lives_10','Lucky Paws','Clear 10 levels in a single 3 Lives run.'],
+      ['lives_25','Marathon Pup','Clear 25 levels in a single 3 Lives run.'],
+      ['lives_flawless','Flawless Run','Clear 5 levels in a 3 Lives run without losing a life.']],
     hop:[
       ['first_bounce','First Bounce','Take your very first hop.'],
       ['m100','Up We Go','Reach 100 m.'],
@@ -5233,27 +5269,35 @@ const _t=L.t, N=n=>L.lite?Math.max(1,Math.ceil(n/2)):n; // N: effect counts are 
 const BW=1, BH=1.6, GRAV=2.4, DT=1/120, ITER=7, SEG=0.045, TREAT_R=0.034, MOUTH_Y=1.40, PIN_R=0.11, HEART_R=0.06;
 // Difficulty is a number d: Easy starts at 0, Medium at 1, Hard at 2. Clearing levels pushes d up within a tier,
 // approaching (never reaching) the next tier's start, so Easy at any level is never harder than Medium level 1.
+// Every knob below moves monotonically with d (counts round down, so they stay at or below the next tier's start until d reaches it).
 const TIER={easy:0,medium:1,hard:2};
 const ANCH={ // index 0..3 = Easy start, Medium start, Hard start, the ceiling Hard climbs toward
-  ropes:[[2,3],[2,3],[3,3],[3,4]], pins:[[0,1],[1,2],[2,2],[2,3]], spikes:[[1,1],[2,3],[3,4],[4,5]],
-  mouthR:[0.075,0.065,0.058,0.05], rob:[[0.05,0.3],[0.01,0.12],[0.005,0.05],[0.003,0.03]]};
+  ropes:[[2,3],[2,3],[3,3],[3,4]], pins:[[1,1],[1,2],[1,2],[2,3]], spikes:[[1,1],[2,3],[3,4],[4,5]],
+  mouthR:[0.125,0.11,0.095,0.08],
+  kick:[[0,0.25],[0.15,0.45],[0.3,0.65],[0.45,0.9]],               // how fast the treat is already swinging when the level starts (board widths per second)
+  ringR:[[0.12,0.2],[0.1,0.18],[0.085,0.16],[0.07,0.14]],  // grab-ring radius: big generous rings early, small precise ones late (a level picks one size in the range)
+  win:[0.18,0.15,0.13,0.12],                                    // every cut of the stored solution must tolerate this much timing error (seconds, total width)
+  swings:[0,0,1,1]};                                           // least swing reversals the solution path has (a treat that only drops straight is not a swinging level)
 const RAMP=40, RAMP_MAX=0.9;
 function levelD(diff,cleared){ return TIER[diff]+RAMP_MAX*(1-Math.exp(-cleared/RAMP)); }
 function paramsAt(d){
-  const i=Math.min(2,Math.floor(d)), u=d-i, lerp=(a,b)=>a+(b-a)*u;
-  // counts round down, so they stay at or below the next tier's starting counts until d reaches it
+  const i=Math.min(2,Math.floor(d)), u=d-i, lerp=(a,b)=>a+(b-a)*u, lr=k=>[lerp(ANCH[k][i][0],ANCH[k][i+1][0]),lerp(ANCH[k][i][1],ANCH[k][i+1][1])];
   const range=k=>[Math.floor(lerp(ANCH[k][i][0],ANCH[k][i+1][0])+1e-9),Math.floor(lerp(ANCH[k][i][1],ANCH[k][i+1][1])+1e-9)];
-  return {ropes:range('ropes'),pins:range('pins'),spikes:range('spikes'),mouthR:lerp(ANCH.mouthR[i],ANCH.mouthR[i+1]),
-    rob:[lerp(ANCH.rob[i][0],ANCH.rob[i+1][0]),lerp(ANCH.rob[i][1],ANCH.rob[i+1][1])],d};
+  return {ropes:range('ropes'),pins:range('pins'),spikes:range('spikes'),mouthR:lerp(ANCH.mouthR[i],ANCH.mouthR[i+1]),kick:lr('kick'),ringR:lr('ringR'),
+    win:lerp(ANCH.win[i],ANCH.win[i+1]),swings:Math.floor(lerp(ANCH.swings[i],ANCH.swings[i+1])+1e-9),
+    triv:Math.max(0,0.4-d*3), // chance that a level may be a plain "cut them all" warm-up: only the very first Easy levels
+    d};
 }
 const ri=(a,b)=>a+Math.floor(Math.random()*(b-a+1)), rf=(a,b)=>a+Math.random()*(b-a);
-const dist=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
-function segDist(px,py,ax,ay,bx,by){ const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy; let t=l?((px-ax)*dx+(py-ay)*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(px-ax-dx*t,py-ay-dy*t); }
+const dist=(ax,ay,bx,by)=>{ const dx=ax-bx, dy=ay-by; return Math.sqrt(dx*dx+dy*dy); };
+function segDist(px,py,ax,ay,bx,by){ const dx=bx-ax,dy=by-ay,l=dx*dx+dy*dy; let t=l?((px-ax)*dx+(py-ay)*dy)/l:0; t=Math.max(0,Math.min(1,t)); const ex=px-ax-dx*t, ey=py-ay-dy*t; return Math.sqrt(ex*ex+ey*ey); }
 function segHit(a,b,c,d){ const r1=(b.x-a.x)*(c.y-a.y)-(b.y-a.y)*(c.x-a.x), r2=(b.x-a.x)*(d.y-a.y)-(b.y-a.y)*(d.x-a.x), r3=(d.x-c.x)*(a.y-c.y)-(d.y-c.y)*(a.x-c.x), r4=(d.x-c.x)*(b.y-c.y)-(d.y-c.y)*(b.x-c.x); return r1*r2<0&&r3*r4<0; }
 
 let stats={}; try{stats=JSON.parse(localStorage.getItem('luluDropStats')||'{}')||{}}catch(e){stats={}}
 const saveStats=()=>{try{localStorage.setItem('luluDropStats',JSON.stringify(stats))}catch(e){}};
 const st0=d=>stats[d]||(stats[d]={cleared:0,hearts:0});
+const lst=()=>stats.lives||(stats.lives={best:0,hearts:0,runs:0}); // 3 Lives: best run (levels cleared, hearts as the tie-break) and the number of runs started
+const LIVES_D=k=>Math.min(2.9,k*0.15); // 3 Lives difficulty: Easy-feel on the first level, Medium by level 8, Hard by level 14
 
 // ---------- physics ----------
 function makeRope(ax,ay,tx,ty,slack){
@@ -5263,28 +5307,29 @@ function makeRope(ax,ay,tx,ty,slack){
 }
 const clone=o=>JSON.parse(JSON.stringify(o));
 function step(s,visual){
-  const t=s.t; s.time+=DT;
-  const vx=(t.x-t.px)*0.999, vy=(t.y-t.py)*0.999; t.px=t.x; t.py=t.y; t.x+=vx; t.y+=vy+GRAV*DT*DT;
-  for(const r of s.ropes){ if(r.cut>=0&&!visual) continue;
-    for(const n of r.nodes){ const nx=(n.x-n.px)*0.99, ny=(n.y-n.py)*0.99; n.px=n.x; n.py=n.y; n.x+=nx; n.y+=ny+GRAV*DT*DT; } }
+  const t=s.t, ropes=s.ropes, R=ropes.length, g=GRAV*DT*DT; s.time+=DT;
+  const vx=(t.x-t.px)*0.999, vy=(t.y-t.py)*0.999; t.px=t.x; t.py=t.y; t.x+=vx; t.y+=vy+g;
+  for(let q=0;q<R;q++){ const r=ropes[q]; if(r.cut>=0&&!visual) continue; const nd=r.nodes;
+    for(let i=0;i<nd.length;i++){ const n=nd[i], nx=(n.x-n.px)*0.99, ny=(n.y-n.py)*0.99; n.px=n.x; n.py=n.y; n.x+=nx; n.y+=ny+g; } }
   for(let k=0;k<ITER;k++){
-    for(const r of s.ropes){
-      if(r.cut>=0&&!visual) continue;
-      const nn=r.nodes.length, last=nn+1;
+    for(let q=0;q<R;q++){
+      const r=ropes[q]; if(r.cut>=0&&!visual) continue;
+      const nd=r.nodes, last=nd.length+1, rest=r.rest, rest2=rest*rest, cut=r.cut, wl=cut>=0?0:0.12;
       for(let i=0;i<last;i++){
-        if(i===r.cut) continue;
-        const a=i===0?null:r.nodes[i-1], b=i+1===last?t:r.nodes[i];
-        const axp=a?a.x:r.ax, ayp=a?a.y:r.ay, dx=b.x-axp, dy=b.y-ayp, d=Math.hypot(dx,dy);
-        if(d<=r.rest||d===0) continue;
-        const wa=a?1:0, wb=i+1===last?(r.cut>=0?0:0.12):1, w=wa+wb; if(!w) continue;
-        const f=(d-r.rest)/d/w;
-        if(a){ a.x+=dx*f*wa; a.y+=dy*f*wa; }
+        if(i===cut) continue;
+        const a=i===0?null:nd[i-1], b=i+1===last?t:nd[i];
+        const axp=a?a.x:r.ax, ayp=a?a.y:r.ay, dx=b.x-axp, dy=b.y-ayp, d2=dx*dx+dy*dy;
+        if(d2<=rest2) continue;
+        const wa=a?1:0, wb=i+1===last?wl:1, w=wa+wb; if(!w) continue;
+        const d=Math.sqrt(d2), f=(d-rest)/d/w;
+        if(a){ a.x+=dx*f; a.y+=dy*f; }
         b.x-=dx*f*wb; b.y-=dy*f*wb;
       }
     }
   }
-  for(let i=0;i<s.pins.length;i++){ const p=s.pins[i];
-    if(!p.used&&dist(p.x,p.y,t.x,t.y)<PIN_R){ p.used=true; const r=makeRope(p.x,p.y,t.x,t.y,1.0); r.born=s.time; r.pin=i; s.ropes.push(r); if(s.events) s.events.push('grab'); } }
+  const P=s.pins;
+  for(let i=0;i<P.length;i++){ const p=P[i];
+    if(!p.used&&dist(p.x,p.y,t.x,t.y)<(p.r||PIN_R)){ p.used=true; const r=makeRope(p.x,p.y,t.x,t.y,1.0); r.born=s.time; r.pin=i; ropes.push(r); if(s.events) s.events.push('grab'); } }
 }
 function check(s,lv){
   const t=s.t;
@@ -5299,26 +5344,35 @@ function applyPlan(s,plan){
     const at=r.pin<0?plan.cuts[i]:r.born+plan.pinCut[r.pin];
     if(s.time>=at) r.cut=Math.floor(r.nodes.length/2); }
 }
-// gen: run until the treat first falls through Lulu's mouth line; verify: play the level for real
-function simulate(lv,plan,mode){
-  const s=clone(lv.start); s.hearts=mode==='verify'?clone(lv.hearts):[];
-  const traj=[]; let usedPin=false;
-  for(let n=0;n<720;n++){
+// modes: gen = run until the treat first falls through Lulu's mouth line (positions every 3 steps, plus when the treat is free of every rope);
+// verify = play the level for real; quick = verify without hearts, giving up as soon as the treat has passed Lulu or after 3 s
+function simulate(lv,plan,mode,keepTraj,snap){ genStat.sims++; // snap: carry on from a snapshot (see snapAt) instead of from the start
+  const s=snap?clone(snap.s):clone(lv.start); if(!snap) s.hearts=mode==='verify'?clone(lv.hearts):[];
+  const gen=mode==='gen', quick=mode==='quick', traj=snap?snap.traj.slice():gen||keepTraj?[]:null, every=gen?3:6, lim=quick?400:720; let free=snap?snap.free:-1;
+  for(let n=snap?snap.n:0;n<lim;n++){
     applyPlan(s,plan); step(s,false);
-    if(n%3===0) traj.push({x:s.t.x,y:s.t.y});
-    if(s.pins.some(p=>p.used)) usedPin=true;
-    if(mode==='gen'){
-      const t=s.t; if(t.y>=MOUTH_Y&&t.y>t.py) return {land:t.x,traj,usedPin};
-      if(t.x<-0.3||t.x>BW+0.3) return {land:null,traj};
-    } else { const r=check(s,lv); if(r) return {result:r,hearts:s.hearts.filter(h=>h.got).length}; }
+    const t=s.t;
+    if(traj&&n%every===0){ traj.push({x:t.x,y:t.y}); if(gen){ if(s.ropes.every(r=>r.cut>=0)){ if(free<0) free=traj.length-1; } else free=-1; } }
+    if(gen){
+      if(t.y>=MOUTH_Y&&t.y>t.py) return {land:t.x,traj,free,pins:s.pins.filter(p=>p.used).length};
+      if(t.x<-0.3||t.x>BW+0.3) return {land:null,traj,free,pins:0};
+    } else {
+      const r=check(s,lv); if(r) return {result:r,hearts:s.hearts.filter(h=>h.got).length,got:s.hearts.map(h=>h.got),traj};
+      if(quick&&t.y>MOUTH_Y+lv.mouthR+0.05&&t.y>t.py) return {result:'miss',traj};
+    }
   }
-  return mode==='gen'?{land:null,traj}:{result:'stuck',hearts:0};
+  return gen?{land:null,traj,free,pins:0}:{result:'stuck',hearts:0,got:[],traj};
 }
-function randomPlan(nR,nP){
-  const cuts=[]; for(let i=0;i<nR;i++) cuts.push(nR>1&&Math.random()<0.15?Infinity:Math.round(rf(0,2.2)*20)/20);
-  if(cuts.every(c=>c===Infinity)) cuts[0]=Math.round(rf(0,1.5)*20)/20;
-  const pinCut=[]; for(let i=0;i<nP;i++) pinCut.push(Math.random()<0.3?Infinity:Math.round(rf(0.05,1.2)*20)/20);
-  return {cuts,pinCut};
+// Runs the plan (grab ring k never let go of) until 0.2 s after the treat has been caught by ring k and keeps that state: every let-go moment from 0.2 s on shares it.
+function snapAt(lv,plan,k){
+  const s=clone(lv.start); s.hearts=[]; const traj=[]; let free=-1;
+  for(let n=0;n<720;n++){
+    const rp=s.ropes.find(r=>r.pin===k); if(rp&&s.time>=rp.born+0.2) return {s,n,traj,free};
+    applyPlan(s,plan); step(s,false); const t=s.t;
+    if(n%3===0){ traj.push({x:t.x,y:t.y}); if(s.ropes.every(r=>r.cut>=0)){ if(free<0) free=traj.length-1; } else free=-1; }
+    if((t.y>=MOUTH_Y&&t.y>t.py)||t.x<-0.3||t.x>BW+0.3) return null;
+  }
+  return null;
 }
 function settle(st){
   for(let i=0;i<420;i++){ step(st,false); const t=st.t; t.px+=(t.x-t.px)*0.1; t.py+=(t.y-t.py)*0.1;
@@ -5326,61 +5380,212 @@ function settle(st){
   st.t.px=st.t.x; st.t.py=st.t.y; for(const r of st.ropes) for(const n of r.nodes){ n.px=n.x; n.py=n.y; }
   st.time=0;
 }
-function generate(diff,cleared,depth){
-  if(cleared==null) cleared=st0(diff).cleared; depth=depth||0;
-  const D=paramsAt(levelD(diff,cleared)); if(depth>=2) D.rob=[0,1]; let fallback=null;
-  for(let attempt=0;attempt<14;attempt++){
-    const nR=ri(...D.ropes), nP=ri(...D.pins);
-    const tx=rf(0.3,0.7), ty=rf(0.3,0.5), ropes=[];
-    for(let i=0;i<nR;i++){ for(let k=0;k<40;k++){ const ax=rf(0.06,0.94), ay=rf(0.04,ty-0.1), d=dist(ax,ay,tx,ty);
-        if(d<0.16||d>0.5) continue; if(ropes.some(r=>dist(r.ax,r.ay,ax,ay)<0.15)) continue; ropes.push(makeRope(ax,ay,tx,ty,rf(1.0,1.12))); break; } }
-    if(!ropes.length) continue;
-    const start={t:{x:tx,y:ty,px:tx,py:ty},ropes,pins:[],time:0,hearts:[]};
-    settle(start); if(start.t.y>0.95) continue;
-    for(let i=0;i<nP;i++){ for(let k=0;k<40;k++){ const x=rf(0.12,0.88), y=rf(start.t.y+0.18,1.12);
-        if(dist(x,y,start.t.x,start.t.y)<PIN_R+0.1) continue; if(start.pins.some(p=>dist(p.x,p.y,x,y)<0.3)) continue; start.pins.push({x,y,used:false}); break; } }
-    const lv={start,spikes:[],hearts:[],mouth:null,mouthR:D.mouthR,diff};
-    const N=200, runs=[]; for(let i=0;i<N;i++){ const plan=randomPlan(ropes.length,start.pins.length); runs.push({plan,r:simulate(lv,plan,'gen')}); }
-    const lands=runs.filter(x=>x.r.land!=null).map(x=>x.r.land);
-    let cands=runs.filter(x=>x.r.land!=null&&x.r.land>0.14&&x.r.land<0.86&&x.r.traj.length>20);
-    if(diff!=='easy'&&start.pins.length){ const withPin=cands.filter(x=>x.r.usedPin); if(withPin.length) cands=withPin; }
-    if(!cands.length) continue;
-    for(const c of cands) c.rob=lands.filter(x=>Math.abs(x-c.r.land)<D.mouthR*0.8).length/N;
-    let pool=cands.filter(c=>c.rob>=D.rob[0]&&c.rob<=D.rob[1]);
-    if(!pool.length){ if(attempt<9) continue; pool=cands.sort((a,b)=>Math.abs(a.rob-(D.rob[0]+D.rob[1])/2)-Math.abs(b.rob-(D.rob[0]+D.rob[1])/2)).slice(0,3); }
-    const sol=pool[Math.floor(Math.random()*pool.length)];
-    lv.mouth=sol.r.land;
-    // hearts along the winning path
-    const tr=sol.r.traj.filter(p=>p.y<MOUTH_Y-0.14), firstMove=Math.max(1,tr.findIndex((p,i)=>i>0&&dist(p.x,p.y,tr[0].x,tr[0].y)>0.05));
-    const span=tr.length-firstMove; if(span<9) continue;
-    for(const fr of [0.25,0.55,0.85]){ const p=tr[Math.min(tr.length-1,firstMove+Math.floor(span*fr))]; const a=rf(0,Math.PI*2), o=rf(0,0.025); lv.hearts.push({x:p.x+Math.cos(a)*o,y:p.y+Math.sin(a)*o,got:false}); }
-    // spikes where other throws would go, never near the winning path
-    const nS=ri(...D.spikes);
-    const others=runs.filter(x=>x!==sol&&(x.r.land==null||Math.abs(x.r.land-lv.mouth)>D.mouthR*1.5)).flatMap(x=>x.r.traj.filter((p,i)=>i%6===0&&p.y>0.3&&p.y<1.25));
-    for(let k=0;k<400&&lv.spikes.length<nS&&others.length;k++){
-      const p=others[Math.floor(Math.random()*others.length)], len=rf(0.14,0.26), ang=rf(-0.5,0.5);
-      const sp={x1:p.x-Math.cos(ang)*len/2,y1:p.y-Math.sin(ang)*len/2,x2:p.x+Math.cos(ang)*len/2,y2:p.y+Math.sin(ang)*len/2};
-      if(Math.min(sp.x1,sp.x2)<0.02||Math.max(sp.x1,sp.x2)>0.98) continue;
-      if(sol.r.traj.some(q=>segDist(q.x,q.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.1)) continue;
-      if(lv.hearts.some(h=>segDist(h.x,h.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.1)) continue;
-      if(start.pins.some(q=>segDist(q.x,q.y,sp.x1,sp.y1,sp.x2,sp.y2)<PIN_R+0.03)) continue;
-      if(segDist(start.t.x,start.t.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.12) continue;
-      if(lv.spikes.some(o=>segDist((o.x1+o.x2)/2,(o.y1+o.y2)/2,sp.x1,sp.y1,sp.x2,sp.y2)<0.15)) continue;
-      if(Math.abs(p.x-lv.mouth)<0.12&&p.y>1.1) continue;
-      lv.spikes.push(sp);
-    }
-    const v=simulate(lv,sol.plan,'verify');
-    if(v.result!=='win') continue;
-    if(v.hearts<3){ lv.hearts=lv.hearts.slice(0,v.hearts); }
-    lv.solution=sol.plan; lv.rob=sol.rob;
-    if(v.hearts===3&&lv.spikes.length>=D.spikes[0]) return lv;
-    fallback=fallback||lv;
+// ---------- level generator ----------
+// A level is grown along one real playthrough: the treat starts out already swinging; a cut plan frees it; every grab ring is
+// dropped onto the free-flight path of the plan so far, then the time to let go of that ring is picked, and so on. Lulu goes where
+// the last release lands. Then the level is hardened: spikes go on the paths of mistimed cuts and of every naive strategy that
+// would win (cut everything at once, at any time), and the stored solution must still win when any one cut is early or late.
+const genStat={levels:0,attempts:0,sims:0,noFlight:0,noRing:0,noFinal:0,naiveRej:0,winRej:0,sensRej:0,swingRej:0,solveRej:0,spikeFail:0,fallback:0};
+const NAIVE_T=[0,0.15,0.3,0.5,0.7,0.9,1.15,1.4,1.7,2.1], NAIVE_PC=[0,0.4]; // cut every rope at the same moment; a grab ring is let go of at once or after 0.4 s
+const cutGrid=(a,b)=>Math.round(rf(a,b)*20)/20;
+function ringSpots(tr,free,start,pins,r){ const ymax=0.7+0.2*pins.length; // later rings sit lower, so there is room to swing and fly after each one
+  const out=[]; if(free<0) return out;
+  for(let j=free+5;j<tr.length;j++){ const p=tr[j];
+    if(p.y<start.t.y+0.1||p.y>ymax||p.x<0.1||p.x>0.9) continue;
+    if(pins.some(q=>dist(q.x,q.y,p.x,p.y)<q.r+r+0.1)) continue;
+    let ok=true; for(let i=0;i<=free+3&&i<tr.length;i++) if(dist(tr[i].x,tr[i].y,p.x,p.y)<r+0.03){ ok=false; break; } // the treat must not touch it before it is let go
+    if(ok) out.push(j); }
+  return out;
+}
+function relSpeed(r){ const f=r.free; if(f<0||f+1>=r.traj.length) return 9; return dist(r.traj[f].x,r.traj[f].y,r.traj[f+1].x,r.traj[f+1].y)*40; } // board widths per second at the moment the treat is let go
+function swingCount(tr,upto){ let n=0, dir=0, ref=tr[0].x; for(let i=1;i<=upto&&i<tr.length;i++){ const dx=tr[i].x-ref; if(Math.abs(dx)<0.03) continue; const d=dx>0?1:-1; if(dir&&d!==dir) n++; dir=d; ref=tr[i].x; } return n; }
+function blockPath(lv,tr,solTr,hearts,pins,start){
+  const pts=[]; for(let i=0;i<tr.length-1;i++){ const p=tr[i]; if(p.y>0.3&&p.y<1.3&&p.x>0.06&&p.x<0.94) pts.push(i); }
+    for(let k=0;k<80&&pts.length;k++){
+    const i=pts[Math.floor(Math.random()*pts.length)], p=tr[i], q=tr[i+1], vx=q.x-p.x, vy=q.y-p.y, m=Math.hypot(vx,vy)||1;
+    const nx=-vy/m, ny=vx/m, len=rf(0.14,0.26), sp={x1:p.x-nx*len/2,y1:p.y-ny*len/2,x2:p.x+nx*len/2,y2:p.y+ny*len/2};
+    if(Math.min(sp.x1,sp.x2)<0.02||Math.max(sp.x1,sp.x2)>0.98) continue;
+    if(solTr.some(c=>segDist(c.x,c.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.09)) continue;
+    if(hearts.some(h=>segDist(h.x,h.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.09)) continue;
+    if(pins.some(c=>segDist(c.x,c.y,sp.x1,sp.y1,sp.x2,sp.y2)<c.r+0.03)) continue;
+    if(segDist(start.t.x,start.t.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.12) continue;
+    if(segDist(lv.mouth,MOUTH_Y,sp.x1,sp.y1,sp.x2,sp.y2)<lv.mouthR+0.08) continue;
+    if(lv.spikes.some(o=>segDist((o.x1+o.x2)/2,(o.y1+o.y2)/2,sp.x1,sp.y1,sp.x2,sp.y2)<0.1)) continue;
+    return sp;
   }
-  return fallback||generate(diff,depth===0?cleared:0,depth+1);
+  return null;
+}
+function winsWithin(lv,plan,w){ // does the stored solution still win when any single cut is made up to w/2 early or late? (checked at a third, two thirds and the full w/2)
+  const tryAt=(key,i,t)=>{ const p={cuts:plan.cuts.slice(),pinCut:plan.pinCut.slice()}; p[key][i]=t; return simulate(lv,p,'verify').result==='win'; };
+  for(const key of ['cuts','pinCut']) for(let i=0;i<plan[key].length;i++){ const t=plan[key][i]; if(t===Infinity) continue;
+    for(const f of [1,2,3]){ const dt=w/6*f; if(!tryAt(key,i,t+dt)||(t-dt>=0&&!tryAt(key,i,t-dt))) return false; } }
+  return true;
+}
+function naiveLands(lv,nCut,nPin){ // where "cut every rope at the same moment, let go of every ring at once" lands, for several moments
+  const out=[]; for(const pc of nPin?NAIVE_PC:[0]) for(const t of NAIVE_T){ const r=simulate(lv,{cuts:Array(nCut).fill(t),pinCut:Array(nPin).fill(pc)},'gen'); if(r.land!=null) out.push(r.land); } return out; }
+function landStable(lv,plan,w,land,tol){ // every single cut w/2 early or late still lands within tol of `land` (stops at the first one that does not)
+  for(const key of ['cuts','pinCut']) for(let i=0;i<plan[key].length;i++){ const t=plan[key][i]; if(t===Infinity) continue;
+    for(const dt of [w/2,-w/2]){ if(t+dt<0) continue; const p={cuts:plan.cuts.slice(),pinCut:plan.pinCut.slice()}; p[key][i]=t+dt; const r=simulate(lv,p,'gen'); if(r.land==null||Math.abs(r.land-land)>tol) return false; } }
+  return true; }
+function variants(lv,plan,w,upto){ // free-flight paths with each cut made w/2 early or late (null: that one no longer reaches the rings placed so far)
+  const out=[]; for(const key of ['cuts','pinCut']) for(let i=0;i<plan[key].length;i++){ const t=plan[key][i]; if(t===Infinity) continue;
+    for(const dt of [-w/2,w/2]){ if(t+dt<0) continue; const p={cuts:plan.cuts.slice(),pinCut:plan.pinCut.slice()}; p[key][i]=t+dt; const r=simulate(lv,p,'gen'); out.push(r.pins>=upto?r:null); } }
+  return out; }
+// The ring sits beside the free path (so the treat is lassoed on a chord and keeps its speed to swing around it) and every early/late variant
+// of the cuts must still pass through the circle, so a cut that is a little off still gets caught.
+function pathMin(tr,from,cx,cy){ let m=9; for(let i=from;i<tr.length;i++){ const d=dist(tr[i].x,tr[i].y,cx,cy); if(d<m) m=d; } return m; }
+function ringSpot(cur,vs,start,pins,r,rCap){ // r: the radius this level wants; it grows (up to rCap) when the cuts' early/late variants need a bigger circle to be caught
+  if(vs.some(v=>!v)) return null;
+  const sp=ringSpots(cur.traj,cur.free,start,pins,r*1.3), tr=cur.traj, list=[];
+  for(const j of sp){ if(j<1||j+1>=tr.length) continue; const tx=tr[j+1].x-tr[j-1].x, ty=tr[j+1].y-tr[j-1].y, m=Math.hypot(tx,ty)||1;
+    for(const side of [-1,1]){ const off=rf(0.2,0.55)*r*side, cx=tr[j].x-ty/m*off, cy=tr[j].y+tx/m*off;
+      if(cx<0.1||cx>0.9||cy>0.95||cy<start.t.y+0.08) continue;
+      let need=pathMin(tr,cur.free,cx,cy); for(const v of vs) need=Math.max(need,pathMin(v.traj,Math.max(0,v.free<0?0:v.free),cx,cy));
+      const rr=Math.max(r,need/0.88); if(rr>rCap) continue;
+      if(pins.some(q=>dist(q.x,q.y,cx,cy)<q.r+rr+0.1)) continue;
+      let ok=true; for(let i=0;i<=cur.free+3&&i<tr.length;i++) if(dist(tr[i].x,tr[i].y,cx,cy)<rr+0.03){ ok=false; break; }
+      if(ok) list.push({x:cx,y:cy,r:rr}); } }
+  if(!list.length) return null; list.sort((a,b)=>a.r-b.r); return list[Math.floor(Math.random()*Math.min(list.length,Math.max(1,Math.ceil(list.length*0.3))))];
+}
+function build(D,relax,nPlan){
+  const triv=Math.random()<D.triv, nR=triv?2:ri(...D.ropes), nP=triv?0:Math.min(nPlan,relax>=1?1:9), win=D.win*(relax>=2?0.8:1), skipNaive=triv||relax>=3;
+  const tx=rf(0.3,0.7), ty=rf(0.16,0.3), ropes=[];
+  for(let i=0;i<nR;i++){ for(let k=0;k<40;k++){ const ax=rf(0.06,0.94), ay=rf(0.03,ty-0.08), d=dist(ax,ay,tx,ty);
+      if(d<0.16||d>0.38) continue; if(ropes.some(r=>dist(r.ax,r.ay,ax,ay)<0.15)) continue; ropes.push(makeRope(ax,ay,tx,ty,rf(1.0,1.22))); break; } }
+  if(ropes.length<2) return null;
+  const start={t:{x:tx,y:ty,px:tx,py:ty},ropes,pins:[],time:0,hearts:[]};
+  settle(start); if(start.t.y>0.95) return null;
+  const kv=triv?0:rf(D.kick[0],D.kick[1]), ka=(Math.random()<0.5?0:Math.PI)+rf(-0.35,0.35); // already swinging when the level starts
+  start.t.px=start.t.x-Math.cos(ka)*kv*DT; start.t.py=start.t.y-Math.sin(ka)*kv*DT;
+  const lv={start,spikes:[],hearts:[],mouth:null,mouthR:D.mouthR};
+  const nCut=ropes.length, baseR=rf(D.ringR[0],D.ringR[1]), pins=start.pins, others=[];
+  const lastIdx=r=>r.free<0?r.traj.length:r.free;
+  // Lulu goes under the landing of a candidate whose cuts all tolerate the timing window (landing, not just the grab)
+  const finalize=(cands,setC)=>{
+    cands.sort((a,b)=>b.sc-a.sc);
+    for(let i=0;i<cands.length&&i<12;i++){ const c=cands[i]; setC(c); lv.mouth=c.r.land;
+      if(!landStable(lv,plan,win,c.r.land,D.mouthR)){ genStat.sensRej++; continue; }
+      if(!winsWithin(lv,plan,win)){ genStat.winRej++; continue; }
+      return c; }
+    return null; };
+  const sepM=D.mouthR*1.05+0.01, notNaive=(Z,land)=>!Z.some(z=>Math.abs(z-land)<sepM);
+  // stage 0: when to cut each rope
+  const c0=[];
+  for(let k=0;k<10;k++){
+    const p={cuts:[],pinCut:[]}; for(let i=0;i<nCut;i++) p.cuts.push(nCut>1&&Math.random()<0.12?Infinity:cutGrid(0,1.8)); if(p.cuts.every(c=>c===Infinity)) p.cuts[0]=cutGrid(0,1.2);
+    const r=simulate(lv,p,'gen'); if(r.land==null) continue; others.push(r.traj);
+    if(nP?ringSpots(r.traj,r.free,start,[],baseR).length<3:(r.land<0.16||r.land>0.84||r.traj.length<24)) continue;
+    c0.push({plan:p,r,sc:swingCount(r.traj,lastIdx(r))+Math.random()*1.2}); }
+  if(!c0.length){ genStat.noFlight++; return null; }
+  let plan, cur, swings; const fail=k=>{ genStat[k]=(genStat[k]||0)+1; return null; };
+  if(!nP){
+    const Z=skipNaive?[]:naiveLands(lv,nCut,0), ok=c0.filter(c=>notNaive(Z,c.r.land)); const c=finalize(ok,c=>{ plan=c.plan; }); if(!c) return fail('noFinal'); cur=c.r;
+  } else {
+    c0.sort((a,b)=>b.sc-a.sc); const c=c0[0]; plan=c.plan; cur=c.r; let vsCur=variants(lv,plan,win,0), next=null; const rCap=D.ringR[1]*1.15;
+    for(let k=0;k<nP;k++){
+      let done=false;
+      for(let tries=0;tries<3&&!done;tries++){ // another spot beside the same free path if this one leaves no good moment to let go
+        const spot=next||ringSpot(cur,vsCur,start,pins.slice(0,k),baseR*rf(0.92,1.08),rCap); next=null; if(!spot) break;
+        pins.length=k; pins.push({x:spot.x,y:spot.y,r:spot.r,used:false});
+        const cands=[], last=k===nP-1;
+        if(last){ // let go of the last ring at every moment of a 1.4 s sweep; keep the moments whose neighbours (w/2 either side) still land in Lulu's mouth
+          const G=[]; plan.pinCut[k]=Infinity; const sn=snapAt(lv,plan,k);
+          for(let i=0;sn&&i<29;i++){ plan.pinCut[k]=Math.round((0.2+0.05*i)*20)/20; const r=simulate(lv,plan,'gen',false,sn); G.push(r.land!=null&&r.pins>k?r:null); if(G[i]) others.push(r.traj); }
+          const x=win/2/0.05, lo=Math.floor(x), fr=x-lo; // w/2 in grid steps: the landing at w/2 is read between the two nearest grid moments
+          for(let i=lo+1;i<G.length-lo-1;i++){ const r=G[i]; if(!r||r.land<0.16||r.land>0.84) continue;
+            let ok=true, sl=0; for(const sg of [-1,1]){ for(let q=1;q<=lo&&ok;q++){ const o=G[i+sg*q]; if(!o){ ok=false; break; } sl=Math.max(sl,Math.abs(o.land-r.land)); }
+              const o1=G[i+sg*lo], o2=G[i+sg*(lo+1)]; if(!ok||!o1||!o2){ ok=false; break; } sl=Math.max(sl,Math.abs(o1.land+(o2.land-o1.land)*fr-r.land)); }
+            if(!ok||sl>D.mouthR*0.9) continue;
+            cands.push({pc:Math.round((0.2+0.05*i)*20)/20,r,sc:swingCount(r.traj,lastIdx(r))*0.3-sl*3+Math.random()*0.6}); }
+          if(cands.length&&!skipNaive){ const Z=naiveLands(lv,nCut,pins.length); for(let q=cands.length-1;q>=0;q--) if(!notNaive(Z,cands[q].r.land)) cands.splice(q,1); } // the naive landings are only worked out when there is something to compare them with
+          if(cands.length){ const f=finalize(cands,c=>{ plan.pinCut[k]=c.pc; }); if(f){ cur=f.r; done=true; } else genStat.noFinal++; }
+        } else {
+          for(let q=0;q<8;q++){ const pc=cutGrid(0.2,1.8); plan.pinCut[k]=pc;
+            const r=simulate(lv,plan,'gen'); if(r.land==null||r.pins<=k) continue; others.push(r.traj);
+            if(ringSpots(r.traj,r.free,start,pins,baseR*1.3).length<3) continue;
+            cands.push({pc,r,sc:swingCount(r.traj,lastIdx(r))*0.4-relSpeed(r)+Math.random()*0.8}); }
+          cands.sort((a,b)=>b.sc-a.sc); let nb=null; // of the best few let-go moments, the one that leaves the next ring the smallest circle
+          for(const cd of cands.slice(0,3)){ plan.pinCut[k]=cd.pc; const vv=variants(lv,plan,win,k+1), sp=ringSpot(cd.r,vv,start,pins,baseR*rf(0.92,1.08),rCap); if(sp&&(!nb||sp.r<nb.sp.r)) nb={cd,vv,sp}; }
+          if(nb){ plan.pinCut[k]=nb.cd.pc; cur=nb.cd.r; vsCur=nb.vv; next=nb.sp; done=true; }
+        }
+      }
+      if(!done) return fail('noRing');
+    }
+  }
+  const sol=cur.traj; swings=swingCount(sol,lastIdx(cur)); lv.mouth=cur.land;
+  if(swings<D.swings&&!skipNaive&&relax<1){ genStat.swingRej++; return null; }
+  // hearts along the winning path
+  const tr=sol.filter(p=>p.y<MOUTH_Y-0.14), span=tr.length-1; if(span<9) return null;
+  for(const fr of [0.2,0.5,0.8]){ const p=tr[Math.floor(span*fr)]; const a=rf(0,Math.PI*2), o=rf(0,0.025); lv.hearts.push({x:p.x+Math.cos(a)*o,y:p.y+Math.sin(a)*o,got:false}); }
+  // spikes where mistimed cuts would go, never near the winning path
+  const nS=ri(...D.spikes), cap=D.spikes[1]+1, pool=others.flatMap(t=>t.filter((p,i)=>i%6===0&&p.y>0.3&&p.y<1.25));
+  for(const clr of [0.14,0.11]) for(let k=0;k<400&&lv.spikes.length<(clr>0.12?nS:D.spikes[0])&&pool.length;k++){ // (a tighter clearance only if the usual one left fewer spikes than the tier's minimum)
+    const p=pool[Math.floor(Math.random()*pool.length)], len=rf(0.14,0.26), ang=rf(-0.5,0.5);
+    const sp={x1:p.x-Math.cos(ang)*len/2,y1:p.y-Math.sin(ang)*len/2,x2:p.x+Math.cos(ang)*len/2,y2:p.y+Math.sin(ang)*len/2};
+    if(Math.min(sp.x1,sp.x2)<0.02||Math.max(sp.x1,sp.x2)>0.98) continue;
+    if(sol.some(q=>segDist(q.x,q.y,sp.x1,sp.y1,sp.x2,sp.y2)<clr)) continue;
+    if(lv.hearts.some(h=>segDist(h.x,h.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.1)) continue;
+    if(pins.some(q=>segDist(q.x,q.y,sp.x1,sp.y1,sp.x2,sp.y2)<q.r+0.03)) continue;
+    if(segDist(start.t.x,start.t.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.12) continue;
+    if(lv.spikes.some(o=>segDist((o.x1+o.x2)/2,(o.y1+o.y2)/2,sp.x1,sp.y1,sp.x2,sp.y2)<0.15)) continue;
+    if(Math.abs(p.x-lv.mouth)<0.12&&p.y>1.1) continue;
+    lv.spikes.push(sp);
+  }
+  let v=simulate(lv,plan,'verify'); if(v.result!=='win'){ genStat.solveRej++; return null; }
+  // naive strategies, for real now (spikes and rings in place): any that still wins gets a spike on its path
+  let added=false;
+  if(!skipNaive){
+    const nv=[]; for(let t=0;t<=2.4;t+=0.1) nv.push([t,0]); if(pins.length) for(const t of NAIVE_T) nv.push([t,NAIVE_PC[1]]); // the final check is finer than the one used to pick Lulu's spot
+    for(const [t,pc] of nv){
+      const np={cuts:ropes.map(()=>t),pinCut:pins.map(()=>pc)};
+      for(let g=0;g<3;g++){ const r=simulate(lv,np,'quick',true); if(r.result!=='win') break;
+        const sp=lv.spikes.length<cap&&blockPath(lv,r.traj,sol,lv.hearts,pins,start); if(!sp) return fail('naiveRej'); lv.spikes.push(sp); added=true; } }
+  }
+  if(added) v=simulate(lv,plan,'verify');
+  if(v.result!=='win'||!winsWithin(lv,plan,win)){ genStat.spikeFail++; return null; } // the final level, spikes and all, must still tolerate the timing window
+  lv.hearts=lv.hearts.filter((h,i)=>v.got[i]);
+  lv.solution=plan; lv.meta={rings:pins.length,swings,spikes:lv.spikes.length,ringR:pins.length?pins.reduce((a,p)=>a+p.r,0)/pins.length:0,triv};
+  return lv;
+}
+function generate(diff,cleared,d){ // d overrides the tier/progress difficulty (3 Lives ramps it by itself)
+  if(d==null){ if(cleared==null) cleared=st0(diff).cleared; d=levelD(diff,cleared); } else diff=d<1?'easy':d<2?'medium':'hard';
+  const D=paramsAt(d), t0=performance.now(), nPlan=ri(...D.pins); genStat.levels++; let lv=null; // (the ring count is rolled once: levels with more rings are harder to find and would otherwise be re-rolled away)
+  for(let attempt=0;attempt<60&&!lv;attempt++){
+    // a level that is slow to find is asked for less: one ring, a tighter window, finally no naive-strategy check (it is still a swinging, ringed, solvable level)
+    const el=performance.now()-t0, relax=Math.max(attempt<20?0:attempt<30?1:attempt<42?2:3,el<260?0:el<360?1:el<460?2:3);
+    genStat.attempts++; lv=build(D,relax,nPlan); }
+  while(!lv){ genStat.fallback++; lv=build(D,3,1); }
+  lv.diff=diff; lv.d=d; return lv;
+}
+
+// Measures a generated level independently of the generator (test hook): the widest timing error every cut of the stored solution tolerates,
+// whether naive strategies win, and a difficulty score (rings, swings, spikes, tight timing, small rings and mouth).
+function analyze(lv){
+  const nR=lv.start.ropes.length, nP=lv.start.pins.length, sol=lv.solution, win=p=>simulate(lv,p,'verify').result==='win', mk=(t,pc)=>({cuts:Array(nR).fill(t),pinCut:Array(nP).fill(pc)});
+  let window=9;
+  for(const key of ['cuts','pinCut']) for(let i=0;i<sol[key].length;i++){ const t=sol[key][i]; if(t===Infinity) continue; let d=0.01;
+    for(;d<=0.3;d+=0.01){ let ok=true; for(const sg of [-1,1]){ const tt=t+sg*d; if(tt<0) continue; const p={cuts:sol.cuts.slice(),pinCut:sol.pinCut.slice()}; p[key][i]=tt; if(!win(p)){ ok=false; break; } } if(!ok) break; }
+    window=Math.min(window,(d-0.01)*2); }
+  // a naive strategy "solves" the level when a run of neighbouring moments (0.025 s apart) wins, i.e. a window a person could hit by luck; `narrow` counts the lone lucky moments
+  const naive=pcs=>{ let best=0, any=0; for(const pc of pcs){ let run=0; for(let t=0;t<=2.6;t+=0.025){ if(win(mk(t,pc))){ run++; any++; best=Math.max(best,run); } else run=0; } } return {best,any}; };
+  const solved0=win(mk(0,0))||win(mk(0,Infinity)), na=naive([0]), nh=naive([0.15,0.4,0.8]), solvedAll=na.best>=3, solvedHold=nh.best>=3, narrow=na.any>0&&!solvedAll;
+  const rr=lv.start.pins.length?lv.start.pins.reduce((a,q)=>a+q.r,0)/nP:0.2, m=lv.meta;
+  const score=nP*1.2+m.swings*0.35+lv.spikes.length*0.4+Math.max(0,0.3-window)*8+(rr?Math.max(0,0.2-rr)*10:0)+Math.max(0,0.13-lv.mouthR)*12;
+  return {rings:nP,spikes:lv.spikes.length,mouthR:lv.mouthR,ringR:lv.start.pins.map(q=>q.r),swings:m.swings,warmup:m.triv,window,solved0,solvedAll,solvedHold,narrow,score};
+}
+
+// Test hook: n generated levels of one tier (cleared = i*step) or at an explicit difficulty d0+i*step; times them and runs analyze on each.
+function bench(diff,n,step,d0){
+  const R=[], ms=[], avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1), q=(a,f)=>a.length?+a[Math.min(a.length-1,Math.floor(a.length*f))].toFixed(3):null;
+  for(let i=0;i<n;i++){ const t=performance.now(), lv=d0!=null?generate(null,null,d0+i*step):generate(diff,i*step); ms.push(performance.now()-t); R.push(analyze(lv)); }
+  ms.sort((a,b)=>a-b); const rr=R.flatMap(r=>r.ringR).sort((a,b)=>a-b), w=R.map(r=>r.window).sort((a,b)=>a-b), c=f=>R.filter(f).length;
+  return {n,genMs:{avg:Math.round(avg(ms)),p95:Math.round(ms[Math.floor(n*0.95)]),max:Math.round(ms[n-1])},warmup:c(r=>r.warmup),solvedAtZero:c(r=>r.solved0),solvedAllAtOnce:c(r=>r.solvedAll),onlyNarrowLuck:c(r=>r.narrow),solvedHoldRing:c(r=>r.solvedHold),
+    rings:+avg(R.map(r=>r.rings)).toFixed(2),swings:+avg(R.map(r=>r.swings)).toFixed(2),spikes:+avg(R.map(r=>r.spikes)).toFixed(2),score:+avg(R.map(r=>r.score)).toFixed(2),mouthR:+avg(R.map(r=>r.mouthR)).toFixed(3),
+    ringR:{min:q(rr,0),p25:q(rr,.25),med:q(rr,.5),p75:q(rr,.75),max:q(rr,.999)},window:{min:q(w,0),p10:q(w,.1),med:q(w,.5),p90:q(w,.9)},ringCounts:[0,1,2,3].map(k=>c(r=>r.rings===k)),R};
 }
 
 // ---------- game state ----------
-let diff='easy', lv=null, s=null, state='idle', levelNo=1, stateT=0, swipe=[], fxs=[], acc=0, last=performance.now(), lulu={mood:'happy',squash:0,look:0};
+let mode='endless', run={lives:3,cleared:0,hearts:0,newBest:false}, diff='easy', lv=null, s=null, state='idle', levelNo=1, stateT=0, swipe=[], fxs=[], acc=0, last=performance.now(), lulu={mood:'happy',squash:0,look:0};
 const dr={fails:0,attempts:0,replayWon:false,firstCut:-1,cuts:0,cutT:[],grabs:0,fast:false,swipeCuts:0}, SWING=0.9; // SWING: treat speed (board widths per second) that counts as a fast swing
 let W=0,H=0,dpr=1,S=1,OX=0,OY=0;
 // HUD pills and bottom buttons as rects, so the board can use the full height wherever no UI sits above or below it (landscape: the UI hugs the corners)
@@ -5403,13 +5608,18 @@ const X=x=>OX+x*S, Y=y=>OY+y*S;
 
 const HEART_SVG='<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21C5 15 1 11.5 1 7a5.5 5.5 0 0 1 11-1 5.5 5.5 0 0 1 11 1c0 4.5-4 8-11 14z"/></svg>';
 function heartsHTML(n){ let h=''; for(let i=0;i<3;i++) h+=HEART_SVG.replace('<svg','<svg class="'+(i<n?'got':'')+'"'); return h; }
-function updateHud(){ $('dropDiff').textContent=_t('drop.diff.'+diff); $('dropLabel').textContent=_t('drop.level',{n:levelNo}); const got=s?s.hearts.filter(h=>h.got).length:0; $('dropHearts').innerHTML=heartsHTML(got); }
+const PAW_SVG='<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 21c-3.500 0-6-2.100-6-4.700 0-2.400 3-5.600 6-5.600s6 3.200 6 5.600c0 2.600-2.500 4.700-6 4.700zM3.600 9.500a2.100 2.700 0 1 0 .01 0zM8.400 4.300a2.100 2.700 0 1 0 .01 0zM15.600 4.300a2.100 2.700 0 1 0 .01 0zM20.400 9.500a2.100 2.700 0 1 0 .01 0z"/></svg>';
+function livesHTML(n){ let h=''; for(let i=0;i<3;i++) h+=PAW_SVG.replace('<svg','<svg class="'+(i<n?'got':'')+'"'); return h; }
+function updateHud(){ const lives=mode==='lives'; $('dropDiff').textContent=_t(lives?'drop.mode.lives':'drop.diff.'+diff); $('dropLabel').textContent=_t('drop.level',{n:levelNo}); const got=s?s.hearts.filter(h=>h.got).length:0; $('dropHearts').innerHTML=heartsHTML(got);
+  const lc=$('dropLives'); lc.hidden=!lives; if(lives){ lc.innerHTML=livesHTML(run.lives); lc.setAttribute('aria-label',_t('drop.lives.aria',{n:run.lives})); }
+  $('dropRetryBtn').hidden=lives; $('dropNewBtn').hidden=lives; } // a run has no free retries or skips
 function showUI(on){ for(const id of ['drop','dropHud','dropBottom']) $(id).hidden=!on; $('game').hidden=on; $('menu').hidden=on; for(const id of ['hud','bottom','hint']) $(id).hidden=true; }
 
 let fbx=null, tapAt=null; // a found mystery box in this level: {x,y,age,die,seed}; tapped to collect
+const firstEver=()=>levelNo===1&&(mode==='lives'?!lst().best&&(lst().runs||0)<=1:st0(diff).cleared===0);
 const fbW=()=>Math.max(44,Math.min(72,0.13*S)), fbR=()=>Math.max(22,fbW()/2+4);
 function dropFbRoll(){
-  fbx=null; if(!lv||(levelNo===1&&st0(diff).cleared===0)||!L.found.roll()) return;
+  fbx=null; if(!lv||firstEver()||!L.found.roll()) return;
   const hw=fbW()/2/S, st=lv.start, pad=hw+0.04;
   // reachable spot: near the fall path of the level's own solution (between the treat's start and Lulu's mouth), else anywhere in the field
   let traj=[]; try{ const r=lv.solution&&simulate(lv,lv.solution,'gen'); if(r&&r.traj) traj=r.traj.filter(q=>q.y>st.t.y+0.2&&q.y<MOUTH_Y-0.15&&q.x>0&&q.x<BW); }catch(e){}
@@ -5419,7 +5629,7 @@ function dropFbRoll(){
     else { x=rf(pad,BW-pad); y=rf(pad,BH-hw-0.1); }
     if(dist(x,y,st.t.x,st.t.y)<0.24+hw) continue;
     if(st.ropes.some(r=>dist(x,y,r.ax,r.ay)<0.12+hw||r.nodes.some(n=>dist(x,y,n.x,n.y)<0.1+hw))) continue;
-    if(st.pins.some(q=>dist(x,y,q.x,q.y)<PIN_R+hw+0.06)) continue;
+    if(st.pins.some(q=>dist(x,y,q.x,q.y)<q.r+hw+0.06)) continue;
     if(lv.hearts.some(h=>dist(x,y,h.x,h.y)<0.1+hw)) continue;
     if(lv.spikes.some(sp=>segDist(x,y,sp.x1,sp.y1,sp.x2,sp.y2)<0.1+hw)) continue;
     if(Math.abs(x-lv.mouth)<0.26&&y>1.0) continue;
@@ -5441,38 +5651,58 @@ function dropTap(e){
 const dropFbBoxR=()=>fbR()/S*0.8; // board units (the box is not an obstacle; this is only its pickup size)
 function dropFbTreat(){ if(fbx&&fbx.die==null&&s&&dist(fbx.x,fbx.y,s.t.x,s.t.y)<TREAT_R+dropFbBoxR()) dropFbGet(); }
 function dropFbSwipe(q,p){ if(fbx&&fbx.die==null&&s&&segDist(fbx.x,fbx.y,q.x,q.y,p.x,p.y)<dropFbBoxR()+0.01) dropFbGet(); }
-function start(d){ diff=d; fbx=null; window.activeGame='drop'; L.music.setTrack('drop'); L.ach.played('drop'); showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
+function beginRun(){ run={lives:3,cleared:0,hearts:0,newBest:false}; const l=lst(); l.runs=(l.runs||0)+1; saveStats(); }
+function start(d){ mode=d==='lives'?'lives':'endless'; if(mode==='lives'){ diff='easy'; beginRun(); } else diff=d; fbx=null; window.activeGame='drop'; L.music.setTrack('drop'); L.ach.played('drop'); showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
+// The next level is made while the result card is up (one level ahead, only when the card is shown), so "Next level" does not wait for the generator.
+let pre=null; // {key, lv}
+const preKey=()=>mode==='lives'?'L'+run.cleared:'E'+diff+st0(diff).cleared;
+const makeLevel=()=>mode==='lives'?generate(null,null,LIVES_D(run.cleared)):generate(diff);
+function prefetch(){ if(!$('result').hidden&&state!=='play'&&state!=='idle'&&!(pre&&pre.key===preKey())&&!(mode==='lives'&&run.lives<=0)) pre={key:preKey(),lv:makeLevel()}; }
 function newLevel(){
   fbx=null; $('result').hidden=true; $('making').hidden=false; state='idle';
-  setTimeout(()=>{ lv=generate(diff); levelNo=st0(diff).cleared+1; dr.fails=0; dr.attempts=0; dr.replayWon=false; if(levelNo>=25) L.ach.unlock('lvl_25'); $('making').hidden=true; restart(); dropFbRoll(); },40);
+  setTimeout(()=>{
+    if(pre&&pre.key===preKey()) lv=pre.lv; else lv=makeLevel(); pre=null;
+    if(mode==='lives'){ diff=lv.diff; levelNo=run.cleared+1; }
+    else { levelNo=st0(diff).cleared+1; if(levelNo>=25) L.ach.unlock('lvl_25'); }
+    dr.fails=0; dr.attempts=0; dr.replayWon=false; $('making').hidden=true; restart(); dropFbRoll(); },40);
 }
 function restart(){ if(!lv) return; s=clone(lv.start); s.hearts=clone(lv.hearts); s.events=[]; s.near=9; dr.attempts++; dr.firstCut=-1; dr.cuts=0; dr.cutT.length=0; dr.grabs=0; dr.fast=false; state='play'; stateT=0; fxs.length=0; lulu.mood='happy'; $('result').hidden=true; updateHud(); }
 let lastFin=null; // {kind,got} of the level that just ended, so the result card can be re-worded when the language changes
 function fillResult(){
-  if(!lastFin) return; const {kind,got}=lastFin, won=kind==='won';
+  if(!lastFin) return; const {kind,got,over}=lastFin, won=kind==='won', lives=mode==='lives';
+  const sec=$('resultSecondary');
+  if(lives&&over){ // the run is over
+    $('resultTitle').textContent=_t(run.newBest?'drop.res.newbest':'drop.res.over'); $('resultHearts').hidden=true;
+    $('resultText').textContent=_t('drop.res.over.text',{n:run.cleared,h:run.hearts,b:lst().best});
+    $('resultPrimary').textContent=_t('btn.playAgain'); sec.textContent=_t('btn.menu'); sec.hidden=false; return; }
   $('resultTitle').textContent=_t(won?(got===3?'drop.res.perfect':'drop.res.yum'):(kind==='spike'?'drop.res.crunch':'drop.res.missed'));
   $('resultHearts').innerHTML=heartsHTML(got); $('resultHearts').hidden=!won;
-  $('resultText').textContent=won?(got===3?_t('drop.res.perfect.text'):_t('drop.res.won.text',{n:got})):_t(kind==='spike'?'drop.res.spike.text':'drop.res.miss.text');
-  $('resultPrimary').textContent=_t(won?'drop.res.next':'drop.res.retry'); $('resultSecondary').textContent=_t(won?'drop.res.replay':'drop.res.new');
+  if(lives) $('resultText').textContent=won?_t('drop.res.lives.won',{n:run.cleared,l:run.lives}):_t('drop.res.lifelost',{l:run.lives});
+  else $('resultText').textContent=won?(got===3?_t('drop.res.perfect.text'):_t('drop.res.won.text',{n:got})):_t(kind==='spike'?'drop.res.spike.text':'drop.res.miss.text');
+  $('resultPrimary').textContent=_t(won||lives?'drop.res.next':'drop.res.retry'); sec.textContent=_t(won?'drop.res.replay':'drop.res.new'); sec.hidden=lives;
 }
 function finish(kind){
   state=kind; stateT=0;
   const got=s.hearts.filter(h=>h.got).length;
-  if(kind==='won'){ const st=st0(diff); st.cleared++; st.hearts+=got; saveStats(); lulu.mood='catch'; lulu.squash=0.18; L.sfx.chomp(); L.sfx.bark(); L.sfx.ding(got*2);
+  let over=false;
+  if(kind==='won'){ if(mode==='lives'){ const l=lst(); run.cleared++; run.hearts+=got; if(run.cleared>(l.best||0)||(run.cleared===l.best&&run.hearts>(l.hearts||0))){ l.best=run.cleared; l.hearts=run.hearts; run.newBest=true; } saveStats(); }
+    else { const st=st0(diff); st.cleared++; st.hearts+=got; saveStats(); } lulu.mood='catch'; lulu.squash=0.18; L.sfx.chomp(); L.sfx.bark(); L.sfx.ding(got*2);
     const m={x:X(lv.mouth),y:Y(mouthVis())-0.075*S}; for(let i=0;i<N(10);i++) fxs.push({k:'heart',x:m.x,y:m.y,vx:rf(-90,90),vy:rf(-160,-60),life:0,max:rf(0.8,1.3),size:rf(7,12)});
-  } else { lulu.mood='sad'; if(kind==='spike'){ L.sfx.pop(); const t=s.t; for(let i=0;i<N(14);i++) fxs.push({k:'crumb',x:X(t.x),y:Y(t.y),vx:rf(-140,140),vy:rf(-180,40),life:0,max:rf(0.6,1),size:rf(3,6)}); } L.sfx.aww(); }
+  } else { if(mode==='lives'){ run.lives--; over=run.lives<=0; updateHud(); } lulu.mood='sad'; if(kind==='spike'){ L.sfx.pop(); const t=s.t; for(let i=0;i<N(14);i++) fxs.push({k:'crumb',x:X(t.x),y:Y(t.y),vx:rf(-140,140),vy:rf(-180,40),life:0,max:rf(0.6,1),size:rf(3,6)}); } L.sfx.aww(); }
   achFinish(kind,got);
   L.later.set(()=>{ if(state!==kind) return;
-    lastFin={kind,got}; fillResult();
+    lastFin={kind,got,over}; fillResult();
     $('result').hidden=false; $('resultPrimary').focus();
+    L.later.set(prefetch,350);
   }, kind==='won'?1100:900);
 }
-$('resultPrimary').addEventListener('click',()=>{ L.sfx.click(); if(state==='won') newLevel(); else restart(); });
-$('resultSecondary').addEventListener('click',()=>{ L.sfx.click(); if(state==='won'){ dr.replayWon=true; restart(); } else { skipped(); newLevel(); } });
+const leave=()=>{ state='idle'; showUI(false); L.showMenu('drop'); };
+$('resultPrimary').addEventListener('click',()=>{ L.sfx.click(); if(mode==='lives'){ if(run.lives<=0){ beginRun(); updateHud(); } newLevel(); return; } if(state==='won') newLevel(); else restart(); });
+$('resultSecondary').addEventListener('click',()=>{ L.sfx.click(); if(mode==='lives'){ leave(); return; } if(state==='won'){ dr.replayWon=true; restart(); } else { skipped(); newLevel(); } });
 $('dropRetryBtn').addEventListener('click',()=>{ L.sfx.click(); restart(); });
 $('dropNewBtn').addEventListener('click',()=>{ L.sfx.click(); skipped(); newLevel(); });
 $('dropMenuBtn').addEventListener('click',()=>{ L.sfx.click(); L.gameMenu.open('drop'); });
-L.gameMenu.register('drop',{get name(){ return _t('game.drop.title'); },onOpen(){ down=false; swipe=[]; },onBack(){ state='idle'; showUI(false); L.showMenu('drop'); }});
+L.gameMenu.register('drop',{get name(){ return _t('game.drop.title'); },onOpen(){ down=false; swipe=[]; },onBack(){ leave(); }});
 
 // ---------- achievement hooks (run at level end and on cuts only) ----------
 function achFinish(kind,got){
@@ -5480,18 +5710,19 @@ function achFinish(kind,got){
   if(kind==='won'){
     const cl=['easy','medium','hard'].map(d=>st0(d).cleared), tot=cl[0]+cl[1]+cl[2], hh=['easy','medium','hard'].reduce((n,d)=>n+st0(d).hearts,0);
     A.unlock('first_treat'); if(got===3) A.unlock('perfect'); if(got===0) A.unlock('heartbreaker');
-    A.progress('hearts_100',hh); A.progress(diff+'_10',st0(diff).cleared); A.progress('total_50',tot); A.progress('total_100',tot);
-    if(cl.every(n=>n>0)) A.unlock('all_diffs');
+    if(mode==='lives'){ if(run.cleared>=10) A.unlock('lives_10'); if(run.cleared>=25) A.unlock('lives_25'); if(run.cleared>=5&&run.lives===3) A.unlock('lives_flawless'); }
+    else { A.progress('hearts_100',hh); A.progress(diff+'_10',st0(diff).cleared); A.progress('total_50',tot); A.progress('total_100',tot);
+      if(cl.every(n=>n>0)) A.unlock('all_diffs'); }
     if(s.time<2) A.unlock('quick_snack');
     if(dr.firstCut>=10) A.unlock('patience');
     if(lv.start.ropes.length>=2&&dr.cuts===1) A.unlock('one_snip');
     if(dr.fast) A.unlock('swing_time');
     if(s.near>0.052&&s.near<0.085) A.unlock('close_call');
     if(A.hour()<4) A.unlock('midnight_snack');
-    if(diff==='hard'&&dr.attempts===1) A.unlock('first_try_hard');
-    if(dr.fails>=5) A.unlock('comeback_kid');
+    if(mode==='endless'&&diff==='hard'&&dr.attempts===1) A.unlock('first_try_hard');
+    if(mode==='endless'&&dr.fails>=5) A.unlock('comeback_kid');
     if(dr.replayWon) A.unlock('replay_win');
-    if(got===3){ c.dropStreak=(c.dropStreak||0)+1; if(c.dropStreak>=5) A.unlock('streak_5'); if(diff==='hard') A.unlock('hard_perfect'); } else c.dropStreak=0;
+    if(got===3){ c.dropStreak=(c.dropStreak||0)+1; if(c.dropStreak>=5) A.unlock('streak_5'); if(mode==='endless'&&diff==='hard') A.unlock('hard_perfect'); } else c.dropStreak=0;
     A.save();
   } else {
     dr.fails++;
@@ -5652,7 +5883,7 @@ function drawSpike(sp){
   ctx.restore();
 }
 function drawPin(p,used){
-  const x=X(p.x),y=Y(p.y),r=PIN_R*S, t=L.getTime(), k=0.024*S;
+  const x=X(p.x),y=Y(p.y),r=p.r*S, t=L.getTime(), k=0.024*S;
   if(!used){ ctx.save(); ctx.translate(x,y); ctx.rotate(t*0.8); ctx.setLineDash([6,7]); ctx.lineWidth=2.5; ctx.lineCap='round'; ctx.strokeStyle='rgba(46,38,32,.6)'; ctx.beginPath(); ctx.arc(0,0,r,0,Math.PI*2); ctx.stroke(); ctx.restore(); ctx.setLineDash([]); }
   // a leafy green grab-pad
   ctx.beginPath(); ctx.arc(x,y,k,0,7); outlined('#7DBB5C'); ctx.save(); ctx.beginPath(); ctx.arc(x,y,k,0,7); ctx.clip(); ctx.fillStyle='#5E8A3A'; ctx.beginPath(); ctx.arc(x+k*0.3,y+k*0.4,k,0,7); ctx.arc(x,y,k*1.5,0,7,true); ctx.fill('evenodd'); ctx.restore();
@@ -5723,18 +5954,24 @@ function render(){
     else if(q.k==='fiber'){ ctx.strokeStyle=INK; ctx.lineCap='round'; ctx.lineWidth=L1*2.6; ctx.beginPath(); ctx.moveTo(q.x,q.y); ctx.lineTo(q.x+q.vx*0.06,q.y+q.vy*0.06); ctx.stroke(); ctx.strokeStyle='#E8BE82'; ctx.lineWidth=L1*1.2; ctx.stroke(); }
     else { ctx.beginPath(); ctx.arc(q.x,q.y,q.size*a+1.5,0,Math.PI*2); ctx.lineWidth=L1*1.5; ctx.strokeStyle=INK; ctx.stroke(); ctx.fillStyle='#F2C98F'; ctx.fill(); } }
   ctx.globalAlpha=1;
-  if(state==='play'&&levelNo===1&&st0(diff).cleared===0&&s.time<4){ ctx.font='800 15px '+L.fontB; ctx.textAlign='center'; ctx.lineJoin='round'; const hk=W+'|'+L.lang+'|'+(document.fonts?document.fonts.status:''); if(hintC.key!==hk){ hintC.key=hk; hintC.lines=L.wrapText(ctx,_t('drop.hint'),W-32); } hintC.lines.forEach((ln,i)=>{ ctx.lineWidth=5; ctx.strokeStyle='rgba(255,253,246,.9)'; ctx.strokeText(ln,W/2,Y(1.05)+i*19); ctx.fillStyle=INK; ctx.fillText(ln,W/2,Y(1.05)+i*19); }); }
+  if(state==='play'&&firstEver()&&s.time<4){ ctx.font='800 15px '+L.fontB; ctx.textAlign='center'; ctx.lineJoin='round'; const hk=W+'|'+L.lang+'|'+(document.fonts?document.fonts.status:''); if(hintC.key!==hk){ hintC.key=hk; hintC.lines=L.wrapText(ctx,_t('drop.hint'),W-32); } hintC.lines.forEach((ln,i)=>{ ctx.lineWidth=5; ctx.strokeStyle='rgba(255,253,246,.9)'; ctx.strokeText(ln,W/2,Y(1.05)+i*19); ctx.fillStyle=INK; ctx.fillText(ln,W/2,Y(1.05)+i*19); }); }
 }
 
 // ---------- menu cards ----------
 function buildScreen(){
   const box=$('dropLevels'); box.innerHTML='';
+  const sub=k=>{ const h=document.createElement('div'); h.className='pk-sub'; h.textContent=_t(k); box.appendChild(h); };
+  sub('drop.mode.endless');
   for(const d of ['easy','medium','hard']){ const st=st0(d);
     const b=document.createElement('button'); b.className='ik-card room'; b.type='button'; b.id='drop-'+d;
-    b.innerHTML=`<b>${_t('drop.diff.'+d)}</b><small>${_t('drop.card.sub',{blurb:_t('drop.blurb.'+d),n:st.hearts})}</small><div class="best">${st.cleared}<span>${_t('home.drop.best')}</span></div>`;
+    b.innerHTML=`<b>${_t('drop.diff.'+d)}</b><small>${_t('drop.card.sub',{blurb:_t('drop.blurb2.'+d),n:st.hearts})}</small><div class="best">${st.cleared}<span>${_t('home.drop.best')}</span></div>`;
     b.addEventListener('click',()=>{ L.sfx.click(); start(d); }); box.appendChild(b); }
+  sub('drop.mode.lives');
+  const lb=document.createElement('button'); lb.className='ik-card room'; lb.type='button'; lb.id='drop-lives';
+  lb.innerHTML=`<b>${_t('drop.lives.title')}</b><small>${_t('drop.lives.tag')}</small><div class="best">${lst().best||0}<span>${_t('drop.lives.best')}</span></div>`;
+  lb.addEventListener('click',()=>{ L.sfx.click(); start('lives'); }); box.appendChild(lb);
 }
-window.LuluDrop={box:()=>fbx,test:{finish,s:()=>s,lv:()=>lv,dr,geom:()=>({OX,OY,S,W,H}),X,Y,setLevelNo:n=>{levelNo=n}},buildScreen,paramsAt,levelD,cleared:()=>['easy','medium','hard'].reduce((n,d)=>n+st0(d).cleared,0),debug:()=>({lv,s,state,diff}),generate,simulate};
+window.LuluDrop={box:()=>fbx,test:{finish,s:()=>s,lv:()=>lv,dr,mode:()=>mode,run:()=>run,start,newLevel,lst,tick:ms=>frame(last+ms),geom:()=>({OX,OY,S,W,H}),X,Y,setLevelNo:n=>{levelNo=n}},buildScreen,paramsAt,levelD,cleared:()=>['easy','medium','hard'].reduce((n,d)=>n+st0(d).cleared,0),debug:()=>({lv,s,state,diff}),generate,simulate,genStat,livesD:LIVES_D,analyze,bench,snapAt};
 $('homeDropBest').textContent=window.LuluDrop.cleared();
 L.onLang(()=>{ updateHud(); buildScreen(); if(!$('result').hidden) fillResult(); });
 })();
