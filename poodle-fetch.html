@@ -5035,7 +5035,19 @@ let ck=0, zs=[], parts=[], rip=[], flies=[], chaseLeaf=null, bitCount=0;
 const SP=()=>LAY[view?view.k:'p'].spots;
 // ---- Easter egg: tap the cottage door 3 times and Lulu fetches her Capy Burger plush (state lives in memory only) ----
 lu.alpha=1; lu.sc=1;
-const TOYW=26, DOORP=[196,290], DOORIN=[196,271], TOYSPOTS=[[165,408],[232,440],[215,522],[150,556]]; // plush = the muzzle's width (42 ink units, ~24 world px), a touch wider so it covers it
+// ---- the pond is an exclusion zone for Lulu (and the toy): footprint = scene pond bbox (x 8..146, y 510..628) + margin so her body/shadow never touch the water ----
+const POND={cx:77,cy:569,rx:70+17,ry:60+13};
+const pondN=(x,y)=>Math.hypot((x-POND.cx)/POND.rx,(y-POND.cy)/POND.ry); // <1 = inside the (margin-expanded) pond
+const inPond=(x,y)=>pondN(x,y)<1;
+function pondClamp(p){ let ux=(p[0]-POND.cx)/POND.rx, uy=(p[1]-POND.cy)/POND.ry, n=Math.hypot(ux,uy); if(n>=1.03) return p; if(n<1e-4){ ux=1; uy=0; n=1; } return [POND.cx+ux/n*1.04*POND.rx,POND.cy+uy/n*1.04*POND.ry]; }
+function pondHit(ax,ay,bx,by){ const x0=(ax-POND.cx)/POND.rx,y0=(ay-POND.cy)/POND.ry,dx=(bx-POND.cx)/POND.rx-x0,dy=(by-POND.cy)/POND.ry-y0,l=dx*dx+dy*dy; let t=l>1e-9?-(x0*dx+y0*dy)/l:0; t=Math.max(0,Math.min(1,t)); return Math.hypot(x0+dx*t,y0+dy*t)<.999; }
+function pondRoute(x0,y0,x1,y1,d){ d=d||0; if(d>4||!pondHit(x0,y0,x1,y1)) return [[x1,y1]];
+  const ax=(x0-POND.cx)/POND.rx,ay=(y0-POND.cy)/POND.ry,dx=(x1-POND.cx)/POND.rx-ax,dy=(y1-POND.cy)/POND.ry-ay,l=dx*dx+dy*dy||1; let t=Math.max(0,Math.min(1,-(ax*dx+ay*dy)/l)), cx=ax+dx*t, cy=ay+dy*t, n=Math.hypot(cx,cy);
+  if(n<.05){ const m=Math.sqrt(l); cx=-dy/m; cy=dx/m; n=1; } const w=[POND.cx+cx/n*1.3*POND.rx,POND.cy+cy/n*1.3*POND.ry];
+  return pondRoute(x0,y0,w[0],w[1],d+1).concat(pondRoute(w[0],w[1],x1,y1,d+1)); }
+const pondPath=(x0,y0,x1,y1)=>[[x0,y0]].concat(pondRoute(x0,y0,x1,y1));
+const toyOK=(x,y)=>!inPond(x,y)&&!inPond(x-32,y+3)&&!inPond(x-76,y+2)&&!inPond(x+10,y); // the plush, plus Lulu's mouth / nap / sniff spots beside it
+const TOYSPOTS=[[165,408],[232,440],[215,522],[150,556],[135,430],[235,495],[250,470]].filter(p=>toyOK(p[0],p[1])); const TOYW=26, DOORP=[196,290], DOORIN=[196,271]; // plush = the muzzle's width (42 ink units, ~24 world px), a touch wider so it covers it
 const toy={mode:'none',x:0,y:0,gy:0,rot:0,hold:.12,sq:0}; // mode: none | ground | mouth | air
 const cbe={act:null,q:[],cd:0,door:0,ph:'',taps:[],lastPD:0,pd:null};
 const DOOR_ARCH=new Path2D('M176 268 L176 226 C176 212 216 212 216 226 L216 268 Z');
@@ -5057,29 +5069,30 @@ function doorTap(){ if(!isOn()||overlay()) return; const now=performance.now(); 
   if(cbe.act||toy.mode!=='none'||lu.busy) return; audio(); sfx.knock(); toyInit(); if(cbe.taps.length>=3){ cbe.taps=[]; eggStart(); } }
 function toyTap(){ if(toy.mode!=='ground'||!isOn()||overlay()) return; audio(); sfx.toy(); toy.sq=1; lastSig=''; if(!lu.busy&&!cbe.act) eggVisit(Math.random()<.5?'sniff':'carry',true); }
 // ---- little act runner: Lulu's moves for the egg are a queue of timed acts ----
-const mvA=(x,y,o)=>{ o=o||{}; return {k:'mv',x1:x,y1:y,dur:1,init(a){ a.x0=lu.x; a.y0=lu.y; a.dur=Math.max(.35,Math.hypot(x-lu.x,y-lu.y)/(o.sp||80)); a.dir=x>=lu.x?1:-1; a.fast=!!o.fast; if(o.say) say(o.say); }}; };
+const mvA=(x,y,o)=>{ o=o||{}; return {k:'mv',x1:x,y1:y,dur:1,init(a){ a.x0=lu.x; a.y0=lu.y; a.pp=pondPath(lu.x,lu.y,x,y); a.cl=[0]; for(let i=1;i<a.pp.length;i++) a.cl.push(a.cl[i-1]+Math.hypot(a.pp[i][0]-a.pp[i-1][0],a.pp[i][1]-a.pp[i-1][1])); a.dur=Math.max(.35,a.cl[a.cl.length-1]/(o.sp||80)); a.dir=x>=lu.x?1:-1; a.fast=!!o.fast; if(o.say) say(o.say); }}; };
 const wtA=(dur,f,init,end)=>({k:'wt',dur,f,init,end});
 function eggNext(){ const a=cbe.q.shift(); if(!a){ eggEnd(); return; } a.t=0; cbe.act=a; if(a.init) a.init(a); }
 function updEgg(dt){ const a=cbe.act; a.t+=dt; const u=Math.min(1,a.t/a.dur);
-  if(a.k==='mv'){ const e=u*u*(3-2*u); lu.x=lerp(a.x0,a.x1,e); lu.y=lerp(a.y0,a.y1,e); lu.ph+=dt*(a.fast?19:12); const sw=Math.sin(lu.ph); lu.hop=Math.abs(sw)*(a.fast?5.5:3.2); lu.tilt=sw*.07+a.dir*.03; lu.wag=Math.sin(ck*18); lu.look=a.dir*.8; if(a.fast) lu.mood='joy'; }
+  if(a.k==='mv'){ const e=u*u*(3-2*u); { const Ld=a.cl[a.cl.length-1]*e; let i=1; while(i<a.cl.length-1&&a.cl[i]<Ld) i++; const sg=a.cl[i]-a.cl[i-1]||1, v=Math.max(0,Math.min(1,(Ld-a.cl[i-1])/sg)); lu.x=lerp(a.pp[i-1][0],a.pp[i][0],v); lu.y=lerp(a.pp[i-1][1],a.pp[i][1],v); } lu.ph+=dt*(a.fast?19:12); const sw=Math.sin(lu.ph); lu.hop=Math.abs(sw)*(a.fast?5.5:3.2); lu.tilt=sw*.07+a.dir*.03; lu.wag=Math.sin(ck*18); lu.look=a.dir*.8; if(a.fast) lu.mood='joy'; }
   else if(a.f) a.f(u,dt,a);
   if(u>=1){ if(a.end) a.end(a); if(cbe.act===a){ cbe.act=null; eggNext(); } } }
 function eggBegin(ph){ lu.busy=true; chaseLeaf=null; lu.mv=null; hintT=0; lu.st='sit'; lu.t=0; lu.dur=99; lu.zz=0; cbe.ph=ph; cbe.taps=[]; lastSig=''; toyInit(); }
 function eggEnd(){ cbe.act=null; cbe.q=[]; cbe.ph=''; cbe.door=0; if(lu.alpha<1){ lu.x=DOORP[0]; lu.y=DOORP[1]; } lu.alpha=1; lu.sc=1; lu.tilt=0;
-  if(toy.mode==='mouth'||toy.mode==='air'){ toy.mode='ground'; toy.x=Math.max(100,Math.min(290,lu.x+30)); toy.y=lu.y+2; toy.rot=-.1; }
+  if(toy.mode==='mouth'||toy.mode==='air'){ toy.mode='ground'; toy.x=Math.max(100,Math.min(290,lu.x+30)); toy.y=lu.y+2; toy.rot=-.1; if(!toyOK(toy.x,toy.y)){ const c=TOYSPOTS.slice().sort((p,q)=>Math.hypot(p[0]-toy.x,p[1]-toy.y)-Math.hypot(q[0]-toy.x,q[1]-toy.y))[0]; toy.x=c[0]; toy.y=c[1]; } }
   if(toy.mode==='ground') cbe.cd=(R?15:20)+Math.random()*(R?15:20);
   lu.busy=false; lastSig=''; setSt('sit',2.5); }
 function clearEgg(){ const w=cbe.act||cbe.ph; cbe.act=null; cbe.q=[]; cbe.ph=''; cbe.door=0; toy.mode='none'; toy.sq=0; cbe.taps=[]; if(lu.alpha<1){ lu.x=DOORP[0]; lu.y=DOORP[1]; } lu.alpha=1; lu.sc=1; if(w){ lu.busy=false; lu.st='sit'; lu.t=0; lu.dur=2; } lastSig=''; if(el&&el.toy) el.toy.hidden=true; }
 const eggDue=()=>toy.mode==='ground'&&cbe.cd<=0&&!lu.busy&&!cbe.act;
+function pickW(){ const W=SP().wander.filter(p=>!inPond(p[0],p[1])); return W[(Math.random()*W.length)|0]; }
 function toySpot(from){ const c=TOYSPOTS.filter(p=>!from||Math.hypot(p[0]-from[0],p[1]-from[1])>45); return c[(Math.random()*c.length)|0]; }
 function dropActs(sp,T){ return [ mvA(sp[0]-32,sp[1]+3,{sp:85,say:'yard.say.cbe.drop'}),
   wtA(.5*T,(u,dt,a)=>{ toy.mode='air'; toy.x=lerp(a.x0,sp[0],u); toy.gy=lerp(a.gy0,sp[1],u); toy.y=lerp(a.y0,sp[1]-10,u)-Math.sin(u*Math.PI)*(R?3:14); toy.rot=lerp(0,-.1,u); lu.mood='joy'; },a=>{ a.x0=lu.x; a.y0=lu.y-35; a.gy0=lu.y; },()=>{ toy.mode='ground'; toy.x=sp[0]; toy.y=sp[1]; toy.rot=-.1; toy.sq=1; sfx.toy(); }),
   wtA(.55*T,u=>{ lu.hop=Math.sin(u*Math.PI)*(R?4:12); lu.mood='joy'; lu.wag=Math.sin(ck*22); }) ]; }
 function eggStart(force){ if(!view||(!force&&(cbe.act||toy.mode!=='none'||lu.busy))) return false; if(cbe.act) eggEnd(); toy.mode='none'; lu.busy=false;
   const T=R?.5:1, W=SP().wander; eggBegin('door'); const ez=u=>u*u*(3-2*u);
-  const trot=()=>{ const p=W[(Math.random()*W.length)|0]; return mvA(p[0],p[1],{sp:90,say:'yard.say.cbe.trot'}); };
+  const trot=()=>{ const p=pickW(); return mvA(p[0],p[1],{sp:90,say:'yard.say.cbe.trot'}); };
   const toss=()=>wtA(1.3,(u)=>{ toy.mode='air'; toy.x=lu.x+Math.sin(u*6.283)*3; toy.gy=lu.y; toy.y=lu.y-35-Math.sin(u*Math.PI)*40; toy.rot=u*12.57; lu.mood='joy'; lu.hop=Math.max(0,Math.sin(u*Math.PI*2))*3; lu.wag=Math.sin(ck*20); },()=>{ say('yard.say.cbe.toss'); sfx.toy(); },()=>{ toy.mode='mouth'; toy.hold=.12; sfx.toy(); });
-  const pounce=()=>[ wtA(.45,(u,dt,a)=>{ toy.mode='air'; toy.x=lerp(a.x0,a.tx,u); toy.gy=lerp(lu.y,a.ty,u); toy.y=lerp(a.y0,a.ty-10,u)-Math.sin(u*Math.PI)*10; toy.rot=u*3; lu.mood='joy'; },a=>{ a.dir=lu.x<195?1:-1; a.x0=lu.x; a.y0=lu.y-35; a.tx=lu.x+a.dir*34; a.ty=lu.y+2; cbe.pd=a; say('yard.say.cbe.pounce'); },a=>{ toy.mode='ground'; toy.x=a.tx; toy.y=a.ty; toy.rot=.2; toy.sq=1; sfx.toy(); }),
+  const pounce=()=>[ wtA(.45,(u,dt,a)=>{ toy.mode='air'; toy.x=lerp(a.x0,a.tx,u); toy.gy=lerp(lu.y,a.ty,u); toy.y=lerp(a.y0,a.ty-10,u)-Math.sin(u*Math.PI)*10; toy.rot=u*3; lu.mood='joy'; },a=>{ a.dir=lu.x<195?1:-1; a.x0=lu.x; a.y0=lu.y-35; a.tx=lu.x+a.dir*34; a.ty=lu.y+2; if(!toyOK(a.tx,a.ty)){ a.dir=-a.dir; a.tx=lu.x+a.dir*34; } cbe.pd=a; say('yard.say.cbe.pounce'); },a=>{ toy.mode='ground'; toy.x=a.tx; toy.y=a.ty; toy.rot=.2; toy.sq=1; sfx.toy(); }),
     wtA(.6,(u,dt,a)=>{ const p=cbe.pd; lu.x=lerp(a.x0,p.tx-p.dir*8,ez(u)); lu.hop=Math.sin(u*Math.PI)*22; lu.mood='joy'; lu.wag=Math.sin(ck*22); },a=>{ a.x0=lu.x; },()=>{ toy.mode='mouth'; toy.hold=.12; sfx.toy(); }) ];
   const roll=()=>wtA(1.9,(u)=>{ lu.tilt=1.4*Math.sin(u*Math.PI*3); lu.hop=20*Math.sin(Math.abs(lu.tilt)); lu.mood='joy'; lu.wag=Math.sin(ck*20); },()=>say('yard.say.cbe.roll'));
   const shake=()=>wtA(1.2,(u,dt,a)=>{ lu.tilt=Math.sin(u*50)*.1; toy.hold=.12+Math.sin(u*50+1)*.6; lu.mood='joy'; if(u>.2&&!a.n1){ a.n1=1; sfx.toy(); } if(u>.65&&!a.n2){ a.n2=1; sfx.toy(); } },()=>say('yard.say.cbe.shake'),()=>{ toy.hold=.12; });
@@ -5113,7 +5126,8 @@ function setSt(st,dur){ lu.st=st; lu.t=0; lu.dur=dur||3; lu.mv=null; lu.zz=0;
   else if(st==='sniff') say(EV.season==='autumn'?'yard.say.sniff.pumpkin':EV.season==='winter'?'yard.say.sniff.snowman':'yard.say.sniff.flower');
   else if(st==='nap') say('yard.say.nap');
   else if(st==='chase') say(EV.season==='winter'?'yard.say.chase.snow':EV.season==='spring'?'yard.say.chase.petal':'yard.say.chase.leaf'); }
-function moveTo(p,o){ const dx=p[0]-lu.x, dy=p[1]-lu.y, dist=Math.hypot(dx,dy); const dur=o.dur||Math.max(0.5,dist/(o.speed||70)); lu.mv={x0:lu.x,y0:lu.y,x1:p[0],y1:p[1],t:0,dur,then:o.then,fast:!!o.fast,dir:dx>=0?1:-1}; }
+function moveTo(p,o){ p=pondClamp(p); const pp=pondPath(lu.x,lu.y,p[0],p[1]); let tot=0; const ln=[]; for(let i=1;i<pp.length;i++){ const l=Math.hypot(pp[i][0]-pp[i-1][0],pp[i][1]-pp[i-1][1]); ln.push(l); tot+=l; }
+  const dur=o.dur||Math.max(0.5,tot/(o.speed||70)), leg=i=>{ const a=pp[i],b=pp[i+1],last=i===pp.length-2; lu.mv={x0:a[0],y0:a[1],x1:b[0],y1:b[1],t:0,dur:Math.max(.05,dur*(ln[i]/(tot||1))),then:last?o.then:()=>leg(i+1),fast:!!o.fast,dir:b[0]-a[0]>=0?1:-1}; }; leg(0); }
 function lerp(a,b,t){ return a+(b-a)*t; }
 function pickNext(){
   if(eggDue()){ eggVisit(); return; }
@@ -5121,10 +5135,10 @@ function pickNext(){
   W[lu.last]=0; let tot=0; for(const k in W) tot+=W[k]; let r=Math.random()*tot, pick='sit'; for(const k in W){ r-=W[k]; if(r<=0){ pick=k; break; } }
   lu.last=pick;
   if(pick==='sit') setSt('sit',3+Math.random()*3.5);
-  else if(pick==='walk'){ const p=s.wander[Math.floor(Math.random()*s.wander.length)]; setSt('walk'); moveTo(p,{then:()=>setSt('sit',2+Math.random()*2)}); }
+  else if(pick==='walk'){ const p=pickW(); setSt('walk'); moveTo(p,{then:()=>setSt('sit',2+Math.random()*2)}); }
   else if(pick==='sniff'){ setSt('walk'); moveTo(s.sniff,{then:()=>setSt('sniff',2.6)}); }
   else if(pick==='nap'){ setSt('walk'); moveTo(s.nap,{speed:80,then:()=>setSt('nap',R?7:9+Math.random()*7)}); }
-  else if(pick==='chase'){ const p=s.wander[Math.floor(Math.random()*s.wander.length)]; setSt('chase'); chaseLeaf={x:p[0]+6,y:p[1]-170,tx:p[0]+6,ty:p[1]-6,t:0,dur:2.2,c:PAL[EV.season].bits[0]};
+  else if(pick==='chase'){ const p=pickW(); setSt('chase'); chaseLeaf={x:p[0]+6,y:p[1]-170,tx:p[0]+6,ty:p[1]-6,t:0,dur:2.2,c:PAL[EV.season].bits[0]};
     moveTo(p,{dur:1.9,fast:true,then:()=>{ lu.st='pounce'; lu.t=0; lu.dur=0.55; chaseLeaf=null; }}); }
 }
 function go(i){
@@ -5281,7 +5295,12 @@ function init(){
 }
 const api={init,show,refresh,frame:frameStep,isOn,clearEgg,
   envChanged(){ if(el){ applyEnv(); place(false); draw(0); } },
-  debug(o){ dbg=o&&Object.keys(o).length?o:null; HOLDBG=(o&&o.holiday!==undefined)?o.holiday:undefined; if(o&&o.date!==undefined) setFake(o.date); refreshFest(); if(el){ applyEnv(); place(false); } if(o&&o.at&&SP()[o.at]){ const s=SP(); lu.busy=false; lu.mv=null; lu.x=s[o.at][0]; lu.y=s[o.at][1]; setSt('sit',99); }
+  pondTest(o){ const n=(o&&o.n)||2000, rnd=Math.random, R0=()=>[-300+rnd()*700,300+rnd()*430]; let badT=0,badP=0,badS=0,detours=0,eggBad=0; const hits=(pp)=>{ for(let i=1;i<pp.length;i++){ const a=pp[i-1],b=pp[i]; for(let k=0;k<=24;k++){ const t=k/24; if(inPond(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)&&pondN(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t)<.97) return true; } } return false; };
+    for(let i=0;i<n;i++){ const a=pondClamp(R0()), b=pondClamp(R0()); if(inPond(b[0],b[1])&&pondN(b[0],b[1])<1.02) badT++; const pp=pondPath(a[0],a[1],b[0],b[1]); if(pp.length>2) detours++; if(hits(pp)) badP++; }
+    const s=SP(), spots=[s.start,s.ball,s.jar,s.bed,s.green,s.sniff,s.nap].concat(s.wander).concat(HOT.map(h=>s[h.stand])).concat(TOYSPOTS); for(const p of spots) if(inPond(p[0],p[1])) badS++;
+    for(const p of TOYSPOTS) if(!toyOK(p[0],p[1])) eggBad++; for(let i=0;i<n/4;i++){ const a=pondClamp(R0()), b=TOYSPOTS[(rnd()*TOYSPOTS.length)|0]; for(const q of [[b[0],b[1]],[b[0]-32,b[1]+3],[b[0]-76,b[1]+2]]){ const pp=pondPath(a[0],a[1],q[0],q[1]); if(hits(pp)||inPond(q[0],q[1])) eggBad++; } }
+    return {n,badTargets:badT,badPaths:badP,badSpots:badS,eggBad,detours,toySpots:TOYSPOTS.length,pond:POND}; },
+  debug(o){ if(o&&o.pondTest) return api.pondTest(o); dbg=o&&Object.keys(o).length?o:null; HOLDBG=(o&&o.holiday!==undefined)?o.holiday:undefined; if(o&&o.date!==undefined) setFake(o.date); refreshFest(); if(el){ applyEnv(); place(false); } if(o&&o.at&&SP()[o.at]){ const s=SP(); lu.busy=false; lu.mv=null; lu.x=s[o.at][0]; lu.y=s[o.at][1]; setSt('sit',99); }
     if(o&&o.state){ const s=SP(); lu.busy=false; lu.mv=null; lu.last='x'; if(o.state==='nap'){ lu.x=s.nap[0]; lu.y=s.nap[1]; setSt('nap',99); } else if(o.state==='sit') setSt('sit',99); else if(o.state==='walk'){ setSt('walk'); moveTo(s.wander[1],{then:()=>setSt('sit',99)}); } else if(o.state==='sniff'){ lu.x=s.sniff[0]; lu.y=s.sniff[1]; setSt('sniff',99); } }
     if(o&&o.eggCd!=null) cbe.cd=+o.eggCd;
     if(o&&o.egg===true){ clearEgg(); eggStart(true); } else if(o&&o.egg===false) clearEgg();
