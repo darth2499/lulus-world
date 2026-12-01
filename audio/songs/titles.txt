@@ -3,4 +3,4 @@
 # Optional artist:    file name = Title / Artist
 # Lines starting with # are ignored. Songs not listed here use their file name.
 
-audio1.mp3 = Audio 1
+audio1.mp3 = Music Sounds Better With You / Stardust
