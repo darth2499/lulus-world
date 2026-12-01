@@ -1,0 +1,6 @@
+# Song names for Zoomies
+# One line per song:  file name = Title
+# Optional artist:    file name = Title / Artist
+# Lines starting with # are ignored. Songs not listed here use their file name.
+
+audio1.mp3 = Audio 1
