@@ -127,7 +127,7 @@ html:lang(ja) .bx-rar{letter-spacing:.1em}
 html:lang(ja) .bx-card b,html:lang(ja) .bx-big b{text-overflow:clip}
 /* ----- picker screens (Fetch rooms, Treat Drop levels, Paw Putt modes): inked cards over the softly blurred, dimmed yard ----- */
 #menu.pickmode #yard>*{visibility:hidden}
-#menu.pickmode #yard>#yScene,#menu.pickmode #yard>#yCv,#menu.pickmode #yard>#yFx,#menu.pickmode #yard>#yGlow,#menu.pickmode #yard>#yTint,#menu.pickmode #yard>#yRain{visibility:visible;filter:blur(5px);transform:scale(1.06)}
+#menu.pickmode #yard>#yFar,#menu.pickmode #yard>#yScene,#menu.pickmode #yard>#yCv,#menu.pickmode #yard>#yFx,#menu.pickmode #yard>#yGlow,#menu.pickmode #yard>#yTint,#menu.pickmode #yard>#yRain{visibility:visible;filter:blur(5px);transform:scale(1.06)}
 #menu.pickmode #yard::after{content:"";position:absolute;inset:0;background:rgba(46,38,32,.36);pointer-events:none}
 #menu.pickmode>.screen:not([hidden]){position:absolute;inset:0;z-index:2;width:auto;display:flex;flex-direction:column;align-items:center;gap:12px;overflow-y:auto;overscroll-behavior:contain;
   padding:calc(var(--sat) + 18px) max(16px,var(--sar)) calc(var(--sab) + 18px) max(16px,var(--sal))}
@@ -548,6 +548,10 @@ table.card9 .blank{opacity:.3}
 #yard button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 #yard button:focus-visible{outline:3px solid #5B4BB0;outline-offset:2px}
 #yScene,#yGlow,#yDeco{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#yFar{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+#yFar,#yScene{inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px)}
+#yVig{position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 46%,rgba(30,36,18,0) 56%,rgba(30,36,18,.2) 100%)}
+#yard.lite #yVig{display:none}
 #yCv,#yFx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 #yTint,#yRain{position:absolute;inset:0;pointer-events:none}
 #yRain{background:rgba(70,96,124,.24);opacity:0;transition:opacity .6s}
@@ -721,10 +725,11 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
   <h1 data-i18n="app.title">Lulu&rsquo;s World</h1>
   <section class="screen" id="homeScreen">
   <div id="yard" data-tod="day" data-season="autumn">
+    <svg id="yFar" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <svg id="yScene" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <svg id="yDeco" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <canvas id="yCv" aria-hidden="true"></canvas>
-    <div id="yTint"></div><div id="yRain"></div>
+    <div id="yTint"></div><div id="yVig"></div><div id="yRain"></div>
     <i class="y-ring" id="yRing0" aria-hidden="true"></i><i class="y-ring" id="yRing1" aria-hidden="true"></i><i class="y-ring" id="yRing2" aria-hidden="true"></i><i class="y-ring" id="yRing3" aria-hidden="true"></i>
     <svg id="yGlow" aria-hidden="true" preserveAspectRatio="xMidYMid slice"></svg>
     <canvas id="yFx" aria-hidden="true"></canvas>
@@ -4770,31 +4775,32 @@ const PAL={
   summer:{bg:'#A9D56B',lawn:'#C2E684',shade:'#8CC055',tuft:'#3F7F32',roof:'#B5483A',pine:[['#4E9A47','#3A7C3A'],['#3E8A4F','#2D6E3F'],['#5AA84A','#438C3C']],round:[['#6CBB4E','#4F9A3C'],['#4FA55A','#3A8447']],pond:'#5BB1DA',hi:'#9DDBF2',bits:['#6CBB4E','#9AD35A']},
   winter:{bg:'#E3EBF0',lawn:'#F8FBFD',shade:'#CFDCE5',tuft:'#9BB0BC',roof:'#F3F8FB',pine:[['#4E8A5A','#3A6E48'],['#477F55','#356244'],['#559063','#3F7350']],round:null,pond:'#BFE4F2',hi:'#FFFFFF',bits:['#FFFFFF','#EAF3F8']}
 };
-const pineSym=(id,c,snow)=>`<g id="${id}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><rect x="-4" y="40" width="8" height="14" fill="#8A5A33"/><path d="M0 -42 L22 2 L12 2 L28 28 L16 28 L32 46 L-32 46 L-16 28 L-28 28 L-12 2 L-22 2 Z" fill="${c[0]}"/><path d="M0 -42 L22 2 L12 2 L28 28 L16 28 L32 46 L4 46 L6 20 L2 -10 Z" fill="${c[1]}" stroke="none"/>${snow?'<path d="M0 -42 L11 -19 L5 -22 L0 -16 L-5 -22 L-11 -19 Z M-12 2 L-22 2 L-17 -6 L-9 -4 Z M12 2 L22 2 L17 -6 L9 -4 Z M-16 28 L-28 28 L-23 21 L-14 24 Z M16 28 L28 28 L23 21 L14 24 Z" fill="#FFFFFF" stroke="none"/>':'<path d="M-8 10 l4 -4 M6 32 l4 -4 M-14 36 l4 -4" fill="none" stroke-width="1.6"/>'}<path d="M0 -42 L22 2 L12 2 L28 28 L16 28 L32 46 L-32 46 L-16 28 L-28 28 L-12 2 L-22 2 Z" fill="none"/></g>`;
+const pineSym=(id,c,snow)=>`<g id="${id}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><rect x="-4" y="40" width="8" height="14" fill="#8A5A33"/><path d="M0 -42 L22 2 L12 2 L28 28 L16 28 L32 46 L-32 46 L-16 28 L-28 28 L-12 2 L-22 2 Z" fill="${c[0]}"/><path d="M0 -42 L22 2 L12 2 L28 28 L16 28 L32 46 L4 46 L6 20 L2 -10 Z" fill="${c[1]}" stroke="none"/><path d="M0 -42 L-22 2 L-17 2 L-1 -33 Z M-12 2 L-28 28 L-22 28 L-9 7 Z M-16 28 L-32 46 L-25 46 L-12 32 Z" fill="#FFFFFF" fill-opacity=".17" stroke="none"/>${snow?'<path d="M0 -42 L11 -19 L5 -22 L0 -16 L-5 -22 L-11 -19 Z M-12 2 L-22 2 L-17 -6 L-9 -4 Z M12 2 L22 2 L17 -6 L9 -4 Z M-16 28 L-28 28 L-23 21 L-14 24 Z M16 28 L28 28 L23 21 L14 24 Z" fill="#FFFFFF" stroke="none"/>':'<path d="M-8 10 l4 -4 M6 32 l4 -4 M-14 36 l4 -4" fill="none" stroke-width="1.6"/>'}<path d="M0 -42 L22 2 L12 2 L28 28 L16 28 L32 46 L-32 46 L-16 28 L-28 28 L-12 2 L-22 2 Z" fill="none"/></g>`;
 const roundD='M-30 14 C-44 6 -40 -16 -24 -18 C-24 -36 -2 -42 8 -30 C22 -40 42 -26 34 -10 C46 -2 40 20 24 18 C16 30 -18 30 -30 14 Z';
-const roundSym=(id,c)=>`<g id="${id}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M-4 20 L-6 46 L6 46 L4 20" fill="#8A5A33"/><path d="${roundD}" fill="${c[0]}"/><path d="M34 -10 C46 -2 40 20 24 18 C16 30 -18 30 -30 14 C-10 20 14 14 22 0 Z" fill="${c[1]}" stroke="none"/><path d="${roundD}" fill="none"/><path d="M-14 -12 c4 -3 8 -3 12 0 M10 2 c4 -3 8 -3 12 0" fill="none" stroke-width="1.6"/></g>`;
+const roundSym=(id,c)=>`<g id="${id}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M-4 20 L-6 46 L6 46 L4 20" fill="#8A5A33"/><path d="${roundD}" fill="${c[0]}"/><path d="M34 -10 C46 -2 40 20 24 18 C16 30 -18 30 -30 14 C-10 20 14 14 22 0 Z" fill="${c[1]}" stroke="none"/><path d="M-26 -12 C-24 -26 -8 -33 0 -29 C-10 -26 -20 -20 -26 -12 Z" fill="#FFFFFF" fill-opacity=".17" stroke="none"/><ellipse cx="-13" cy="-12" rx="9" ry="5" transform="rotate(-28 -13 -12)" fill="#FFFFFF" fill-opacity=".12" stroke="none"/><path d="${roundD}" fill="none"/><path d="M-14 -12 c4 -3 8 -3 12 0 M10 2 c4 -3 8 -3 12 0" fill="none" stroke-width="1.6"/></g>`;
 const bareSym=id=>`<g id="${id}" stroke-linecap="round" stroke-linejoin="round"><path d="M-5 46 L-3 14 M5 46 L3 14 M0 16 V-4 M0 6 L-18 -12 M0 -2 L16 -22 M-9 -4 L-22 -6 M8 -12 L22 -12" stroke="${INK}" stroke-width="8" fill="none"/><path d="M-4 46 L-2 14 M4 46 L2 14 M0 16 V-4 M0 6 L-18 -12 M0 -2 L16 -22 M-9 -4 L-22 -6 M8 -12 L22 -12" stroke="#8A5A33" stroke-width="4" fill="none"/><path d="M-22 -12 q6 -5 12 -1 M6 -24 q8 -4 14 1 M-8 -6 q8 -4 14 0" stroke="#FFFFFF" stroke-width="3.4" fill="none"/></g>`;
 function defs(P,season){
   const w=season==='winter';
   let s=P.pine.map((c,i)=>pineSym('pi'+i,c,w)).join('');
   s+=w?bareSym('ro0')+bareSym('ro1'):roundSym('ro0',P.round[0])+roundSym('ro1',P.round[1]);
   s+=`<g id="tuft" fill="none" stroke="${P.tuft}" stroke-width="1.8" stroke-linecap="round"><path d="M-6 0 Q-6 -6 -9 -9 M0 0 Q0 -8 1 -12 M6 0 Q6 -6 9 -8"/></g>`;
-  s+=`<g id="shroom" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"><rect x="-2.5" y="-2" width="5" height="8" rx="2" fill="#FFF3E0"/><path d="M-8 -1 C-8 -9 8 -9 8 -1 Z" fill="#E0553E"/><circle cx="-3" cy="-5" r="1.3" fill="#FFF3E0" stroke="none"/><circle cx="3" cy="-4" r="1.1" fill="#FFF3E0" stroke="none"/></g>`;
-  s+=`<g id="pump" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><ellipse cx="0" cy="0" rx="11" ry="8" fill="#F08A32"/><path d="M-4 -7 Q-6 0 -4 7 M4 -7 Q6 0 4 7" fill="none" stroke-width="1.4"/><path d="M0 -8 l2 -5" stroke="#5E8A3A" stroke-width="2.4"/></g>`;
+  s+=`<g id="shroom" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"><rect x="-2.5" y="-2" width="5" height="8" rx="2" fill="#FFF3E0"/><path d="M-8 -1 C-8 -9 8 -9 8 -1 Z" fill="#E0553E"/><path d="M-6.500 -3 C-5.500 -6.500 -2 -7.500 0 -7.500 C-3 -6 -5 -4.500 -6.500 -3Z" fill="#FFFFFF" fill-opacity=".3" stroke="none"/><path d="M8 -1 C8 -5 6 -7 4 -7.500 C6 -5 6.500 -3 6 -1Z" fill="#000" fill-opacity=".14" stroke="none"/><circle cx="-3" cy="-5" r="1.3" fill="#FFF3E0" stroke="none"/><circle cx="3" cy="-4" r="1.1" fill="#FFF3E0" stroke="none"/></g>`;
+  s+=`<g id="pump" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><ellipse cx="0" cy="0" rx="11" ry="8" fill="#F08A32"/><ellipse cx="-5" cy="-3.5" rx="3.2" ry="1.9" transform="rotate(-25 -5 -3.5)" fill="#FFFFFF" fill-opacity=".32" stroke="none"/><path d="M6 -4 Q9 0 6 5 Q10 3 10 -1 Q9 -4 6 -4Z" fill="#000" fill-opacity=".12" stroke="none"/><path d="M-4 -7 Q-6 0 -4 7 M4 -7 Q6 0 4 7" fill="none" stroke-width="1.4"/><path d="M0 -8 l2 -5" stroke="#5E8A3A" stroke-width="2.4"/></g>`;
   s+=`<g id="flwr" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"><path d="M0 0 V-12" stroke="#4F8A3A" stroke-width="2"/><circle cx="0" cy="-14" r="4.4" fill="#F59BB8"/><circle cx="0" cy="-14" r="1.6" fill="#F2C14E" stroke="none"/><path d="M-9 2 V-6" stroke="#4F8A3A" stroke-width="2"/><circle cx="-9" cy="-8" r="3.6" fill="#FFFFFF"/><circle cx="-9" cy="-8" r="1.3" fill="#F2C14E" stroke="none"/><path d="M8 2 V-4" stroke="#4F8A3A" stroke-width="2"/><circle cx="8" cy="-6" r="3.4" fill="#BFA7F0"/></g>`;
   s+=`<g id="sunf" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"><path d="M0 4 V-16" stroke="#3F7F32" stroke-width="2.6"/><path d="M0 -4 q6 -2 8 -6 q-5 0 -8 6" fill="#5AA84A"/><circle cx="0" cy="-20" r="9" fill="#F7C93A"/><circle cx="0" cy="-20" r="4.2" fill="#8A5A33"/></g>`;
   s+=`<g id="snowman" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><ellipse cx="0" cy="-2" rx="11" ry="9" fill="#FFFFFF"/><circle cx="0" cy="-18" r="7.5" fill="#FFFFFF"/><circle cx="-2.6" cy="-19.5" r="1" fill="${INK}" stroke="none"/><circle cx="2.6" cy="-19.5" r="1" fill="${INK}" stroke="none"/><path d="M0 -17 l7 1.6 l-7 1.4 Z" fill="#F08A32" stroke-width="1.2"/><path d="M-8 -24 H8 M-5 -24 V-31 H5 V-24" fill="#4A3A58" stroke-width="1.6"/><path d="M-6 -11 Q0 -8 6 -11" fill="none" stroke="#E2557A" stroke-width="3"/></g>`;
-  s+=`<g id="rock" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M-10 4 C-12 -4 -4 -8 2 -7 C10 -6 12 0 10 5 Z" fill="#B9B4A6"/><path d="M10 5 C12 0 10 -6 2 -7 C6 -2 6 2 -2 5 Z" fill="#9C9788" stroke="none"/>${w?'<path d="M-9 -2 C-6 -8 4 -9 9 -3 C4 -5 -3 -4 -9 -2 Z" fill="#FFF" stroke="none"/>':''}</g>`;
+  s+=`<g id="rock" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M-10 4 C-12 -4 -4 -8 2 -7 C10 -6 12 0 10 5 Z" fill="#B9B4A6"/><path d="M-9 -1 C-8 -5 -4 -7 -1 -6.500 C-5 -5 -7 -3 -8 0Z" fill="#FFFFFF" fill-opacity=".3" stroke="none"/><path d="M10 5 C12 0 10 -6 2 -7 C6 -2 6 2 -2 5 Z" fill="#9C9788" stroke="none"/>${w?'<path d="M-9 -2 C-6 -8 4 -9 9 -3 C4 -5 -3 -4 -9 -2 Z" fill="#FFF" stroke="none"/>':''}</g>`;
   const b=P.bits;
   s+=`<g id="bits" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"><ellipse cx="-6" cy="0" rx="4" ry="2.4" fill="${b[0]}" transform="rotate(-20)"/><ellipse cx="3" cy="2" rx="4" ry="2.4" fill="${b[1%b.length]}" transform="rotate(30)"/><ellipse cx="0" cy="-4" rx="4" ry="2.4" fill="${b[2%b.length]}"/></g>`;
   const bc=w?['#4E8A5A','#5A9568']:season==='autumn'?['#7DBB5C','#E8873A']:season==='spring'?['#8CCB63','#9AD66E']:['#4FA55A','#6CBB4E'];
-  const bush=(id,c,k)=>`<g id="${id}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"><path d="M-26 6 C-32 -8 -16 -22 -2 -16 C10 -28 30 -16 26 -2 C34 4 28 14 12 14 L-14 14 C-24 14 -28 12 -26 6 Z" fill="${c}"/><path d="M26 -2 C34 4 28 14 12 14 L-14 14 C0 10 18 8 22 -6 Z" fill="#000" fill-opacity=".12" stroke="none"/>${w?'<path d="M-20 -8 C-12 -22 0 -22 4 -17 C12 -26 24 -20 24 -10 C14 -14 4 -12 -4 -10 C-10 -13 -16 -12 -20 -8 Z" fill="#FFF" stroke="none"/>':season==='spring'?'<g fill="'+(k?'#FFF':'#F6B8CE')+'" stroke-width="1.2"><circle cx="-12" cy="-4" r="3"/><circle cx="4" cy="-12" r="3"/><circle cx="14" cy="0" r="3"/><circle cx="-2" cy="4" r="2.6"/></g>':season==='summer'?'<g fill="'+(k?'#F2C14E':'#E2557A')+'" stroke-width="1.2"><circle cx="-12" cy="-3" r="2.6"/><circle cx="5" cy="-11" r="2.6"/><circle cx="14" cy="1" r="2.6"/></g>':'<path d="M-14 -4 c3 -3 6 -3 9 0 M6 -2 c3 -3 6 -3 9 0" fill="none" stroke-width="1.4"/>'}</g>`;
+  const bush=(id,c,k)=>`<g id="${id}" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"><path d="M-26 6 C-32 -8 -16 -22 -2 -16 C10 -28 30 -16 26 -2 C34 4 28 14 12 14 L-14 14 C-24 14 -28 12 -26 6 Z" fill="${c}"/><path d="M26 -2 C34 4 28 14 12 14 L-14 14 C0 10 18 8 22 -6 Z" fill="#000" fill-opacity=".12" stroke="none"/><path d="M-22 -2 C-22 -12 -12 -18 -4 -15 C-10 -12 -16 -8 -22 -2Z" fill="#FFFFFF" fill-opacity=".16" stroke="none"/>${w?'<path d="M-20 -8 C-12 -22 0 -22 4 -17 C12 -26 24 -20 24 -10 C14 -14 4 -12 -4 -10 C-10 -13 -16 -12 -20 -8 Z" fill="#FFF" stroke="none"/>':season==='spring'?'<g fill="'+(k?'#FFF':'#F6B8CE')+'" stroke-width="1.2"><circle cx="-12" cy="-4" r="3"/><circle cx="4" cy="-12" r="3"/><circle cx="14" cy="0" r="3"/><circle cx="-2" cy="4" r="2.6"/></g>':season==='summer'?'<g fill="'+(k?'#F2C14E':'#E2557A')+'" stroke-width="1.2"><circle cx="-12" cy="-3" r="2.6"/><circle cx="5" cy="-11" r="2.6"/><circle cx="14" cy="1" r="2.6"/></g>':'<path d="M-14 -4 c3 -3 6 -3 9 0 M6 -2 c3 -3 6 -3 9 0" fill="none" stroke-width="1.4"/>'}</g>`;
   s+=bush('bu0',bc[0],0)+bush('bu1',bc[1],1);
   const wood='#D9B27C', cap=w?'<path d="M-19 -19 H-11 M-4 -19 H4 M11 -19 H19" stroke="#FFF" stroke-width="4" stroke-linecap="round" fill="none"/>':'';
-  s+=`<g id="fn" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"><rect x="-19" y="-10" width="38" height="4" fill="#C49A62"/><rect x="-19" y="0" width="38" height="4" fill="#C49A62"/><path d="M-18 8 V-14 L-14.5 -18 L-11 -14 V8 Z M-3.500 8 V-14 L0 -18 L3.500 -14 V8 Z M11 8 V-14 L14.500 -18 L18 -14 V8 Z" fill="${wood}"/>${cap}</g>`;
-  s+=`<g id="shed" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M-44 0 V-46 H44 V0 Z" fill="#C79A66"/><path d="M-22 0 V-46 M0 0 V-46 M22 0 V-46" stroke-width="1.2" fill="none" opacity=".6"/><path d="M-52 -44 L0 -82 L52 -44 L46 -40 L0 -72 L-46 -40 Z" fill="${P.roof}"/>${w?'<path d="M-52 -44 L0 -82 L52 -44 L40 -45 L0 -73 L-40 -45 Z" fill="#FFF" stroke-width="1.8"/>':''}<path d="M-14 0 V-30 H14 V0 Z" fill="#7A4A2C"/><circle cx="9" cy="-14" r="2" fill="#F2C14E" stroke="none"/><rect x="24" y="-36" width="14" height="14" fill="#9BD1E8"/><path d="M31 -36 V-22 M24 -29 H38" stroke-width="1.4"/></g>`;
+  const fside=x=>`<path d="M${x+3.5} -18 L${x+6.5} -20.500 L${x+10} -16.500 V5.500 L${x+7} 8 V-14Z" fill="#A87A47"/>`;
+  s+=`<g id="fn" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"><rect x="-19" y="-10" width="38" height="4" fill="#C49A62"/><path d="M-19 -10 L-16 -12.500 H22 L19 -10Z" fill="#E2BC84" stroke-width="1.3"/><path d="M19 -10 L22 -12.500 V-8.500 L19 -6Z" fill="#A87A47" stroke-width="1.3"/><rect x="-19" y="0" width="38" height="4" fill="#C49A62"/><path d="M-19 0 L-16 -2.500 H22 L19 0Z" fill="#E2BC84" stroke-width="1.3"/><path d="M19 0 L22 -2.500 V1.500 L19 4Z" fill="#A87A47" stroke-width="1.3"/>${fside(-18)}${fside(-3.5)}${fside(11)}<path d="M-18 8 V-14 L-14.5 -18 L-11 -14 V8 Z M-3.500 8 V-14 L0 -18 L3.500 -14 V8 Z M11 8 V-14 L14.500 -18 L18 -14 V8 Z" fill="${wood}"/>${cap}</g>`;
+  s+=`<g id="shed" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M44 0 V-46 L53 -41 V4 Z" fill="#9C7140"/><path d="M-44 0 V-46 H44 V0 Z" fill="#C79A66"/><path d="M-44 -42 H44 V-33 H-44Z" fill="#3A2210" fill-opacity=".2" stroke="none"/><path d="M-22 0 V-46 M0 0 V-46 M22 0 V-46" stroke-width="1.2" fill="none" opacity=".6"/><path d="M-52 -44 L0 -82 L52 -44 L46 -40 L0 -72 L-46 -40 Z" fill="${P.roof}"/>${w?'<path d="M-52 -44 L0 -82 L52 -44 L40 -45 L0 -73 L-40 -45 Z" fill="#FFF" stroke-width="1.8"/>':''}<path d="M-14 0 V-30 H14 V0 Z" fill="#7A4A2C"/><circle cx="9" cy="-14" r="2" fill="#F2C14E" stroke="none"/><rect x="24" y="-36" width="14" height="14" fill="#9BD1E8"/><path d="M31 -36 V-22 M24 -29 H38" stroke-width="1.4"/></g>`;
   s+=`<g id="mail" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><rect x="-2.500" y="-26" width="5" height="30" fill="#8A5A33"/><path d="M-11 -26 V-38 C-11 -46 11 -46 11 -38 V-26 Z" fill="#E2557A"/><path d="M11 -36 H17 V-44 H12" fill="#F2C14E" stroke-width="1.6"/>${w?'<path d="M-11 -38 C-11 -46 11 -46 11 -38 C4 -40 -4 -40 -11 -38 Z" fill="#FFF" stroke="none"/>':''}</g>`;
-  s+=`<g id="bench" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M-24 4 V-8 M24 4 V-8" stroke-width="4" fill="none"/><rect x="-30" y="-30" width="60" height="6" rx="2" fill="#C98B52"/><rect x="-30" y="-20" width="60" height="6" rx="2" fill="#C98B52"/><rect x="-32" y="-10" width="64" height="7" rx="2" fill="#B8793F"/>${w?'<path d="M-30 -10 H30 L28 -14 H-28 Z" fill="#FFF" stroke="none"/>':''}</g>`;
+  s+=`<g id="bench" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><path d="M-24 4 V-8 M24 4 V-8" stroke-width="4" fill="none"/><rect x="-30" y="-30" width="60" height="6" rx="2" fill="#C98B52"/><rect x="-30" y="-20" width="60" height="6" rx="2" fill="#C98B52"/><rect x="-32" y="-10" width="64" height="7" rx="2" fill="#B8793F"/><path d="M-30 -10 H30 L33 -13 H-27Z" fill="#DDB27A" stroke-width="1.4"/>${w?'<path d="M-30 -10 H30 L28 -14 H-28 Z" fill="#FFF" stroke="none"/>':''}</g>`;
   s+=`<g id="log" stroke="${INK}" stroke-width="2" stroke-linejoin="round"><rect x="-26" y="-12" width="52" height="16" rx="4" fill="#A06B3E"/><ellipse cx="-26" cy="-4" rx="6" ry="8" fill="#D9B27C"/><ellipse cx="-26" cy="-4" rx="2.500" ry="3.500" fill="none" stroke-width="1.2"/><path d="M-12 -6 H18 M-8 0 H10" stroke-width="1.2" fill="none" opacity=".6"/>${w?'<path d="M-22 -12 H24 C20 -17 -16 -17 -22 -12 Z" fill="#FFF" stroke="none"/>':''}</g>`;
   const gb=w?'<path d="M-50 -2 C-38 -16 -8 -18 4 -12 C20 -18 44 -14 50 -2 Z" fill="#FFF" stroke-width="1.8"/>':season==='autumn'?'<g fill="#F08A32" stroke-width="1.6"><ellipse cx="-34" cy="-6" rx="9" ry="7"/><ellipse cx="-8" cy="-7" rx="9" ry="7"/><ellipse cx="18" cy="-6" rx="9" ry="7"/><ellipse cx="38" cy="-4" rx="7" ry="5.500"/></g><g stroke="#5E8A3A" stroke-width="2.200" fill="none"><path d="M-34 -13 l1 -4 M-8 -14 l1 -4 M18 -13 l1 -4"/></g>':'<g fill="#6CBB4E" stroke-width="1.5"><ellipse cx="-36" cy="-6" rx="7" ry="4.500"/><ellipse cx="-22" cy="-8" rx="7" ry="4.500"/><ellipse cx="-6" cy="-6" rx="7" ry="4.500"/><ellipse cx="10" cy="-8" rx="7" ry="4.500"/><ellipse cx="26" cy="-6" rx="7" ry="4.500"/><ellipse cx="40" cy="-8" rx="6" ry="4"/></g>'+(season==='summer'?'<g fill="#E2557A" stroke-width="1.2"><circle cx="-22" cy="-13" r="2.600"/><circle cx="10" cy="-13" r="2.600"/><circle cx="40" cy="-13" r="2.600"/></g>':'<g fill="#F6B8CE" stroke-width="1.2"><circle cx="-6" cy="-12" r="2.600"/><circle cx="26" cy="-12" r="2.600"/></g>');
   s+=`<g id="gbed" stroke="${INK}" stroke-width="2.200" stroke-linejoin="round"><rect x="-56" y="-14" width="112" height="30" rx="5" fill="#8A5A33"/><path d="M-50 -6 H50 M-50 4 H50" stroke="#5E3E22" stroke-width="1.400" fill="none"/>${gb}</g>`;
@@ -4802,19 +4808,26 @@ function defs(P,season){
   return s;
 }
 function cottage(x,y,P,w){ // mockup coords, shifted so the base sits at (x+196, y+268)
-  return `<g transform="translate(${x} ${y})"><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round">
+  return `<g transform="translate(${x} ${y})"><path d="M264 207 L273 211 L273 270 L264 268 Z" fill="#B08153" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round">
   <path d="M128 268 L128 196 L196 152 L264 196 L264 268 Z" fill="#E7C08E"/><path d="M196 152 L264 196 L264 268 L232 268 L232 200 Z" fill="#CFA06E" stroke="none"/><path d="M128 268 L128 196 L196 152 L264 196 L264 268 Z" fill="none"/>
   <path d="M114 204 L196 146 L278 204 L270 210 L196 160 L122 210 Z" fill="${P.roof}"/><path d="M176 268 L176 226 C176 212 216 212 216 226 L216 268 Z" fill="#7A4A2C"/><circle cx="208" cy="248" r="2.4" fill="#F2C14E"/>
   <circle cx="196" cy="192" r="12" fill="#9BD1E8"/><path d="M196 180 v24 M184 192 h24" stroke-width="1.8"/><path d="M150 230 h14 v18 h-14 Z" fill="#9BD1E8"/><path d="M236 230 h14 v18 h-14 Z" fill="#9BD1E8"/><path d="M118 268 h156 v10 h-156 Z" fill="#A86E3F"/>
   <path d="M236 217 v13 M150 217 v13" stroke="none"/><path d="M122 244 v-26 M122 218 h-4 M118 218 h8" stroke-width="2"/><rect x="118" y="232" width="8" height="10" rx="2" fill="#F2D27A" stroke-width="1.6"/></g>
+  <path d="M118 278 h156 v5 h-156 Z" fill="#7A4B28" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>
+  <g stroke="none"><path d="M128 207 L196 161 L264 207 V218 L196 172 L128 218Z" fill="#3A2210" fill-opacity=".2"/><path d="M196 146 L278 204 L270 210 L196 160Z" fill="#000" fill-opacity=".13"/>
+  <path d="M184 190 A12 12 0 0 1 208 190 L208 192 A12 12 0 0 0 184 192Z" fill="#12425E" fill-opacity=".26"/><path d="M150 230 h14 v4 h-14Z M150 230 h3 v18 h-3Z M236 230 h14 v4 h-14Z M236 230 h3 v18 h-3Z" fill="#12425E" fill-opacity=".28"/>
+  <path fill-rule="evenodd" d="M176 268 V226 C176 212 216 212 216 226 V268Z M181 268 V227 C181 218 211 218 211 227 V268Z" fill="#1E0E06" fill-opacity=".34"/></g>
+  <path d="M121 203 L196 150" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="2.200" stroke-linecap="round"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M172 268 V226 C172 207 220 207 220 226 V268" stroke="${INK}" stroke-width="7"/><path d="M172 268 V226 C172 207 220 207 220 226 V268" stroke="#F3DDB4" stroke-width="3.600"/></g>
+  <g stroke="${INK}" stroke-width="1.600" stroke-linejoin="round"><path d="M146 248 h22 v4 h-22Z M232 248 h22 v4 h-22Z" fill="#F6E8CC"/></g>
   <g stroke="${INK}" stroke-width="2" stroke-linejoin="round"><rect x="226" y="276" width="34" height="16" rx="3" fill="#C98B52"/><path d="M230 292 v10 M256 292 v10" stroke-width="2.4"/><rect x="234" y="262" width="12" height="16" rx="3" fill="#CDEBF2"/><rect x="233" y="258" width="14" height="5" rx="2" fill="#E2557A"/><circle cx="240" cy="272" r="2" fill="#B5682F" stroke="none"/></g></g>`;
 }
 function pond(x,y,P,duck){ // mockup coords: bbox 8..136, 510..630
-  return `<g transform="translate(${x-8} ${y-510})"><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M8 560 C10 520 50 500 96 510 C140 520 150 560 136 590 C120 620 60 630 28 612 C10 600 6 584 8 560 Z" fill="${P.pond}"/><path d="M14 570 C20 540 60 528 96 536 C126 544 132 566 124 584" fill="none" stroke="${P.hi}" stroke-width="2"/><ellipse cx="96" cy="578" rx="10" ry="6" fill="#6EB357"/><path d="M96 578 l8 -4" stroke-width="1.6"/>${duck?'<g transform="translate(46 566)"><ellipse cx="0" cy="4" rx="10" ry="6" fill="#8E6A48"/><circle cx="7" cy="-3" r="5" fill="#3E8A5A"/><path d="M11 -3 l5 1 l-5 2" fill="#F2B23E"/></g>':''}</g></g>`;
+  return `<g transform="translate(${x-8} ${y-510})"><g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"><path d="M8 560 C10 520 50 500 96 510 C140 520 150 560 136 590 C120 620 60 630 28 612 C10 600 6 584 8 560 Z" fill="${P.pond}"/><clipPath id="pcl"><path d="M8 560 C10 520 50 500 96 510 C140 520 150 560 136 590 C120 620 60 630 28 612 C10 600 6 584 8 560 Z"/></clipPath><g clip-path="url(#pcl)" stroke="none"><path d="M8 560 C10 520 50 500 96 510 C140 520 150 560 136 590 C120 620 60 630 28 612 C10 600 6 584 8 560 Z" fill="#12425E" fill-opacity=".34"/><path d="M8 560 C10 520 50 500 96 510 C140 520 150 560 136 590 C120 620 60 630 28 612 C10 600 6 584 8 560 Z" transform="translate(1.500 6)" fill="${P.pond}"/></g><path d="M8 560 C10 520 50 500 96 510 C140 520 150 560 136 590 C120 620 60 630 28 612 C10 600 6 584 8 560 Z" fill="none"/><path d="M14 570 C20 540 60 528 96 536 C126 544 132 566 124 584" fill="none" stroke="${P.hi}" stroke-width="2"/><ellipse cx="96" cy="578" rx="10" ry="6" fill="#6EB357"/><path d="M96 578 l8 -4" stroke-width="1.6"/>${duck?'<g transform="translate(46 566)"><ellipse cx="0" cy="4" rx="10" ry="6" fill="#8E6A48"/><circle cx="7" cy="-3" r="5" fill="#3E8A5A"/><path d="M11 -3 l5 1 l-5 2" fill="#F2B23E"/></g>':''}</g></g>`;
 }
-function bed(cx,cy){ return `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" transform="translate(${cx-300} ${cy-420})"><ellipse cx="300" cy="420" rx="40" ry="20" fill="#B8703F"/><ellipse cx="300" cy="416" rx="30" ry="13" fill="#FFF1E2"/><ellipse cx="290" cy="412" rx="12" ry="7" fill="#F3A0C0"/><ellipse cx="310" cy="416" rx="11" ry="6" fill="#BFD9F2"/></g>`; }
-function green(cx,cy,P){ return `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" transform="translate(${cx-270} ${cy-560})"><ellipse cx="270" cy="560" rx="54" ry="28" fill="${P.season==='winter'?'#E4F2EC':'#A6D873'}"/><ellipse cx="290" cy="566" rx="6" ry="3" fill="${INK}"/><path d="M290 566 V520" stroke-width="2.4"/><path d="M290 520 L312 528 L290 536 Z" fill="#E2557A"/><circle cx="248" cy="568" r="4" fill="#FFFFFF"/></g>`; }
-function ballSvg(x,y){ return `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" transform="translate(${x} ${y})"><circle r="9" fill="#DDEB4C"/><path d="M-8 -3 C-2 0 2 0 8 -3 M-8 3 C-2 0 2 0 8 3" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><circle r="9" fill="none"/></g>`; }
+function bed(cx,cy){ return `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" transform="translate(${cx-300} ${cy-420})"><path d="M260 420 V427 A40 20 0 0 0 340 427 V420Z" fill="#8A5230"/><ellipse cx="300" cy="420" rx="40" ry="20" fill="#B8703F"/><path d="M262 416 A40 20 0 0 1 318 401" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width="2.600"/><ellipse cx="300" cy="416" rx="30" ry="13" fill="#FFF1E2"/><ellipse cx="290" cy="412" rx="12" ry="7" fill="#F3A0C0"/><ellipse cx="286" cy="409.500" rx="5" ry="2.300" fill="#FFFFFF" fill-opacity=".4" stroke="none"/><ellipse cx="310" cy="416" rx="11" ry="6" fill="#BFD9F2"/><ellipse cx="306" cy="413.500" rx="4.500" ry="2" fill="#FFFFFF" fill-opacity=".45" stroke="none"/></g>`; }
+function green(cx,cy,P){ return `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" transform="translate(${cx-270} ${cy-560})"><path d="M216 560 V566 A54 28 0 0 0 324 566 V560Z" fill="${P.season==='winter'?'#B7CCC8':'#6F9F45'}"/><ellipse cx="270" cy="560" rx="54" ry="28" fill="${P.season==='winter'?'#E4F2EC':'#A6D873'}"/><path d="M222 556 A54 28 0 0 1 262 534" fill="none" stroke="#FFFFFF" stroke-opacity=".35" stroke-width="2.600"/><ellipse cx="290" cy="566" rx="6" ry="3" fill="${INK}"/><path d="M290 566 V520" stroke-width="2.4"/><path d="M290 520 L312 528 L290 536 Z" fill="#E2557A"/><circle cx="248" cy="568" r="4" fill="#FFFFFF"/></g>`; }
+function ballSvg(x,y){ return `<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" transform="translate(${x} ${y})"><circle r="9" fill="#DDEB4C"/><path d="M-8 -3 C-2 0 2 0 8 -3 M-8 3 C-2 0 2 0 8 3" fill="none" stroke="#FFFFFF" stroke-width="1.8"/><path d="M6.400 -6.300 A9 9 0 0 1 -6.400 6.300 A10.500 10.500 0 0 0 6.400 -6.300Z" fill="#6E7A1A" fill-opacity=".28" stroke="none"/><ellipse cx="-3.200" cy="-4" rx="2.600" ry="1.500" transform="rotate(-35 -3.200 -4)" fill="#FFFFFF" fill-opacity=".65" stroke="none"/><circle r="9" fill="none"/></g>`; }
 
 // ---- the world: one layout. The middle (x 0..390) is the portrait frame and the play area; scenery continues far to both sides ----
 const LAY={
@@ -4855,12 +4868,44 @@ const WORLD={x0:-900,y0:-90,x1:1290,y1:930}; // everything a camera can ever see
   D.stones=[[-20,440],[-62,452],[-104,448],[-146,454],[-190,458],[-236,470],[418,470],[462,480],[510,474],[556,484],[598,452],[620,436]];
   L.ext=D;
 })();
-function sceneSVG(L,season,duck){
-  const P=Object.assign({season},PAL[season]), w=season==='winter', [ox,oy]=L.cot, D=L.ext;
-  let s=`<defs>${defs(P,season)}</defs><rect x="-3000" y="-3000" width="7000" height="7000" fill="${P.bg}"/>`;
-  s+=`<g fill="${P.lawn}"><path d="${L.lawn}"/><ellipse cx="-250" cy="400" rx="340" ry="270"/><ellipse cx="660" cy="425" rx="370" ry="280"/></g><g fill="${P.shade}" opacity=".7">${L.patches.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${p[3]}"/>`).join('')}<ellipse cx="-330" cy="250" rx="90" ry="18"/><ellipse cx="-180" cy="600" rx="100" ry="20"/><ellipse cx="-470" cy="430" rx="70" ry="16"/><ellipse cx="560" cy="260" rx="90" ry="18"/><ellipse cx="800" cy="560" rx="110" ry="20"/><ellipse cx="900" cy="330" rx="70" ry="16"/></g>`;
+// ---- 2.5D: one light (sun upper-left in the art; low and long in the morning / evening, soft round contact shadows at night and in rain) ----
+const LTS={morning:{s:.9,k:.3,a:.24},day:{s:.3,k:.3,a:.2},evening:{s:-.9,k:.3,a:.26},soft:{s:0,k:0,a:.1}};
+const LTOD=()=>(EV.rain||EV.tod==='night')?'soft':EV.tod;
+const skeyNow=()=>EV.season+'|'+(EV.hol||'')+'|'+LTOD();
+const mixHex=(h,t,u)=>{ const n=v=>parseInt(h.substr(v,2),16), m=v=>Math.round(n(v)+(t-n(v))*u).toString(16).padStart(2,'0'); return '#'+m(1)+m(3)+m(5); };
+// shadow shapes (ground contact at y=0) cast with a sheared, flattened matrix; contact ellipses for everything standing on the ground
+const SHD={pi0:[54,15,4.5,'shP'],pi1:[54,15,4.5,'shP'],pi2:[54,15,4.5,'shP'],ro0:[46,13,4,'shR'],ro1:[46,13,4,'shR'],bu0:[14,28,5,'shU'],bu1:[14,28,5,'shU'],fn:[8,21,3,'shF'],shed:[2,50,6,'shS'],bench:[4,34,4,'shB'],mail:[4,10,3,'shM'],log:[4,30,5,null],gbed:[16,58,6,null]};
+function depthDefs(col,w){
+  const fl=`fill="${col}"`;
+  return `<g id="shP"><path d="M0 -96 L22 -52 L12 -52 L28 -26 L16 -26 L32 -8 L4 -8 L4 0 L-4 0 L-4 -8 L-32 -8 L-16 -26 L-28 -26 L-12 -52 L-22 -52Z"/></g><g id="shR"><path d="${roundD}" transform="translate(0 -46)"/><path d="M-4 -26 L-6 0 L6 0 L4 -26Z"/></g>`
+   +`<g id="shT" fill="none" stroke="${col}" stroke-width="3" stroke-linecap="round"><path d="M-4 0 L-2 -32 M4 0 L2 -32 M0 -30 V-50 M0 -40 L-18 -58 M0 -48 L16 -68 M-9 -50 L-22 -52 M8 -58 L22 -58"/></g>`
+   +`<g id="shU"><path d="M-26 -8 C-32 -22 -16 -36 -2 -30 C10 -42 30 -30 26 -16 C34 -10 28 0 12 0 L-14 0 C-24 0 -28 -2 -26 -8Z"/></g><g id="shF"><path d="M-19 -26 H19 V0 H-19Z"/></g><g id="shS"><path d="M-44 0 V-46 L-52 -44 L0 -82 L52 -44 L44 -46 V0Z"/></g><g id="shB"><path d="M-32 0 V-34 H32 V0Z"/></g><g id="shM"><path d="M-3 0 V-30 H-11 V-42 C-11 -50 11 -50 11 -42 V-30 H3 V0Z"/></g>`;
+}
+// both layers: far = back trees (parallax) with bg + haze; near = everything else
+function sceneSVG(L,season,duck,lt){
+  const P=Object.assign({season},PAL[season]), w=season==='winter', [ox,oy]=L.cot, D=L.ext, col=w?'#4A6485':'#2F3A1C', sh=lt.s;
+  const key=t=>t[3]!=null?t[3]:t[2], FARY=130;
+  const trAll=L.trees.slice().sort((a,b)=>key(a)-key(b)), trF=trAll.filter(t=>key(t)<FARY), trN=trAll.filter(t=>key(t)>=FARY);
+  const E=(x,y,rx,ry)=>`<ellipse cx="${(x+sh*3).toFixed(1)}" cy="${(y+(lt.k?1:.5)).toFixed(1)}" rx="${rx}" ry="${ry}"/>`;
+  const castOf=(list)=>{ let c='',k=''; for(const t of list){ const m=SHD[t[0]]; if(!m) continue; let cast=m[3]; if(w&&(t[0]==='ro0'||t[0]==='ro1')) cast='shT';
+      k+=E(t[1],t[2]+m[0],m[1],m[2]); if(lt.k&&cast) c+=`<use href="#${cast}" transform="matrix(1 0 ${-lt.s} ${-lt.k} ${t[1].toFixed?t[1].toFixed(0):t[1]} ${(t[2]+m[0]).toFixed(0)})"/>`; }
+    return (c?`<g fill="${col}" opacity="${lt.a}">${c}</g>`:'')+`<g fill="${col}" opacity="${lt.k?.2:.16}">${k}</g>`; };
+  const bgc=P.bg, hz=mixHex(bgc,255,w?.55:.6);
+  let far=`<defs>${defs(P,season)}${depthDefs(col,w)}<linearGradient id="yhz" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${hz}" stop-opacity=".5"/><stop offset="1" stop-color="${hz}" stop-opacity="0"/></linearGradient><linearGradient id="yfg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${w?'#6C86A4':'#2F5A22'}" stop-opacity="0"/><stop offset="1" stop-color="${w?'#6C86A4':'#2F5A22'}" stop-opacity=".2"/></linearGradient></defs><rect x="-3000" y="-3000" width="7000" height="7000" fill="${bgc}"/>`;
+  far+=castOf(trF)+trF.map(t=>`<use href="#${t[0]}" x="${t[1].toFixed(0)}" y="${t[2].toFixed(0)}"/>`).join('')+`<rect x="-1200" y="-140" width="2800" height="300" fill="url(#yhz)"/>`;
+  let s=`<g fill="${P.lawn}"><path d="${L.lawn}"/><ellipse cx="-250" cy="400" rx="340" ry="270"/><ellipse cx="660" cy="425" rx="370" ry="280"/></g><g fill="${P.shade}" opacity=".7">${L.patches.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="${p[2]}" ry="${p[3]}"/>`).join('')}<ellipse cx="-330" cy="250" rx="90" ry="18"/><ellipse cx="-180" cy="600" rx="100" ry="20"/><ellipse cx="-470" cy="430" rx="70" ry="16"/><ellipse cx="560" cy="260" rx="90" ry="18"/><ellipse cx="800" cy="560" rx="110" ry="20"/><ellipse cx="900" cy="330" rx="70" ry="16"/></g>`;
   s+=pond(L.pond[0],L.pond[1],P,duck&&!w);
-  s+=`<g stroke="${INK}" stroke-width="2" stroke-linejoin="round" fill="${w?'#F0F4F6':'#E9D8AC'}">${L.stones.concat(D.stones).map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="12" ry="7"/>`).join('')}</g>`;
+  const st=L.stones.concat(D.stones), sTop=w?'#F0F4F6':'#E9D8AC', sSide=w?'#B9CBD8':'#B7A06C';
+  s+=`<g stroke="${INK}" stroke-width="2" stroke-linejoin="round"><g fill="${sSide}">${st.map(p=>`<path d="M${p[0]-12} ${p[1]} V${p[1]+4} A12 7 0 0 0 ${p[0]+12} ${p[1]+4} V${p[1]}Z"/>`).join('')}</g><g fill="${sTop}">${st.map(p=>`<ellipse cx="${p[0]}" cy="${p[1]}" rx="12" ry="7"/>`).join('')}</g></g>`;
+  s+=`<g fill="#FFFFFF" fill-opacity=".35">${st.map(p=>`<ellipse cx="${p[0]-3.5}" cy="${p[1]-2}" rx="5.500" ry="1.900"/>`).join('')}</g>`;
+  // ground shadows: cast + contact, drawn on the ground before anything stands on it
+  { const b=L.bed, g=L.green, un=(arr,fn)=>arr.map(fn).join('');
+    let c='', k=un(st,p=>E(p[0]+2,p[1]+5,13,5.500));
+    k+=E(196+ox,281+oy,86,5)+E(243+ox,300+oy,22,4)+E(b[0],b[1]+8,44,21)+E(g[0],g[1]+7,57,29)+E(L.ball[0],L.ball[1]+9,9.500,3.200);
+    k+=un(L.shrooms.concat(D.shrooms),p=>E(p[0],p[1]+6,7,2.500))+un(L.rocks.concat(D.rocks),p=>E(p[0]+1,p[1]+5,12,3.500));
+    k+=un(L.pumps.concat(D.blooms),p=>E(p[0],p[1]+(season==='autumn'?8:2),season==='autumn'?11:8,season==='autumn'?3:2.200));
+    if(lt.k) c+=`<g transform="translate(${ox} ${oy+268}) matrix(1 0 ${-lt.s} ${-lt.k} 0 0)"><path d="M114 -62 L196 -122 L278 -62 H264 V0 H128 V-62Z"/></g>`;
+    s+=(c?`<g fill="${col}" opacity="${lt.a}">${c}</g>`:'')+`<g fill="${col}" opacity=".2">${k}</g>`+castOf(trN); }
   s+=cottage(ox,oy,P,w);
   s+=bed(L.bed[0],L.bed[1])+green(L.green[0],L.green[1],P)+ballSvg(L.ball[0],L.ball[1]);
   const u=(id,a)=>a.map(p=>`<use href="#${id}" x="${p[0]}" y="${p[1]}"/>`).join('');
@@ -4869,8 +4914,9 @@ function sceneSVG(L,season,duck){
   else { s+=u('snowman',[L.pumps[0],D.blooms[0]])+u('mound',L.pumps.slice(1).concat(D.blooms.slice(1,14))); }
   s+=u('rock',L.rocks.concat(D.rocks))+u(w?'mound':'bits',L.bits.concat(D.bits))+u('tuft',L.tufts.concat(D.tufts));
   if(season==='spring'||season==='summer') s+=u('flwr',L.tufts.slice(0,4).map(p=>[p[0]+14,p[1]+6]));
-  const tr=L.trees.slice().sort((a,b)=>(a[3]!=null?a[3]:a[2])-(b[3]!=null?b[3]:b[2])); s+=tr.map(t=>`<use href="#${t[0]}" x="${t[1].toFixed(0)}" y="${t[2].toFixed(0)}"/>`).join('');
-  return s;
+  s+=trN.map(t=>`<use href="#${t[0]}" x="${t[1].toFixed(0)}" y="${t[2].toFixed(0)}"/>`).join('');
+  s+=`<rect x="-1200" y="440" width="2800" height="420" fill="url(#yfg)"/>`;
+  return {far,near:s};
 }
 function glowSVG(L){
   const [ox,oy]=L.cot; let s=`<defs><radialGradient id="yg"><stop offset="0" stop-color="#FFD98A" stop-opacity=".85"/><stop offset=".45" stop-color="#FFC15E" stop-opacity=".35"/><stop offset="1" stop-color="#FFB347" stop-opacity="0"/></radialGradient></defs>`;
@@ -5039,8 +5085,8 @@ function place(force){
     let lo=0.2, hi=1.25; if(fit(hi)) lo=hi; else for(let n=0;n<24;n++){ const m=(lo+hi)/2; if(fit(m)) lo=m; else hi=m; }
     s=Math.max(lo,W/2100); const e=ext(s); wx0=195-W/(2*s); wy0=(e[0]-(top+4+Math.max(0,(band-(e[1]-e[0]))/2)))/s; }
   view={land,k:'p',s,wx0,wy0,W,H,L};
-  const skey=EV.season+'|'+(EV.hol||''); if(skey!==sceneKey){ sceneKey=skey; const A=EV.hol&&ART[EV.hol]?ART[EV.hol]():null; el.scene.innerHTML=sceneSVG(L,EV.season,true)+(A?A.s:''); el.deco.innerHTML=A?'<defs>'+(A.defs||'')+'</defs>'+A.d:''; el.glow.innerHTML=glowSVG(L)+(A?'<defs>'+(A.gdefs||'')+'</defs>'+A.g:''); }
-  const vb=wx0+' '+wy0+' '+(W/s)+' '+(H/s); el.scene.setAttribute('viewBox',vb); el.glow.setAttribute('viewBox',vb); el.deco.setAttribute('viewBox',vb); el.root.classList.toggle('lite',!!lite);
+  const skey=skeyNow(); if(skey!==sceneKey){ sceneKey=skey; const A=EV.hol&&ART[EV.hol]?ART[EV.hol]():null; const sv=sceneSVG(L,EV.season,true,LTS[LTOD()]); el.far.innerHTML=sv.far; el.scene.innerHTML=sv.near+(A?A.s:''); el.deco.innerHTML=A?'<defs>'+(A.defs||'')+'</defs>'+A.d:''; el.glow.innerHTML=glowSVG(L)+(A?'<defs>'+(A.gdefs||'')+'</defs>'+A.g:''); }
+  const vb=wx0+' '+wy0+' '+(W/s)+' '+(H/s), bl=14/s, vb2=(wx0-bl)+' '+(wy0-bl)+' '+(W/s+2*bl)+' '+(H/s+2*bl); el.scene.setAttribute('viewBox',vb2); el.far.setAttribute('viewBox',vb2); el.glow.setAttribute('viewBox',vb); el.deco.setAttribute('viewBox',vb); el.root.classList.toggle('lite',!!lite);
   dpr=dprCap(); for(const c of [el.cv,el.fx]){ const w=Math.round(W*dpr),h=Math.round(H*dpr); if(c.width!==w||c.height!==h){ c.width=w; c.height=h; } }
   cg=el.cv.getContext('2d'); fg=el.fx.getContext('2d');
   HOT.forEach((h,i)=>{ const p=L[h.pos], b=hotEls[i], x=(p[0]-wx0)*s, y=(p[1]-wy0)*s; b.style.transform=`translate(${x-30}px,${y-30}px)`; ringEls[i].style.transform=b.style.transform; ringEls[i].style.setProperty('--rk',Math.max(.62,Math.min(1,s/.85)).toFixed(2)); }); // glow shrinks with the zoomed-out wide view; the tap target does not
@@ -5213,6 +5259,21 @@ function updParts(dt){
   if(EV.rain&&!R){ if(Math.random()<dt*5){ const L=view.L, px=L.pond[0]+64, py=L.pond[1]+68; rip.push({x:px+(Math.random()*2-1)*46,y:py+(Math.random()*2-1)*22,t:0}); } }
   for(let i=rip.length-1;i>=0;i--){ rip[i].t+=dt; if(rip[i].t>0.9) rip.splice(i,1); }
 }
+// ---- 2.5D helpers: Lulu's flattened silhouette (for her cast shadow), her underside shade / rim light, and the gentle parallax camera ----
+let silC=null; function silhouette(){ if(silC) return silC; try{ const c=document.createElement('canvas'); c.width=150; c.height=180; const g=c.getContext('2d'); g.drawImage(dogSprite,0,0,150,180); g.globalCompositeOperation='source-in'; g.fillStyle='#2F3A1C'; g.fillRect(0,0,150,180); silC=c; }catch(e){ silC=null; } return silC; }
+const shG={}; function shadeLulu(g){ const left=LTS[LTOD()].s>=0, kc=g.canvas; let G=shG[kc.id||'fx'];
+  if(!G||G.c!==g){ const u=g.createLinearGradient(0,150,0,360); u.addColorStop(0,'rgba(140,70,35,0)'); u.addColorStop(1,'rgba(140,70,35,.3)');
+    const sd=g.createLinearGradient(70,80,290,330); sd.addColorStop(0,'rgba(140,70,35,0)'); sd.addColorStop(1,'rgba(140,70,35,.13)');
+    const mk=x=>{ const r=g.createRadialGradient(x,72,4,x,72,150); r.addColorStop(0,'rgba(255,250,236,.26)'); r.addColorStop(1,'rgba(255,250,236,0)'); return r; };
+    G=shG[kc.id||'fx']={c:g,u,sd,rl:mk(95),rr:mk(205)}; }
+  const k=EV.tod==='night'?.55:1; g.save(); g.globalCompositeOperation='source-atop'; g.globalAlpha=k;
+  g.fillStyle=G.u; g.fillRect(0,0,300,360); g.fillStyle=left?G.sd:G.u; if(left) g.fillRect(0,0,300,360);
+  g.fillStyle=left?G.rl:G.rr; g.fillRect(0,0,300,360); g.restore(); }
+const cam={x:0,y:0}, camEls=[]; let camOn=true;
+function camTarget(){ if(lite||R||!lu) return [0,0]; return [-Math.max(-12,Math.min(12,(lu.x-195)*.13)),-Math.max(-8,Math.min(8,(lu.y-452)*.08))]; }
+function camApply(){ const f=(e,k)=>{ e.style.translate=(cam.x*k).toFixed(2)+'px '+(cam.y*k).toFixed(2)+'px'; }; for(const c of camEls) f(c[0],c[1]); }
+function camStep(dt){ const t=camTarget(), a=1-Math.exp(-2.4*Math.min(dt,.05)); if(Math.abs(t[0]-cam.x)<.03&&Math.abs(t[1]-cam.y)<.03){ if(cam.x!==t[0]||cam.y!==t[1]){ cam.x=t[0]; cam.y=t[1]; camApply(); } return false; }
+  cam.x+=(t[0]-cam.x)*a; cam.y+=(t[1]-cam.y)*a; camApply(); return true; }
 // ---- drawing ----
 const WASH={morning:'rgba(255,214,168,.08)',day:'',evening:'rgba(255,150,90,.2)',night:'rgba(72,88,170,.22)'};
 function draw(dt){
@@ -5225,7 +5286,9 @@ function draw(dt){
   if(toy.mode==='ground'||toy.mode==='air') toyShadow(g);
   // shadow
   const nap=lu.st==='nap';
-  if(!nap&&lu.alpha>.05){ const lie=Math.abs(lu.tilt)>.5; g.fillStyle='rgba(46,38,32,'+(.2*lu.alpha).toFixed(3)+')'; g.beginPath(); g.ellipse(lu.x+(lie?Math.sin(lu.tilt)*30:0),lu.y+1,lie?58:33-lu.hop*.3,lie?5:5.5-lu.hop*.12,0,0,6.283); g.fill(); }
+  if(!nap&&lu.alpha>.05){ const lie=Math.abs(lu.tilt)>.5, LT=LTS[LTOD()];
+    if(!lite&&LT.k&&!lie){ const sil=silhouette(); if(sil){ const q=LS*lu.sx*lu.sc; g.save(); g.translate(lu.x,lu.y+1); g.transform(1,0,-LT.s,-LT.k,0,0); g.scale(q,q); g.translate(-150,-356); g.globalAlpha=LT.a*1.25*lu.alpha*(1-Math.min(.5,lu.hop/40)); g.drawImage(sil,0,0,300,360); g.restore(); } }
+    g.fillStyle='rgba(46,38,32,'+(.2*lu.alpha).toFixed(3)+')'; g.beginPath(); g.ellipse(lu.x+(lie?Math.sin(lu.tilt)*30:0),lu.y+1,lie?58:33-lu.hop*.3,lie?5:5.5-lu.hop*.12,0,0,6.283); g.fill(); }
   if(chaseLeaf){ const c=chaseLeaf, u=Math.min(1,c.t/c.dur), x=lerp(c.x,c.tx,u)+Math.sin(u*9)*14*(1-u), y=lerp(c.y,c.ty,u*u*0.6+u*0.4); drawBit(g,{k:EV.season==='winter'?'snow':EV.season==='spring'?'petal':'leaf',x,y,r:u*9,c:c.c,sz:1.5}); }
   if(zs.length){ g.fillStyle='#FFFDF6'; g.strokeStyle=INK; g.lineWidth=2.4; g.font='900 16px '+FONT_B; g.textAlign='center'; for(const z of zs){ g.globalAlpha=Math.min(1,z.t*3)*(1-Math.max(0,(z.t-1.5)/0.7)); const sz=1+z.t*0.25; g.save(); g.translate(z.x+Math.sin(z.t*3)*4,z.y); g.scale(sz,sz); g.strokeText('z',0,0); g.fillText('z',0,0); g.restore(); } g.globalAlpha=1; }
   for(const p of parts) if(p.k!=='rain') drawBit(g,p);
@@ -5237,7 +5300,7 @@ function draw(dt){
   if(toy.mode==='ground'&&toy.y<=lu.y+1) drawToyWorld(fg,false);
   fg.save(); if(nap){ const bd=view.L.bed; fg.beginPath(); fg.rect(bd[0]-90,bd[1]-340,180,336); fg.ellipse(bd[0],bd[1]-4,30,13,0,0,6.283); fg.clip(); }
   fg.translate(lu.x,lu.y-lu.hop); fg.rotate(lu.tilt); fg.scale(LS*lu.sx*lu.sc,LS*lu.sx*lu.sc); fg.translate(-150,-356);
-  if(lu.alpha>.02){ if(lu.alpha<1) fg.globalAlpha=lu.alpha; drawLulu(fg,{mood:lu.mood,look:lu.look,blink:lu.blink,wag:lu.wag}); if(toy.mode==='mouth') drawMouthToy(fg); fg.globalAlpha=1; }
+  if(lu.alpha>.02){ if(lu.alpha<1) fg.globalAlpha=lu.alpha; drawLulu(fg,{mood:lu.mood,look:lu.look,blink:lu.blink,wag:lu.wag}); if(!lite) shadeLulu(fg); if(toy.mode==='mouth') drawMouthToy(fg); fg.globalAlpha=1; }
   if(W2||rw){ fg.globalCompositeOperation='source-atop'; fg.setTransform(1,0,0,1,0,0); fg.fillStyle=W2||rw; fg.fillRect(0,0,fg.canvas.width,fg.canvas.height); }
   fg.restore();
   if(toy.mode==='air'||(toy.mode==='ground'&&toy.y>lu.y+1)) drawToyWorld(fg,true);
@@ -5264,7 +5327,7 @@ function applyEnv(){
   refreshFest(); const pH=EV&&EV.hol; EV=env(); const T={morning:['rgba(255,214,168,.22)','normal'],day:['transparent','normal'],evening:['#FFBE80','multiply'],night:['#4A5AA6','multiply']}[EV.tod];
   el.tint.style.background=T[0]; el.tint.style.mixBlendMode=T[1]; el.rainv.style.opacity=EV.rain?'1':'0';
   el.glow.style.opacity=EV.tod==='night'?'1':EV.tod==='evening'?'.5':'0'; el.root.dataset.tod=EV.tod; el.root.dataset.season=EV.season; music.mood=EV.tod==='night'?'night':EV.tod==='evening'?'evening':'day';
-  if((EV.season+'|'+(EV.hol||''))!==sceneKey||!view) { sceneKey=''; place(false); } 
+  if(skeyNow()!==sceneKey||!view) { sceneKey=''; place(false); } 
   spawnParts(); el.ornL.innerHTML=el.ornR.innerHTML=EV.hol?ORNS[ORN_OF[EV.hol]]||'':'';
   if(pH!==EV.hol&&lu.st==='sit') setSt('sit',3);
   if(lu.txt) say(lu.txt,lu.txtv);
@@ -5288,7 +5351,7 @@ function frameStep(dt){
   if(!isOn()||overlay()||q('menu').classList.contains('pickmode')) return;
   if(hintT>0){ hintT-=dt; if(hintT<=0) say(lu.txt,lu.txtv); }
   if(toy.mode==='ground'&&!lu.busy&&cbe.cd>0) cbe.cd-=dt; if(toy.sq>0) toy.sq=Math.max(0,toy.sq-dt*2.2);
-  const sig=[lu.x|0,lu.y|0].join(); const lying=updLulu(dt); updParts(dt);
+  const sig=[lu.x|0,lu.y|0].join(); const lying=updLulu(dt); updParts(dt); camStep(dt);
   const moving=lu.mv||parts.length||flies.length||fw.length||(EV.hol==='july4'&&EV.tod!=='day'&&EV.tod!=='morning'&&!R)||zs.length||rip.length||chaseLeaf||cbe.act||toy.sq>0||lu.st==='pounce'||lu.st==='nap'||lu.st==='sniff'||lu.st==='go';
   const s2=sig+'|'+lu.blink+'|'+lu.look.toFixed(1)+'|'+lu.mood+'|'+lu.st+'|'+(lu.wag*4|0);
   if(!moving&&s2===lastSig) return; lastSig=s2; draw(dt);
@@ -5297,9 +5360,9 @@ function show(){
   if(!el) return; if(cbe.act) eggEnd(); try{ ach.holidayCheck(); }catch(e){} lastSig=''; try{ if(!localStorage.getItem('lulu.yardHint')){ localStorage.setItem('lulu.yardHint','1'); hintT=7; } }catch(e){} applyEnv(); refresh(); place(false); if(lu.st==='nap'||lu.st==='go'||lu.txt==='yard.say.go'){ lu.busy=false; setSt('sit',2); } if(lu.mv) lu.mv=null; draw(0);
 }
 function init(){
-  el={root:q('yard'),scene:q('yScene'),deco:q('yDeco'),ornL:q('yOrnL'),ornR:q('yOrnR'),cv:q('yCv'),tint:q('yTint'),rainv:q('yRain'),glow:q('yGlow'),fx:q('yFx'),bubble:q('yBubble'),top:q('yTop'),lulu:q('yLulu'),book:q('yBook'),badge:q('yAch'),
+  el={root:q('yard'),far:q('yFar'),scene:q('yScene'),deco:q('yDeco'),ornL:q('yOrnL'),ornR:q('yOrnR'),cv:q('yCv'),tint:q('yTint'),rainv:q('yRain'),glow:q('yGlow'),fx:q('yFx'),bubble:q('yBubble'),top:q('yTop'),lulu:q('yLulu'),book:q('yBook'),badge:q('yAch'),
     boxes:q('yBoxes'),boxesB:q('yPBoxes'),ach:q('yAchT'),achB:q('yPAch'),items:q('yItems'),itemsB:q('yPItems')};
-  hotEls=HOT.map((h,i)=>q('yHot'+i)); ringEls=HOT.map((h,i)=>q('yRing'+i)); HOT.forEach((h,i)=>{ hotEls[i].addEventListener('click',()=>go(i)); q('yTile'+i).addEventListener('click',()=>go(i)); });
+  hotEls=HOT.map((h,i)=>q('yHot'+i)); ringEls=HOT.map((h,i)=>q('yRing'+i)); el.door=q('yDoor'); el.toy=q('yToy'); camEls.push([el.far,.45],[el.scene,1],[el.deco,1],[el.cv,1],[el.glow,1],[el.fx,1],[el.lulu,1],[el.door,1],[el.toy,1]); hotEls.concat(ringEls).forEach(e=>camEls.push([e,1])); HOT.forEach((h,i)=>{ hotEls[i].addEventListener('click',()=>go(i)); q('yTile'+i).addEventListener('click',()=>go(i)); });
   el.lulu.addEventListener('click',()=>{ if(lu.busy&&!(cbe.act&&cbe.ph==='play')) return; if(lu.st==='nap'){ lu.st='pounce'; lu.t=0; lu.dur=.5; } menuBark(); });
   el.door=q('yDoor'); el.toy=q('yToy'); tapBind(el.door,doorTap); tapBind(el.toy,toyTap);
   el.book.addEventListener('click',()=>{ sfx.click(); scrapbook.open(); });
