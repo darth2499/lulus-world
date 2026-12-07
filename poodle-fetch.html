@@ -6365,10 +6365,10 @@ const swd=(a,b)=>{ let d=(b-a)%1; if(d>0.5) d-=1; else if(d<-0.5) d+=1; return d
 function newGen(y0){ return {y:y0,x:0.5,amp:0,ay:0,id:1,pow:{},lastEn:-99,first:true,rec:[],ch:[],avoid:[],lastBed:false,lastV:false,theme:'free',left:0,lastSet:'',flip:1}; }
 const hit=(a,b)=>a.x1>b.x0&&a.x0<b.x1&&a.y1>b.y0&&a.y0<b.y1;
 const zoneOf=p=>({x0:p.cx-p.amp-p.w/2-0.05,x1:p.cx+p.amp+p.w/2+0.05,y0:p.by-p.ay-0.04,y1:p.by+p.ay+BODY});
-function minSpace(y){ const m=y*10; return m<1500?lerp(3.0,1.6,clamp(m/1500,0,1)):lerp(1.6,0.8,clamp((m-1500)/1000,0,1)); }
+function minSpace(y){ const m=y*10; return m<900?lerp(3.0,1.1,clamp(m/900,0,1)):lerp(1.1,1.0,clamp((m-900)/1600,0,1)); }
 // sideways distance a jump over `gap` can cover from a standing start, with a 25% safety factor (steer starts late, thumb is not perfect)
 const latCap=gap=>0.75*VMAX*((V0+Math.sqrt(Math.max(0,V0*V0-2*G*gap)))/G-1/12);
-const SETS=[['zig',120,6,10],['tramp',250,3,5],['wall',300,5,8],['cloud',450,5,8],['slide',650,4,7],['narrow',900,6,9],['swarm',1100,6,9]], HARD={slide:1,narrow:1,swarm:1};
+const SETS=[['zig',120,6,10],['tramp',250,3,5],['wall',300,5,8],['cloud',350,5,8],['slide',450,4,7],['narrow',600,6,9],['swarm',750,6,9]], HARD={slide:1,narrow:1,swarm:1};
 const rint=n=>(Math.random()*n)|0;
 function nextTheme(st,m,d){
   if(HARD[st.theme]){ st.theme='rest'; st.left=4+rint(3); return; }
@@ -6388,22 +6388,23 @@ function mkEnemy(st,type,x,y){
 function dropEnemy(st,out,e){ const i=out.enemies.indexOf(e); if(i>=0) out.enemies.splice(i,1); if(e.perch){ const j=out.plats.indexOf(e.perch); if(j>=0) out.plats.splice(j,1); } st.avoid=st.avoid.filter(a=>a.e!==e); }
 // the enemies a jump off pillow a could meet (a bounce off a trampoline or a squeaky toy flies much higher)
 function nearJump(out,a,extra){ const lo=a.by-a.ay-0.15, hi=a.by+a.ay+(a.type==='bed'?0.77:a.toy?0.64:0.32)+BODY+0.08, E=[]; for(const e of out.enemies) if(!e.dead&&e.by>lo&&e.by<hi) E.push(e); if(extra&&extra.by>lo&&extra.by<hi) E.push(extra); return E; }
-const SLOPPY=[]; for(const delay of [0,0.15,0.3]) for(const o of [0,-0.5,0.5]) SLOPPY.push({delay,o}); const PHASES=[]; for(let i=0;i<24;i++){ const k=(i*5)%24; PHASES.push([0.3+(k<20?0.32*k:6.4+1.8*(k-19)),[0,0.6,-0.6][k%3],[0,0.85,-0.85][((k/3)|0)%3]]); } // [takeoff time, sideways speed Lulu arrives with, where on the pillow she stands (share of its landing half-width)]: a full swing of the fast movers in fine steps (a bee crosses a pillow column in well under a second), a stretch of the slow ones; visited in a scrambled order so a bad one is found early
+const SLOPPY=[]; for(const delay of [0,0.15,0.3]) for(const o of [0,-0.5,0.5]) SLOPPY.push({delay,o}); const PHASES=[]; for(let i=0;i<32;i++){ const k=(i*5)%32; PHASES.push([0.3+(k<26?0.22*k:5.72+1.8*(k-25)),[0,0.6,-0.6][k%3],[0,0.85,-0.85][((k/3)|0)%3]]); } // [takeoff time, sideways speed Lulu arrives with, where on the pillow she stands (share of its landing half-width)]: a full swing of the fast movers in fine steps (a bee crosses a pillow column in well under a second), a stretch of the slow ones; visited in a scrambled order so a bad one is found early
 // does the jump a -> b stay doable when enemy `extra` (and everything already placed) is around? Fly it from 24 takeoff times/entry speeds with 9 sloppy recipes (screening flights use twice the physics step: plenty exact, half the cost).
 function clearJ(out,a,b,extra,need,bInOut){
   const E=nearJump(out,a,extra); if(!E.length) return true; // nothing to dodge: the chain geometry already guarantees the jump
   // only pillows a flight can touch (a fall past 0.5 below the takeoff counts as a miss)
   const y0=a.by-0.55, y1=a.by+(a.type==='bed'?1.0:a.toy?0.9:0.6), P=[]; for(const p of out.plats) if(!p.dead&&p.by>y0&&p.by<y1) P.push(p); if(!bInOut) P.push(b); if(extra&&extra.perch) P.push(extra.perch);
-  for(let i=0;i<PHASES.length;i++){ const [t0,vx0,ox]=PHASES[i], nd=i<12?need:2, toy=a.toy&&i%2===1; let n=0; // (a pillow with a squeaky toy: every other takeoff is the high toy bounce)
+  for(let i=0;i<PHASES.length;i++){ if(work>WORKMAX) return false; const [t0,vx0,ox]=PHASES[i], nd=i<12?need:2, toy=a.toy&&i%2===1; let n=0; // (a pillow with a squeaky toy: every other takeoff is the high toy bounce)
     const s={x:((platX(a,t0)+(toy?a.toy.dx:ox*(a.w/2+PAWH)))%1+1)%1,y:platY(a,t0),vx:vx0,vy:a.type==='bed'?jumpV(BED):toy?jumpV(TOY):V0,t:t0,cb:a.by,fl:0.5};
     for(const q of SLOPPY){ const r=trial(P,E,s,{tgt:b,off:q.o*b.w/2*0.7,delay:q.delay,iv:0.1,db:0.03,dt:2*DT}); if(r.k==='up'&&++n>=nd) break; }
     if(n<nd) return false; } // the first 12 (evenly spread) takeoff times need the full margin, the fine ones in between only need a way through
   return true;
 }
-const needAt=m=>m<600?5:4; // of 9 sloppy recipes that must still make a jump, at every sampled takeoff time (5 below 600 m, 4 above)
-function gen(st,yTo,out,cap){ // cap: at most this many pillows per call (keeps a frame cheap; the world is built far ahead of the camera)
-  for(let n=0;st.y<yTo&&!(cap&&n>=cap);n++){
-    const m=st.y*10, d=clamp(m/1000,0,1), d2=clamp(m/2000,0,1);
+const needAt=m=>m<900?5:4; // of 9 sloppy recipes that must still make a jump, at every sampled takeoff time (5 below 900 m, 4 above)
+let work=0, WORKMAX=6000; // physics steps one pillow may spend on fairness flights: bounds the worst case; past it a candidate counts as not clear (always the safe answer)
+function gen(st,yTo,out,cap,deadline){ // cap: at most this many pillows per call; deadline: stop (after the first pillow) once performance.now() passes it
+  for(let n=0;st.y<yTo&&!(cap&&n>=cap)&&!(n&&deadline&&performance.now()>deadline);n++){
+    const m=st.y*10, d=clamp(m/750,0,1), d2=clamp(m/950,0,1), d3=clamp((m-600)/900,0,1); work=0; WORKMAX=cap?2500:6000;
     st.avoid=st.avoid.filter(a=>a.box.y1>st.y-1);
     if(st.first){ st.first=false;
       const p={id:st.id++,type:'normal',cx:0.5,x:0.5,amp:0,ay:0,by:st.y,om:0,ph:0,y:st.y,py:st.y,w:0.62,h:0.07,color:COLORS[2],guar:true,sq:0,state:'',fade:1,ct:0,start:true};
@@ -6415,14 +6416,14 @@ function gen(st,yTo,out,cap){ // cap: at most this many pillows per call (keeps 
     if(m<60) gap=Math.max(gap,0.15+rf(0,0.03));
     if(rest) gap=Math.min(gap,0.55*MAXGAP); else if(th==='narrow') gap=Math.min(gap,0.92*MAXGAP);
     let type='normal'; const r=Math.random();
-    let pB=m>60&&!st.lastBed?0.04+0.03*d:0, pS=m>100?0.12+0.3*d:0, pV=m>400&&!st.lastV?0.12+0.14*d:0, pC=m>200?0.1+0.15*d:0;
+    let pB=m>60&&!st.lastBed?0.04+0.03*d:0, pS=m>100?0.12+0.3*d+0.2*d3:0, pV=m>400&&!st.lastV?0.12+0.14*d+0.1*d3:0, pC=m>200?0.1+0.15*d-0.1*d3:0;
     if(rest||th==='narrow'||th==='wall') pB=pV=pC=0; if(rest) pS=0; if(th==='narrow') pS*=0.4; if(th==='wall') pS*=0.5;
     if(th==='cloud'){ pB=pS=pV=0; pC=0.85; } else if(th==='slide'){ pB=0; pS=0.7; pV=pV?0.15:0; pC=0.1; } else if(th==='tramp'){ pB=st.lastBed?0:0.5; pS=pV=0; pC=0.05; }
     if(r<pB) type='bed'; else if(r<pB+pS) type='sliding'; else if(r<pB+pS+pV) type='vslide'; else if(r<pB+pS+pV+pC) type='cloud';
-    const amp=type==='sliding'?0.11:0, ay=type==='vslide'?0.075:0, w=type==='bed'?0.24:(type==='cloud'?0.2:rest?0.27:Math.max(0.14,lerp(0.22,0.15,d2)-(th==='narrow'?0.012:0)));
+    const amp=type==='sliding'?0.11:0, ay=type==='vslide'?0.075:0, w=type==='bed'?0.24:(type==='cloud'?0.2:rest?0.27:Math.max(0.125,lerp(0.22,0.135,d2)-(th==='narrow'?0.012:0)));
     gap=Math.min(gap,MAXGAP-ay-st.ay); if(gap<0.1) gap=0.1;
     const ny=st.y+gap, opening=m<60, prev=st.ch[st.ch.length-1], NEED=needAt(m);
-    const lim=Math.min(lerp(0.18,0.32,d),REACH-st.amp-amp,latCap(gap+ay+st.ay)-st.amp-amp+0.04);
+    const lim=Math.min(lerp(0.18,0.32,d)+0.06*d3,REACH-st.amp-amp,latCap(gap+ay+st.ay)-st.amp-amp+0.04);
     const limW=Math.min(REACH-st.amp-amp,Math.max(lim,0.27)); // the wall lane hops the 0.24 across the screen edge
     const xl=Math.max(0.12,w/2)+amp, xh=1-xl;
     const zoneAt=x=>({x0:x-amp-w/2-0.05,x1:x+amp+w/2+0.05,y0:ny-ay-0.04,y1:ny+ay+BODY});
@@ -6465,9 +6466,9 @@ function gen(st,yTo,out,cap){ // cap: at most this many pillows per call (keeps 
     }
     st.rec.push(rz); if(st.rec.length>6) st.rec.shift(); st.ch.push(p); if(st.ch.length>5) st.ch.shift();
     // enemies and hazards
-    const swarm=th==='swarm', pe=rest?0:Math.min(0.85,(0.06+0.5*clamp((m-150)/1700,0,1))*(swarm?1.7:th==='tramp'?0.5:1));
+    const swarm=th==='swarm', pe=rest?0:Math.min(0.92,(0.06+0.9*clamp((m-150)/650,0,1)+0.3*d3)*(swarm?1.7:th==='tramp'?0.5:1));
     if(m>150&&Math.random()<pe){
-      const kinds=swarm?[['bee',1,150],['cat',0.4,300]]:[['bee',1,150]]; if(!swarm){ if(m>300) kinds.push(['cat',0.7,300]); if(m>500) kinds.push(['vac',0.8,500]); if(m>800) kinds.push(['tub',0.4,800]); }
+      const kinds=swarm?[['bee',1,150],['cat',0.4,300]]:[['bee',1,150]]; if(!swarm){ if(m>300) kinds.push(['cat',0.7,300]); if(m>450) kinds.push(['vac',0.8,450]); if(m>650) kinds.push(['tub',0.4,650]); }
       let tot=0; for(const k of kinds) tot+=k[1]; let rr=Math.random()*tot, kind='bee'; for(const k of kinds){ if((rr-=k[1])<=0){ kind=k[0]; break; } }
       const zs=st.rec.slice(-2).map(zoneOf); // landing zones of the pillows Lulu is arriving on: no enemy sweeps through them (later pillows keep clear of it through st.avoid)
       for(let k=0,done=false;k<3&&!done;k++){
@@ -6505,7 +6506,7 @@ function trial(P,E,s,pol){ // one jump from state s ({x,y,vx,vy,t,cb: base heigh
   let t=s.t,x=s.x,y=s.y,vx=s.vx,vy=s.vy,dir=0,nc=t,used=null;
   for(let i=0;i<np;i++){ py[i]=platY(P[i],t); }
   for(let n=0;n<720;n++){
-    t+=dt; for(let i=0;i<np;i++){ const p=P[i]; pp[i]=py[i]; px[i]=platX(p,t); py[i]=platY(p,t); } for(let i=0;i<ne;i++){ const e=E[i]; ex[i]=enX(e,t); ey[i]=enY(e,t); }
+    work++; t+=dt; for(let i=0;i<np;i++){ const p=P[i]; pp[i]=py[i]; px[i]=platX(p,t); py[i]=platY(p,t); } for(let i=0;i<ne;i++){ const e=E[i]; ex[i]=enX(e,t); ey[i]=enY(e,t); }
     if(t>=nc){ nc=t+pol.iv; if(t-s.t<pol.delay) dir=0; else { const a=swd(x,platX(T,t)+pol.off)-vx*0.1; dir=Math.abs(a)<pol.db?0:a>0?1:-1; } }
     vx+=(dir*VMAX-vx)*Math.min(1,12*dt); const oy=y; vy-=G*dt;
     for(let i=0;i<ne;i++){ const e=E[i]; if(e.type!=='tub') continue; const dx=ex[i]-x, dy=ey[i]+0.06-(y+0.09), d=Math.hypot(dx,dy);
@@ -6611,7 +6612,7 @@ function hopFbGet(){ if(!fbox||fbox.die!=null||!L.found.collect()) return false;
 function reset(m){
   fbox=null; fbNext=(Math.floor((m||0)/150)+1)*150;
   startY=(m||0)/10; gst=newGen(startY); world={plats:[],picks:[],enemies:[]}; parts=[]; rings=[];
-  gen(gst,startY+VH*1.8+0.5,world);
+  gen(gst,startY+VH*2.4+0.5,world);
   rn=newRun(); rn.mi=MS.findIndex(x=>x[0]>startY*10); if(rn.mi<0) rn.mi=MS.length;
   lulu={x:0.5,y:startY,vx:0,vy:0,rot:0,spin:-1}; maxY=startY; bonus=0; squash=0; treatN=0; deadT=0; shownScore=-1; barkCd=0; mouthT=0; pw=null; bootsLeft=0; shield=0; ride=null; paused=false;
   camB=startY-0.26*VH; t=0; acc=0;
@@ -6822,7 +6823,8 @@ function stepPhys(dt){
 function keep(a,f){ let j=0; for(let i=0;i<a.length;i++){ const o=a[i]; if(f(o)) a[j++]=o; } a.length=j; } // filter in place: no new arrays every frame
 function advance(dt){
   acc+=dt; while(acc>=DT*0.75){ acc-=DT; stepPhys(DT); }
-  gen(gst,camB+VH*1.8+0.5,world,gst.y>camB+VH*1.3?1:4); // one pillow a frame while there is plenty built ahead
+  // generation is sliced: about 2 ms a frame, a deep buffer above the screen; below 1.3 screens of buffer it must not stall, so it takes what it needs
+  const room=gst.y>camB+VH*1.3; gen(gst,camB+VH*2.4+0.5,world,room?4:99,performance.now()+(room?2:6));
   const lo=camB-0.5, top=camB+VH*3;
   keep(world.plats,p=>!p.dead&&p.y>lo); keep(world.picks,k=>!k.got&&k.y>lo); keep(world.enemies,e=>(e.dead?e.y>lo:e.by>lo-0.3)&&e.by<top);
 }
@@ -7226,8 +7228,9 @@ function render(time){
 }
 function drawPowIconAt(kind){ drawPowIcon(ctx,kind); }
 
-window.LuluHop={best:()=>stats.best,start,checkFair,simBot,simHuman,
-  genCost:maxM=>{ const st=newGen(0), out={plats:[],picks:[],enemies:[]}, ts=[]; while(st.y<maxM/10){ const t0=performance.now(); gen(st,st.y+0.01,out,1); ts.push(performance.now()-t0); } ts.sort((a,b)=>a-b); return {n:ts.length,avg:ts.reduce((a,b)=>a+b,0)/ts.length,p99:ts[Math.floor(ts.length*0.99)],max:ts[ts.length-1]}; }, // per-pillow generation time (ms)box:()=>fbox,rollBox:hopFbRoll,
+window.LuluHop={best:()=>stats.best,start,checkFair,box:()=>fbox,rollBox:hopFbRoll,simBot,simHuman,
+  // per-frame generation time (ms) while the camera climbs 0.4 m a frame, with the same slicing as advance(); buf = least pillow buffer (world units) left above the screen
+  genCost:maxM=>{ const st=newGen(0), out={plats:[],picks:[],enemies:[]}, ts=[]; let cam=0, buf=1e9; gen(st,VH*2.4+0.5,out); while(cam<maxM/10){ cam+=0.04; const room=st.y>cam+VH*1.3, t0=performance.now(); gen(st,cam+VH*2.4+0.5,out,room?4:99,t0+(room?2:6)); ts.push(performance.now()-t0); buf=Math.min(buf,st.y-(cam+VH)); } ts.sort((a,b)=>a-b); return {n:ts.length,avg:ts.reduce((a,b)=>a+b,0)/ts.length,p99:ts[Math.floor(ts.length*0.99)],max:ts[ts.length-1],buf}; },
   sample:maxM=>{ const st=newGen(0),out={plats:[],picks:[],enemies:[]}; gen(st,maxM/10+1,out); return out; },
   debug:()=>({state,deadKind,lulu,maxY,camB,bonus,ride,pw,shield,bootsLeft,score:score(),ctlMode,VH,S,paused,barkCd,rings:rings&&rings.length,
     die:k=>{ if(state==='ready') begin(); die(k||'fall'); if((k||'fall')==='fall') lulu.y=camB-1; },
