@@ -486,7 +486,9 @@ table.card9 .blank{opacity:.3}
 .wd-tile.sr::after,.bx-big.sr::after,.bx-card.sr::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(110deg,transparent 34%,rgba(255,253,246,.7) 50%,transparent 66%);transform:translateX(-130%);animation:wdsh 2.6s ease-in-out infinite}
 @keyframes wdsh{0%,55%{transform:translateX(-130%)}100%{transform:translateX(130%)}}
 @media (min-width:400px){.wd-grid{--cols:4}}
-@media (min-width:640px),(max-height:430px) and (min-aspect-ratio:1/1){
+/* wide PORTRAIT screens (e.g. an unfolded foldable) keep the phone's stacked layout, just bigger; side-by-side only in landscape */
+@media (min-width:640px) and (max-aspect-ratio:1/1){.wd-card{max-height:none}.wd-grid{--cols:5}.wd-photo{height:min(34vh,340px)}}
+@media (min-width:640px) and (min-aspect-ratio:1/1),(max-height:430px) and (min-aspect-ratio:1/1){
   .wd-grid{--cols:5}
   .wd-body{flex-direction:row;gap:14px}
   .wd-left{flex:none;width:min(38%,300px);flex-direction:column;gap:8px}
