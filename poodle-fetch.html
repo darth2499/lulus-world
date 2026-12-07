@@ -5677,7 +5677,7 @@ const BW=1, BH=1.6, GRAV=2.4, DT=1/120, ITER=7, SEG=0.045, TREAT_R=0.034, MOUTH_
 // Every knob below moves monotonically with d (counts round down, so they stay at or below the next tier's start until d reaches it).
 const TIER={easy:0,medium:1,hard:2};
 const ANCH={ // index 0..3 = Easy start, Medium start, Hard start, the ceiling Hard climbs toward
-  ropes:[[2,3],[2,3],[3,3],[3,4]], pins:[[1,1],[1,2],[1,2],[2,3]], spikes:[[1,1],[2,3],[3,4],[4,5]],
+  ropes:[[2,3],[2,3],[3,3],[3,4]], pins:[[1,1],[1,2],[2,2],[2,3]], spikes:[[1,1],[2,3],[3,4],[4,5]],
   mouthR:[0.125,0.11,0.095,0.08],
   kick:[[0,0.25],[0.15,0.45],[0.3,0.65],[0.45,0.9]],               // how fast the treat is already swinging when the level starts (board widths per second)
   ringR:[[0.12,0.2],[0.1,0.18],[0.085,0.16],[0.07,0.14]],  // grab-ring radius: big generous rings early, small precise ones late (a level picks one size in the range)
@@ -5710,7 +5710,8 @@ function makeRope(ax,ay,tx,ty,slack){
   for(let i=1;i<n;i++){ const u=i/n, x=ax+(tx-ax)*u, y=ay+(ty-ay)*u; nodes.push({x,y,px:x,py:y}); }
   return {ax,ay,nodes,rest,cut:-1,born:0,pin:-1};
 }
-const clone=o=>JSON.parse(JSON.stringify(o));
+// the simulation copies the whole state once per run (thousands of runs per level): a hand-written copy is several times quicker than the JSON round trip
+const cloneState=s=>({t:{...s.t},ropes:s.ropes.map(r=>({ax:r.ax,ay:r.ay,nodes:r.nodes.map(n=>({x:n.x,y:n.y,px:n.px,py:n.py})),rest:r.rest,cut:r.cut,born:r.born,pin:r.pin})),pins:s.pins.map(p=>({...p})),hearts:s.hearts.map(h=>({...h})),time:s.time});
 function step(s,visual){
   const t=s.t, ropes=s.ropes, R=ropes.length, g=GRAV*DT*DT; s.time+=DT;
   const vx=(t.x-t.px)*0.999, vy=(t.y-t.py)*0.999; t.px=t.x; t.py=t.y; t.x+=vx; t.y+=vy+g;
@@ -5752,7 +5753,7 @@ function applyPlan(s,plan){
 // modes: gen = run until the treat first falls through Lulu's mouth line (positions every 3 steps, plus when the treat is free of every rope);
 // verify = play the level for real; quick = verify without hearts, giving up as soon as the treat has passed Lulu or after 3 s
 function simulate(lv,plan,mode,keepTraj,snap){ genStat.sims++; // snap: carry on from a snapshot (see snapAt) instead of from the start
-  const s=snap?clone(snap.s):clone(lv.start); if(!snap) s.hearts=mode==='verify'?clone(lv.hearts):[];
+  const s=snap?cloneState(snap.s):cloneState(lv.start); if(!snap) s.hearts=mode==='verify'?lv.hearts.map(h=>({...h})):[];
   const gen=mode==='gen', quick=mode==='quick', traj=snap?snap.traj.slice():gen||keepTraj?[]:null, every=gen?3:6, lim=quick?400:720; let free=snap?snap.free:-1;
   for(let n=snap?snap.n:0;n<lim;n++){
     applyPlan(s,plan); step(s,false);
@@ -5770,7 +5771,7 @@ function simulate(lv,plan,mode,keepTraj,snap){ genStat.sims++; // snap: carry on
 }
 // Runs the plan (grab ring k never let go of) until 0.2 s after the treat has been caught by ring k and keeps that state: every let-go moment from 0.2 s on shares it.
 function snapAt(lv,plan,k){
-  const s=clone(lv.start); s.hearts=[]; const traj=[]; let free=-1;
+  const s=cloneState(lv.start); s.hearts=[]; const traj=[]; let free=-1;
   for(let n=0;n<720;n++){
     const rp=s.ropes.find(r=>r.pin===k); if(rp&&s.time>=rp.born+0.2) return {s,n,traj,free};
     applyPlan(s,plan); step(s,false); const t=s.t;
@@ -5790,7 +5791,7 @@ function settle(st){
 // dropped onto the free-flight path of the plan so far, then the time to let go of that ring is picked, and so on. Lulu goes where
 // the last release lands. Then the level is hardened: spikes go on the paths of mistimed cuts and of every naive strategy that
 // would win (cut everything at once, at any time), and the stored solution must still win when any one cut is early or late.
-const genStat={levels:0,attempts:0,sims:0,noFlight:0,noRing:0,noFinal:0,naiveRej:0,winRej:0,sensRej:0,swingRej:0,solveRej:0,spikeFail:0,fallback:0};
+const genStat={levels:0,attempts:0,sims:0,noFlight:0,noRing:0,noFinal:0,naiveRej:0,winRej:0,sensRej:0,swingRej:0,solveRej:0,spikeFail:0,holeRej:0,fallback:0};
 const NAIVE_T=[0,0.15,0.3,0.5,0.7,0.9,1.15,1.4,1.7,2.1], NAIVE_PC=[0,0.4]; // cut every rope at the same moment; a grab ring is let go of at once or after 0.4 s
 const cutGrid=(a,b)=>Math.round(rf(a,b)*20)/20;
 function ringSpots(tr,free,start,pins,r){ const ymax=0.7+0.2*pins.length; // later rings sit lower, so there is room to swing and fly after each one
@@ -5826,6 +5827,26 @@ function winsWithin(lv,plan,w){ // does the stored solution still win when any s
     for(const f of [1,2,3]){ const dt=w/6*f; if(!tryAt(key,i,t+dt)||(t-dt>=0&&!tryAt(key,i,t-dt))) return false; } }
   return true;
 }
+// How far (in 0.01 s steps, at most `lim`) each stored cut can move early / late and still win, checked contiguously: the coarse thirds
+// check above can step over a hole in the winning window. Returns spans[key][i]=[early,late], or null when a cut is within the window
+// asked for (`need` steps either side) does not win throughout. A cut that cannot be early (it is already at 0 s) counts as safe on that side.
+function spansOf(lv,plan,lim,need){
+  const out={cuts:[],pinCut:[]};
+  for(const key of ['cuts','pinCut']) for(let i=0;i<plan[key].length;i++){ const t=plan[key][i], sp=[0,0]; out[key][i]=sp; if(t===Infinity) continue;
+    for(let k=0;k<2;k++){ const sg=k?1:-1; let n=0;
+      for(;n<lim;n++){ const tt=t+sg*(n+1)*0.01; if(tt<0){ n=lim; break; } const p={cuts:plan.cuts.slice(),pinCut:plan.pinCut.slice()}; p[key][i]=tt; if(simulate(lv,p,'verify').result!=='win') break; }
+      if(n<need) return null; sp[k]=n; } }
+  return out;
+}
+// Moves every cut to the middle of its real winning interval (so a late or early swipe is equally forgiving) and keeps the result only
+// when it still wins with at least `need` steps of slack on every cut; otherwise the plan as it was is kept (if it passes by itself).
+function centerPlan(lv,plan,need){
+  const ext=need+6, first=spansOf(lv,plan,ext,need); if(!first) return null;
+  const c={cuts:plan.cuts.slice(),pinCut:plan.pinCut.slice()};
+  for(const key of ['cuts','pinCut']) for(let i=0;i<c[key].length;i++){ const sp=first[key][i], sh=Math.floor((sp[1]-sp[0])/2); if(c[key][i]!==Infinity&&sh&&c[key][i]-sp[0]*0.01>0.005) c[key][i]=Math.round((c[key][i]+sh*0.01)*100)/100; }
+  if(simulate(lv,c,'verify').result==='win'&&spansOf(lv,c,need,need)) return c;
+  return plan;
+}
 function naiveLands(lv,nCut,nPin){ // where "cut every rope at the same moment, let go of every ring at once" lands, for several moments
   const out=[]; for(const pc of nPin?NAIVE_PC:[0]) for(const t of NAIVE_T){ const r=simulate(lv,{cuts:Array(nCut).fill(t),pinCut:Array(nPin).fill(pc)},'gen'); if(r.land!=null) out.push(r.land); } return out; }
 function landStable(lv,plan,w,land,tol){ // every single cut w/2 early or late still lands within tol of `land` (stops at the first one that does not)
@@ -5853,7 +5874,7 @@ function ringSpot(cur,vs,start,pins,r,rCap){ // r: the radius this level wants; 
   if(!list.length) return null; list.sort((a,b)=>a.r-b.r); return list[Math.floor(Math.random()*Math.min(list.length,Math.max(1,Math.ceil(list.length*0.3))))];
 }
 function build(D,relax,nPlan){
-  const triv=Math.random()<D.triv, nR=triv?2:ri(...D.ropes), nP=triv?0:Math.min(nPlan,relax>=1?1:9), win=D.win*(relax>=2?0.8:1), skipNaive=triv||relax>=3;
+  const triv=Math.random()<D.triv, nR=triv?2:ri(...D.ropes), nP=triv?0:Math.min(nPlan,relax>=1?1:9), win=Math.max(0.12,D.win), skipNaive=triv||relax>=3, need=Math.ceil(win*50-1e-9); // need: half the timing window in 0.01 s steps
   const tx=rf(0.3,0.7), ty=rf(0.16,0.3), ropes=[];
   for(let i=0;i<nR;i++){ for(let k=0;k<40;k++){ const ax=rf(0.06,0.94), ay=rf(0.03,ty-0.08), d=dist(ax,ay,tx,ty);
       if(d<0.16||d>0.38) continue; if(ropes.some(r=>dist(r.ax,r.ay,ax,ay)<0.15)) continue; ropes.push(makeRope(ax,ay,tx,ty,rf(1.0,1.22))); break; } }
@@ -5870,7 +5891,7 @@ function build(D,relax,nPlan){
     cands.sort((a,b)=>b.sc-a.sc);
     for(let i=0;i<cands.length&&i<12;i++){ const c=cands[i]; setC(c); lv.mouth=c.r.land;
       if(!landStable(lv,plan,win,c.r.land,D.mouthR)){ genStat.sensRej++; continue; }
-      if(!winsWithin(lv,plan,win)){ genStat.winRej++; continue; }
+      if(!winsWithin(lv,plan,win)||!spansOf(lv,plan,need,need)){ genStat.winRej++; continue; }
       return c; }
     return null; };
   const sepM=D.mouthR*1.05+0.01, notNaive=(Z,land)=>!Z.some(z=>Math.abs(z-land)<sepM);
@@ -5946,22 +5967,42 @@ function build(D,relax,nPlan){
       for(let g=0;g<3;g++){ const r=simulate(lv,np,'quick',true); if(r.result!=='win') break;
         const sp=lv.spikes.length<cap&&blockPath(lv,r.traj,sol,lv.hearts,pins,start); if(!sp) return fail('naiveRej'); lv.spikes.push(sp); added=true; } }
   }
+  // mouth guards (Medium and up): a short spike bar beside Lulu, so a wild swing that lands wide of her mouth is punished too. It stays well clear of the solution path and of every early/late variant of it (those land within the mouth's radius), and the window check below covers it.
+  if(!triv&&Math.random()<Math.min(0.6,(D.d-0.7)*0.4)){
+    for(let k=0;k<30;k++){ const sd=Math.random()<0.5?-1:1, len=rf(0.14,0.2), ang=rf(-0.45,0.45), cx=lv.mouth+sd*(lv.mouthR+0.17+rf(0,0.1)), cy=rf(1.12,1.3);
+      const sp={x1:cx-Math.cos(ang)*len/2,y1:cy-Math.sin(ang)*len/2,x2:cx+Math.cos(ang)*len/2,y2:cy+Math.sin(ang)*len/2};
+      if(Math.min(sp.x1,sp.x2)<0.03||Math.max(sp.x1,sp.x2)>0.97) continue;
+      if(sol.some(q=>segDist(q.x,q.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.13)||lv.hearts.some(h=>segDist(h.x,h.y,sp.x1,sp.y1,sp.x2,sp.y2)<0.1)) continue;
+      if(lv.spikes.some(o=>segDist((o.x1+o.x2)/2,(o.y1+o.y2)/2,sp.x1,sp.y1,sp.x2,sp.y2)<0.15)) continue;
+      lv.spikes.push(sp); added=true; break; } }
   if(added) v=simulate(lv,plan,'verify');
   if(v.result!=='win'||!winsWithin(lv,plan,win)){ genStat.spikeFail++; return null; } // the final level, spikes and all, must still tolerate the timing window
+  const cp=centerPlan(lv,plan,need); // ...every 0.01 s of it, not just a few sample moments; the cuts are then moved to the middle of their real winning interval
+  if(!cp){ genStat.holeRej++; return null; }
+  plan=cp; v=simulate(lv,plan,'verify'); if(v.result!=='win'){ genStat.holeRej++; return null; }
   lv.hearts=lv.hearts.filter((h,i)=>v.got[i]);
   lv.solution=plan; lv.meta={rings:pins.length,swings,spikes:lv.spikes.length,ringR:pins.length?pins.reduce((a,p)=>a+p.r,0)/pins.length:0,triv};
   return lv;
 }
-function generate(diff,cleared,d){ // d overrides the tier/progress difficulty (3 Lives ramps it by itself)
+// Level making is a small task so that it can run in slices: the next level is made in the background (a slice every few ms, so the result card never
+// stalls) with BG_SCALE times the time budget, which lets many more Hard levels keep their full ring count. A level that is needed right now is made in one go.
+function genTask(diff,cleared,d){ // d overrides the tier/progress difficulty (3 Lives ramps it by itself)
   if(d==null){ if(cleared==null) cleared=st0(diff).cleared; d=levelD(diff,cleared); } else diff=d<1?'easy':d<2?'medium':'hard';
-  const D=paramsAt(d), t0=performance.now(), nPlan=ri(...D.pins); genStat.levels++; let lv=null; // (the ring count is rolled once: levels with more rings are harder to find and would otherwise be re-rolled away)
-  for(let attempt=0;attempt<60&&!lv;attempt++){
-    // a level that is slow to find is asked for less: one ring, a tighter window, finally no naive-strategy check (it is still a swinging, ringed, solvable level)
-    const el=performance.now()-t0, relax=Math.max(attempt<20?0:attempt<30?1:attempt<42?2:3,el<260?0:el<360?1:el<460?2:3);
-    genStat.attempts++; lv=build(D,relax,nPlan); }
-  while(!lv){ genStat.fallback++; lv=build(D,3,1); }
-  lv.diff=diff; lv.d=d; return lv;
+  const D=paramsAt(d); let nPlan=ri(...D.pins); if(d>=2.3&&Math.random()<(d-2.2)*0.5) nPlan=3; genStat.levels++; // (the ring count is rolled once: levels with more rings are harder to find and would otherwise be re-rolled away)
+  return {D,diff,d,nPlan,ms:0,attempt:0,lv:null,scale:1}; // scale: how generous the time budget is (see genSlice)
 }
+function genSlice(T,sliceMs){ // runs attempts for about sliceMs; true when the level is done
+  const t0=performance.now();
+  while(!T.lv&&T.attempt<60*T.scale){
+    // a level that is slow to find is asked for less: one ring, a tighter window, finally no naive-strategy check (it is still a swinging, ringed, solvable level)
+    const el=T.ms+performance.now()-t0, a=T.attempt++, relax=Math.max(a<20*T.scale?0:a<30*T.scale?1:a<42*T.scale?2:3,el<260*T.scale?0:el<360*T.scale?1:el<460*T.scale?2:3);
+    genStat.attempts++; T.lv=build(T.D,relax,T.nPlan);
+    if(performance.now()-t0>=sliceMs) break; }
+  if(!T.lv&&T.attempt>=60*T.scale) while(!T.lv){ genStat.fallback++; T.lv=build(T.D,3,1); }
+  T.ms+=performance.now()-t0;
+  if(T.lv){ T.lv.diff=T.diff; T.lv.d=T.d; return true; } return false;
+}
+function generate(diff,cleared,d,scale){ const T=genTask(diff,cleared,d); T.scale=scale||1; while(!genSlice(T,1e9)); return T.lv; } // scale: see BG_SCALE (test hook)
 
 // Measures a generated level independently of the generator (test hook): the widest timing error every cut of the stored solution tolerates,
 // whether naive strategies win, and a difficulty score (rings, swings, spikes, tight timing, small rings and mouth).
@@ -5980,9 +6021,9 @@ function analyze(lv){
 }
 
 // Test hook: n generated levels of one tier (cleared = i*step) or at an explicit difficulty d0+i*step; times them and runs analyze on each.
-function bench(diff,n,step,d0){
+function bench(diff,n,step,d0,scale){
   const R=[], ms=[], avg=a=>a.reduce((x,y)=>x+y,0)/(a.length||1), q=(a,f)=>a.length?+a[Math.min(a.length-1,Math.floor(a.length*f))].toFixed(3):null;
-  for(let i=0;i<n;i++){ const t=performance.now(), lv=d0!=null?generate(null,null,d0+i*step):generate(diff,i*step); ms.push(performance.now()-t); R.push(analyze(lv)); }
+  for(let i=0;i<n;i++){ const t=performance.now(), lv=d0!=null?generate(null,null,d0+i*step,scale):generate(diff,i*step,null,scale); ms.push(performance.now()-t); R.push(analyze(lv)); }
   ms.sort((a,b)=>a-b); const rr=R.flatMap(r=>r.ringR).sort((a,b)=>a-b), w=R.map(r=>r.window).sort((a,b)=>a-b), c=f=>R.filter(f).length;
   return {n,genMs:{avg:Math.round(avg(ms)),p95:Math.round(ms[Math.floor(n*0.95)]),max:Math.round(ms[n-1])},warmup:c(r=>r.warmup),solvedAtZero:c(r=>r.solved0),solvedAllAtOnce:c(r=>r.solvedAll),onlyNarrowLuck:c(r=>r.narrow),solvedHoldRing:c(r=>r.solvedHold),
     rings:+avg(R.map(r=>r.rings)).toFixed(2),swings:+avg(R.map(r=>r.swings)).toFixed(2),spikes:+avg(R.map(r=>r.spikes)).toFixed(2),score:+avg(R.map(r=>r.score)).toFixed(2),mouthR:+avg(R.map(r=>r.mouthR)).toFixed(3),
@@ -6059,19 +6100,26 @@ function dropFbSwipe(q,p){ if(fbx&&fbx.die==null&&s&&segDist(fbx.x,fbx.y,q.x,q.y
 function beginRun(){ run={lives:3,cleared:0,hearts:0,newBest:false}; const l=lst(); l.runs=(l.runs||0)+1; saveStats(); }
 function start(d){ mode=d==='lives'?'lives':'endless'; if(mode==='lives'){ diff='easy'; beginRun(); } else diff=d; fbx=null; window.activeGame='drop'; L.music.setTrack('drop'); L.ach.played('drop'); showUI(true); updateHud(); resize(); L.audio(); newLevel(); }
 // The next level is made while the result card is up (one level ahead, only when the card is shown), so "Next level" does not wait for the generator.
-let pre=null; // {key, lv}
+let pre=null; // {key, lv}. Made after a win, or in a run (the next level always follows); after a miss in Endless the card offers a retry first, so no level is made behind it
 const preKey=()=>mode==='lives'?'L'+run.cleared:'E'+diff+st0(diff).cleared;
+const BG_SCALE=3; // the background budget; it drops to 1 the moment the player is waiting for that level
+const makeTask=()=>mode==='lives'?genTask(null,null,LIVES_D(run.cleared)):genTask(diff);
 const makeLevel=()=>mode==='lives'?generate(null,null,LIVES_D(run.cleared)):generate(diff);
-function prefetch(){ if(!$('result').hidden&&state!=='play'&&state!=='idle'&&!(pre&&pre.key===preKey())&&!(mode==='lives'&&run.lives<=0)) pre={key:preKey(),lv:makeLevel()}; }
+let lvTok=0; // bumped whenever a level is asked for or the game is left, so a level that finishes late is dropped
+function prefetch(){ if(!$('result').hidden&&(state==='won'||mode==='lives')&&!(pre&&pre.key===preKey())&&!(mode==='lives'&&run.lives<=0)){
+  const T=makeTask(), P=pre={key:preKey(),lv:null,cb:null,T}; T.scale=BG_SCALE;
+  const pump=()=>{ if(pre!==P) return; if(genSlice(T,30)){ P.lv=T.lv; if(P.cb){ const f=P.cb; P.cb=null; f(); } } else setTimeout(pump,4); }; pump(); } }
 function newLevel(){
-  fbx=null; $('result').hidden=true; $('making').hidden=false; state='idle';
-  setTimeout(()=>{
-    if(pre&&pre.key===preKey()) lv=pre.lv; else lv=makeLevel(); pre=null;
+  fbx=null; $('result').hidden=true; $('making').hidden=false; state='idle'; const tok=++lvTok;
+  const useLevel=l=>{ if(tok!==lvTok) return; pre=null; lv=l;
     if(mode==='lives'){ diff=lv.diff; levelNo=run.cleared+1; }
     else { levelNo=st0(diff).cleared+1; if(levelNo>=25) L.ach.unlock('lvl_25'); }
-    dr.fails=0; dr.attempts=0; dr.replayWon=false; $('making').hidden=true; restart(); dropFbRoll(); },40);
+    dr.fails=0; dr.attempts=0; dr.replayWon=false; $('making').hidden=true; restart(); dropFbRoll(); };
+  setTimeout(()=>{ if(tok!==lvTok) return; const P=pre&&pre.key===preKey()?pre:null;
+    if(P&&!P.lv){ P.T.scale=1; P.cb=()=>useLevel(P.lv); return; } // still being made in the background: take it when it is done
+    useLevel(P?P.lv:makeLevel()); },40);
 }
-function restart(){ if(!lv) return; s=clone(lv.start); s.hearts=clone(lv.hearts); s.events=[]; s.near=9; dr.attempts++; dr.firstCut=-1; dr.cuts=0; dr.cutT.length=0; dr.grabs=0; dr.fast=false; state='play'; stateT=0; fxs.length=0; lulu.mood='happy'; $('result').hidden=true; updateHud(); }
+function restart(){ if(!lv) return; s=cloneState(lv.start); s.hearts=lv.hearts.map(h=>({...h})); s.events=[]; s.near=9; dr.attempts++; dr.firstCut=-1; dr.cuts=0; dr.cutT.length=0; dr.grabs=0; dr.fast=false; state='play'; stateT=0; fxs.length=0; lulu.mood='happy'; $('result').hidden=true; updateHud(); }
 let lastFin=null; // {kind,got} of the level that just ended, so the result card can be re-worded when the language changes
 function fillResult(){
   if(!lastFin) return; const {kind,got,over}=lastFin, won=kind==='won', lives=mode==='lives';
@@ -6101,7 +6149,7 @@ function finish(kind){
     L.later.set(prefetch,350);
   }, kind==='won'?1100:900);
 }
-const leave=()=>{ state='idle'; showUI(false); L.showMenu('drop'); };
+const leave=()=>{ state='idle'; lvTok++; showUI(false); L.showMenu('drop'); };
 $('resultPrimary').addEventListener('click',()=>{ L.sfx.click(); if(mode==='lives'){ if(run.lives<=0){ beginRun(); updateHud(); } newLevel(); return; } if(state==='won') newLevel(); else restart(); });
 $('resultSecondary').addEventListener('click',()=>{ L.sfx.click(); if(mode==='lives'){ leave(); return; } if(state==='won'){ dr.replayWon=true; restart(); } else { skipped(); newLevel(); } });
 $('dropRetryBtn').addEventListener('click',()=>{ L.sfx.click(); restart(); });
