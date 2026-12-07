@@ -62,6 +62,7 @@
  "fetch.catch.4": "Snagged it!",
  "fetch.catch.5": "Go Lulu!",
  "fetch.streak": "{n} in a row!",
+ "fetch.newbest": "New best! {n}",
  "fetch.bonk": "Bonk! So close",
  "fetch.short": "Too short!",
  "fetch.long": "Too long!",

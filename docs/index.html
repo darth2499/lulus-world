@@ -972,7 +972,7 @@ const I18N={en:{
   "fetch.room.sub":"{a}–{b} m away · wind up to {w}","fetch.spot":"{room} · {d} m",
   "fetch.wind.left":"Wind {n} blowing left","fetch.wind.right":"Wind {n} blowing right",
   "fetch.catch.0":"Good catch!","fetch.catch.1":"Nice toss!","fetch.catch.2":"Got it!","fetch.catch.3":"Good pup!","fetch.catch.4":"Snagged it!","fetch.catch.5":"Go Lulu!",
-  "fetch.streak":"{n} in a row!",
+  "fetch.streak":"{n} in a row!","fetch.newbest":"New best! {n}",
   "fetch.bonk":"Bonk! So close","fetch.short":"Too short!","fetch.long":"Too long!","fetch.near":"Just missed","fetch.far":"Way off!",
   "found.toast":"Mystery box found! Open it in the Scrapbook.",
   // Treat Drop
@@ -1112,6 +1112,7 @@ I18N.ja={
   "fetch.catch.4":"パクッ！",
   "fetch.catch.5":"いけいけルル！",
   "fetch.streak":"{n}回連続！",
+  "fetch.newbest":"ベスト更新！{n}",
   "fetch.bonk":"ポコン！おしい",
   "fetch.short":"届かない！",
   "fetch.long":"飛びすぎ！",
@@ -1853,14 +1854,16 @@ const Later=(()=>{
 })();
 
 // ---------- constants ----------
+// SIM>> (pure constants and maths: the fairness check in tools/fetch-fair.js runs this very code)
 const G=9.8, THETA=42*Math.PI/180, BALL_R=0.045, START={x:0,y:0.85,z:1.0};
 const MOUTH_VIS=0.068; // the new Lulu's mouth sits this much lower than the physics MOUTH_Y; only drawing uses it
-const MOUTH_Y=0.33, JUMP=0.17, ARR_Y=MOUTH_Y+JUMP, CATCH_R=0.23, BONK_R=0.37, WIND_K=0.55, LEAP=0.3, CAM_H=1.5;
+const MOUTH_Y=0.33, JUMP=0.17, ARR_Y=MOUTH_Y+JUMP, CATCH_R=0.23, BONK_R=0.37, WIND_K=0.55, LEAP=0.3, CAM_H=1.5, MAXJ=0.55, LOWJ=0.15;
 const LEVELS=[
-  {id:'living',name:'Living Room',dist:3.4,zr:[2.4,4.4],xr:1.0,wind:2,scene:'living'},
-  {id:'hall',name:'Hallway',dist:4.6,zr:[3.4,5.6],xr:0.7,wind:4,scene:'hall'},
-  {id:'yard',name:'Backyard',dist:7.5,zr:[5,9.5],xr:2.4,wind:6,scene:'yard'}
+  {id:'living',name:'Living Room',dist:3.4,zr:[2.4,4.4],xr:1.0,wind:2,sway:0.28,kr1:0.12,scene:'living'},
+  {id:'hall',name:'Hallway',dist:4.6,zr:[3.4,5.6],xr:0.7,wind:4,sway:0.2,kr1:0.12,scene:'hall'},
+  {id:'yard',name:'Backyard',dist:7.5,zr:[5,9.5],xr:2.4,wind:6,sway:0.4,kr1:0.38,scene:'yard'}
 ];
+// <<SIM
 let W=0,H=0,f=600,horizon=300,dpr=1;
 let level=LEVELS[0], PLANE=0, sc={};
 let wind=0, windA=0, streak=0, best={}, muted=false, mode='menu', time=0, thrown=false;
@@ -2717,20 +2720,59 @@ const dress={debugSheet:dressSheet,debugPaint:(g,d,eq)=>paintLulu(g,d,composeLay
 // ---------- state ----------
 const ball={x:0,y:0,z:0,vx:0,vy:0,vz:0,t:0,T:0,phase:'ready',rot:0};
 const launch={vx:0,vy:0,vz:0};
-const dog={ox:0,oy:0,vy:0,air:false,hops:0,mood:'happy',sx:1,sy:1,squash:0,tilt:0,look:0,plan:null,z:3,hx:0,hz:3};
-const MAXJ=0.55, LOWJ=0.15;
-let resetTimer=0, drag=null, ret=null;
+const dog={ox:0,oy:0,vy:0,air:false,hops:0,mood:'happy',sx:1,sy:1,squash:0,tilt:0,look:0,plan:null,z:3,hx:0,hz:3,sw:null}; // sw: sideways sway {x0,A,w,t} while waiting for the throw
+let resetTimer=0, drag=null, ret=null, pend=null; // pend: a flick let go while the dog was still trotting over, thrown the moment the ball is ready
 const fx=[], trail=[];
 let fbox=null, fbPrev=null; // a found mystery box lying in the field: {x,z,left,age,die,seed}
 const parts=Array.from({length:44},()=>({x:Math.random(),y:Math.random()*0.8,l:0.4+Math.random()*0.6,s:0.6+Math.random()*0.8}));
 
+// SIM>> flight planning (pure maths)
 function launchSpeed(d){
   const dz=d-START.z, c=Math.cos(THETA), t=Math.tan(THETA);
   return Math.sqrt(G*dz*dz/(2*c*c*(t*dz+START.y-ARR_Y)));
 }
+// How hard a round is: 0 on a fresh streak, 1 at the 24th catch, then on to 5/3 at the 40th where the help is nearly gone. A miss starts the ramp over, so every run begins gently.
+const diffOf=s=>Math.min(5/3,s/24);
+// A soft magnet that pulls an error toward 0 inside +-M (strongest at 0, nothing at the edge; always rising, so a harder flick still goes farther)
+const pull=(e,k,M)=>{ const a=Math.abs(e); return a>=M?e:e*(1-k*(1-a*a/(M*M))); };
+const ASSIST_FP=0.9, ASSIST_X=0.5; // reach of the magnets: flick power units, metres sideways
+const assistOf=(d,L)=>({kr:Math.max(0.04,lerp(0.62,L.kr1,d)), kx:Math.max(0.04,0.5-0.42*d)}); // power and aim help: generous early, thin deep into a streak (kr1: what is left of the power help; the far Backyard keeps more, its depth is the hardest to judge)
+// flick power that lands exactly on a spot at depth `plane`
+const fpFor=(L,plane)=>1.5+4*(plane-(L.zr[0]-0.5))/(L.zr[1]-L.zr[0]+1);
+// Turn a flick (power fp, aim xw = sideways spot where the swipe line crosses the dog's depth) into a flight and its outcome.
+// o: {plane, hx (dog), windA, kr, kx}. Returns {vx,vy,vz,T,pl}; pl.kind is catch | bonk | over | miss | short.
+function planThrow(L,fp,xw,o){
+  const plane=o.plane, dz=plane-START.z, fpi=fpFor(L,plane);
+  const reach=clamp(lerp(L.zr[0]-0.5,L.zr[1]+0.5,(fpi+pull(fp-fpi,o.kr,ASSIST_FP)-1.5)/4),1.4,15);
+  const v=launchSpeed(reach), vz=v*Math.cos(THETA), vy=v*Math.sin(THETA), T=dz/vz;
+  let vx=vz*clamp(xw/dz,-1.2,1.2);
+  const tg=(vy+Math.sqrt(vy*vy+2*G*(START.y-BALL_R)))/G;
+  if(tg<T) return {vx,vy,vz,T:tg,pl:{kind:'short',ox:0,dx:0,j:0}};
+  const e0=vx*T+0.5*o.windA*T*T-o.hx;
+  vx+=(pull(e0,o.kx,ASSIST_X)-e0)/T; // the aim magnet nudges the sideways speed
+  const xT=vx*T+0.5*o.windA*T*T, yT=START.y+vy*T-0.5*G*T*T, dx=xT-o.hx, ax=Math.abs(dx), s=Math.sign(dx)||1, top=MOUTH_Y+MAXJ;
+  let pl;
+  if(ax<CATCH_R&&yT>=MOUTH_Y-LOWJ&&yT<=top) pl={kind:'catch',ox:dx,j:Math.max(0,yT-MOUTH_Y)};
+  else if(ax<CATCH_R&&yT<=top+0.18) pl={kind:'bonk',ox:dx,j:yT<MOUTH_Y-LOWJ?0:MAXJ};
+  else if(ax<BONK_R&&yT<MOUTH_Y+0.35) pl={kind:'bonk',ox:s*CATCH_R*0.55,j:clamp(yT-MOUTH_Y,0,MAXJ)};
+  else if(ax<BONK_R) pl={kind:'over',ox:s*CATCH_R*0.5,j:MAXJ};
+  else pl={kind:'miss',ox:s*0.05,j:0};
+  pl.dx=dx; pl.yT=yT;
+  return {vx,vy,vz,T,pl};
+}
+// the swipe slope (sideways per upward) a perfect throw needs at a spot and wind; rounds keep it under SLOPE_MAX (about 52 degrees off straight up)
+const SLOPE_MAX=1.3;
+function slopeNeed(plane,hx,windA){
+  const dz=plane-START.z, T=dz/(launchSpeed(plane)*Math.cos(THETA)), xw=hx-0.5*windA*T*T;
+  return xw/plane/((CAM_H-START.y)/START.z-(CAM_H-ARR_Y)/plane);
+}
+// how far a sway dog drifts (0 = stands still): from the 10th catch of a streak, wider and quicker as it grows
+function swayOf(L,streak){ const u=(diffOf(streak)-0.4)/0.6; return u<0?null:{A:lerp(0.12,L.sway,Math.min(1,u)),per:lerp(3.4,2.4,Math.min(1,u))}; }
+// <<SIM
 function newWind(){
-  wind=Math.round((Math.random()*2-1)*level.wind*100)/100;
-  windA=wind*WIND_K;
+  const cap=level.wind*(0.4+0.6*Math.min(1,streak/12)); // gentle breezes first, the full wind from the 12th catch
+  for(let k=0;k<12;k++){ wind=Math.round((Math.random()*2-1)*cap*100)/100; windA=wind*WIND_K; if(Math.abs(slopeNeed(PLANE,dog.hx,windA))<=SLOPE_MAX) break; }
+  if(Math.abs(slopeNeed(PLANE,dog.hx,windA))>SLOPE_MAX){ wind=0; windA=0; } // (never happens in practice: a spot always has a throwable wind)
   $('windNum').textContent=Math.abs(wind).toFixed(2);
   $('windArrow').style.transform=`scaleX(${wind<0?-1:1})`; windArrowArt();
   windLabel();
@@ -2745,24 +2787,24 @@ function windArrowArt(){
   const a=$('windArrow'); a.innerHTML=h; a.classList.toggle('flow',n>0&&!lite&&!matchMedia('(prefers-reduced-motion:reduce)').matches);
 }
 function windLabel(){ $('wind').setAttribute('aria-label',_t(wind<0?'fetch.wind.left':'fetch.wind.right',{n:Math.abs(wind).toFixed(2)})); }
-function pickSpot(){
+function pickSpot(A){
   // a new spot that is noticeably different from the current one
   let x,z,tries=0;
   // keep the whole dog on screen: sideways range shrinks to what this screen can show at that depth
   const visX=z0=>Math.max(0,(W/2-Math.max(56,W*0.12))*z0/f-0.15);
-  do{ z=level.zr[0]+Math.random()*(level.zr[1]-level.zr[0]); x=(Math.random()*2-1)*Math.min(level.xr,visX(z)); tries++; }
+  do{ z=level.zr[0]+Math.random()*(level.zr[1]-level.zr[0]); x=(Math.random()*2-1)*Math.max(0,Math.min(level.xr,visX(z))-(A||0)); tries++; }
   while(tries<12&&Math.hypot(x-dog.hx,z-dog.hz)<0.6);
   return {x:Math.round(x*10)/10,z:Math.round(z*10)/10};
 }
 function showSpot(){ $('roomName').textContent=_t('fetch.spot',{room:_t('room.'+level.id),d:(dog.hz-START.z).toFixed(1)}); }
-// A found mystery box: about one setup in ten puts one on the grass, within the depths Lulu stands at. The ball collects it by touching it.
+// A found mystery box: about one setup in ten puts one on the grass just in front of Lulu and a little to one side. The ball collects it by touching it,
+// so a good catch can pick it up on its way in (a flick a touch toward the box and not too high) and nobody has to give up a streak for it.
 function fbRoll(){
   if(fbox&&fbox.die==null) return; if(!thrown||!FB.roll()) return;
-  const hb=$('hud').getBoundingClientRect(), bb=$('bottom').getBoundingClientRect(), top=(hb.height?hb.bottom:0)+10, bot=bb.height?bb.top-8:H-8;
-  const zmin=Math.max(1.8,level.zr[0]-0.5), zmax=Math.max(zmin+0.6,Math.min(level.zr[1]+0.3,dog.hz+0.4));
+  const hb=$('hud').getBoundingClientRect(), bb=$('bottom').getBoundingClientRect(), top=(hb.height?hb.bottom:0)+10, bot=bb.height?bb.top-8:H-8, cx=dog.sw?dog.sw.x0:dog.hx;
   for(let k=0;k<60;k++){
-    const z=zmin+Math.random()*(zmax-zmin), lim=Math.min(level.xr,sc.side-0.45,Math.max(0,(W/2-44)*z/f-0.1)), x=(Math.random()*2-1)*lim;
-    if(Math.hypot(x-dog.hx,z-dog.hz)<0.9) continue;
+    const z=Math.max(1.8,dog.hz-0.3-Math.random()*0.25), side=Math.random()<0.5?-1:1, x=cx+side*(0.3+Math.random()*0.25);
+    if(Math.abs(x)>Math.min(level.xr+0.3,sc.side-0.45,Math.max(0,(W/2-44)*z/f-0.1))) continue;
     const p=proj(x,0,z), w=0.5*p.s; if(p.y-w*0.95<top||p.y>bot||p.x-w/2<8||p.x+w/2>W-8) continue;
     fbox={x,z,left:3,age:0,die:null,seed:Math.random()*6.28}; return;
   }
@@ -2779,11 +2821,11 @@ function fbCheck(){
 function ballHome(phase){ Object.assign(ball,{x:START.x,y:START.y,z:START.z,vx:0,vy:0,vz:0,t:0,phase}); }
 // Start a round: new wind, ball waits in hand while the dog trots to a new spot.
 function beginMove(){
-  const sp=pickSpot();
+  const sw=swayOf(level,streak), sp=pickSpot(sw?sw.A:0);
   ballHome('waiting');
   Object.assign(dog,{vy:0,air:false,hops:0,mood:'happy',plan:null,squash:0});
   ret={stage:'move',t:0,x0:dog.ox,z0:dog.z,x1:sp.x,z1:sp.z,dur:0.35+Math.hypot(sp.x-dog.ox,sp.z-dog.z)*0.28};
-  dog.hx=sp.x; dog.hz=sp.z; PLANE=sp.z-0.06;
+  dog.hx=sp.x; dog.hz=sp.z; PLANE=sp.z-0.06; dog.sw=sw&&{x0:sp.x,A:sw.A,w:Math.PI*2/sw.per,t:0};
   newWind(); showSpot();
   if(fbox&&fbox.die==null&&--fbox.left<=0) fbLeave(false);
   fbRoll();
@@ -2797,9 +2839,9 @@ function setupScene(){
 }
 function startLevel(l){
   level=l; setupScene(); streak=0; updateHud(); fx.length=0; trail.length=0; fetchRoom(l); ach.played('fetch');
-  const sp={x:0,z:level.dist}; dog.hx=dog.ox=sp.x; dog.hz=dog.z=sp.z; dog.oy=0;
+  dog.hx=dog.ox=0; dog.hz=dog.z=level.dist; dog.oy=0;
   const first=pickSpot(); dog.hx=dog.ox=first.x; dog.hz=dog.z=first.z; PLANE=first.z-0.06;
-  Object.assign(dog,{vy:0,air:false,hops:0,mood:'happy',plan:null}); ret=null; resetTimer=0;
+  Object.assign(dog,{vy:0,air:false,hops:0,mood:'happy',plan:null,sw:null}); ret=null; resetTimer=0; pend=null;
   ballHome('ready'); newWind(); showSpot();
   window.activeGame='fetch'; music.setTrack('fetch'); mode='play'; $('menu').hidden=true; $('hud').hidden=false; $('bottom').hidden=false;
   $('hint').hidden=thrown; $('hint').style.opacity=1;
@@ -4004,7 +4046,7 @@ function fetchMiss(kind){
 // ---------- input ----------
 cv.addEventListener('pointerdown',e=>{
   audio();
-  if(mode!=='play'||ball.phase!=='ready') return;
+  if(mode!=='play'||drag||!(ball.phase==='ready'||(ball.phase==='waiting'&&ret&&ret.stage==='move'))) return; // a flick may start while the dog trots over, a second finger is ignored
   try{cv.setPointerCapture(e.pointerId)}catch(err){} const t=performance.now();
   drag={x:e.clientX,y:e.clientY,id:e.pointerId,pts:[{x:e.clientX,y:e.clientY,t}]};
 });
@@ -4019,46 +4061,43 @@ cv.addEventListener('pointermove',e=>{
 });
 cv.addEventListener('pointerup',e=>{
   if(!drag||drag.id!==e.pointerId) return;
-  const d=drag; drag=null; d.pts.push({x:e.clientX,y:e.clientY,t:performance.now()}); throwBall(d);
+  const d=drag; drag=null; d.pts.push({x:e.clientX,y:e.clientY,t:performance.now()});
+  if(ball.phase==='ready') throwBall(d); else if(ball.phase==='waiting'&&ret&&ret.stage==='move') pend={d,t:performance.now()};
 });
 cv.addEventListener('pointercancel',()=>{drag=null});
 
-// Flick speed (screen heights per second, over the last ~100ms) sets how far the ball flies.
+// Flick speed (screen heights per second) sets how far the ball flies: the fastest ~50 ms stretch of the last 160 ms,
+// so a finger that slows down or rests just before lifting still throws as hard as it moved.
 function flickPower(pts){
-  const end=pts[pts.length-1]; let a=pts[0];
-  for(const p of pts){ if(end.t-p.t<=100){ a=p; break; } }
-  const dt=Math.max(16,end.t-a.t);
-  return Math.max(0,(a.y-end.y)/dt*1000/H);
+  const n=pts.length, end=pts[n-1]; let best=-1;
+  for(let j=n-1;j>=1&&end.t-pts[j].t<=160;j--){
+    let i=j-1; while(i>0&&pts[j].t-pts[i].t<48) i--;
+    const dt=pts[j].t-pts[i].t; if(dt>=30) best=Math.max(best,(pts[i].y-pts[j].y)/dt*1000/H);
+  }
+  if(best>=0) return best;
+  let a=pts[0]; for(const p of pts){ if(end.t-p.t<=100){ a=p; break; } }
+  return Math.max(0,(a.y-end.y)/Math.max(16,end.t-a.t)*1000/H);
+}
+// Aim: how far sideways the swipe goes per pixel upward, a least-squares line through every touch sample so one wobbly sample cannot swing the throw
+function flickSlope(pts){
+  const n=pts.length, a=pts[0], e=pts[n-1];
+  if(n>=4){ let mx=0,my=0; for(const p of pts){ mx+=p.x; my+=p.y; } mx/=n; my/=n;
+    let cyy=0,cxy=0; for(const p of pts){ cyy+=(p.y-my)*(p.y-my); cxy+=(p.x-mx)*(p.y-my); }
+    if(cyy>400) return -cxy/cyy; }
+  return (e.x-a.x)/(a.y-e.y);
 }
 function throwBall(d){
-  const end=d.pts[d.pts.length-1], dx=end.x-d.x, dy=end.y-d.y;
+  const end=d.pts[d.pts.length-1], dy=end.y-d.y;
   if(dy>-30||ball.phase!=='ready') return;
   // a comfortable flick range (about 1.5 to 5.5 screen heights per second) covers this room's spots
-  const fp=flickPower(d.pts), reach=clamp(lerp(level.zr[0]-0.5,level.zr[1]+0.5,(fp-1.5)/4),1.4,15);
+  const fp=flickPower(d.pts);
   // direction: the swipe line, extended to the dog's depth, picks the sideways aim
   const b=proj(START.x,START.y,START.z), tp=proj(0,ARR_Y,PLANE);
-  const xs=b.x+dx/(-dy)*(b.y-tp.y);
+  const xs=b.x+flickSlope(d.pts)*(b.y-tp.y);
   const xw=(xs-W/2)*PLANE/f;
-  const tan=clamp(xw/(PLANE-START.z),-1.2,1.2);
-  const v=launchSpeed(reach);
-  launch.vz=v*Math.cos(THETA); launch.vy=v*Math.sin(THETA); launch.vx=launch.vz*tan;
-  const T=(PLANE-START.z)/launch.vz;
-  const tg=(launch.vy+Math.sqrt(launch.vy*launch.vy+2*G*(START.y-BALL_R)))/G;
-  ball.t=0; ball.phase='flight';
-  if(tg<T){
-    ball.T=tg; dog.plan={kind:'short',ox:0,dx:0,j:0};
-  } else {
-    ball.T=T;
-    const xT=launch.vx*T+0.5*windA*T*T, yT=START.y+launch.vy*T-0.5*G*T*T, dx2=xT-dog.hx, ax=Math.abs(dx2), s=Math.sign(dx2)||1;
-    const top=MOUTH_Y+MAXJ;
-    let pl;
-    if(ax<CATCH_R&&yT>=MOUTH_Y-LOWJ&&yT<=top) pl={kind:'catch',ox:dx2,j:Math.max(0,yT-MOUTH_Y)};
-    else if(ax<CATCH_R&&yT<=top+0.18) pl={kind:'bonk',ox:dx2,j:MAXJ};
-    else if(ax<BONK_R&&yT<MOUTH_Y+0.35) pl={kind:'bonk',ox:s*CATCH_R*0.55,j:Math.max(0,Math.min(MAXJ,yT-MOUTH_Y))};
-    else if(ax<BONK_R) pl={kind:'over',ox:s*CATCH_R*0.5,j:MAXJ};
-    else pl={kind:'miss',ox:s*0.05,j:0};
-    pl.dx=dx2; pl.yT=yT; pl.fp=fp; dog.plan=pl;
-  }
+  const as=assistOf(diffOf(streak),level), r=planThrow(level,fp,xw,{plane:PLANE,hx:dog.hx,windA,kr:as.kr,kx:as.kx});
+  launch.vx=r.vx; launch.vy=r.vy; launch.vz=r.vz; ball.t=0; ball.T=r.T; ball.phase='flight';
+  const pl=r.pl; pl.fp=fp; dog.plan=pl; dog.sw=null; // the dog stops swaying to make the catch
   whoosh(); trail.length=0;
   if(!thrown){thrown=true; $('hint').style.opacity=0; setTimeout(()=>{$('hint').hidden=true},400);}
 }
@@ -4113,7 +4152,8 @@ function update(dt){
   fAcc+=dt;
   while(fAcc>=FDT*0.75){ fAcc-=FDT; fixedStep(); }
   // dog body
-  if(!ret&&ball.phase!=='flight'&&!dog.air) dog.ox+=(dog.hx-dog.ox)*(1-Math.exp(-2.2*dt));
+  if(dog.sw&&!ret&&ball.phase==='ready'){ const w=dog.sw; w.t+=dt; dog.hx=dog.ox=w.x0+w.A*Math.sin(w.w*w.t); }
+  else if(!ret&&ball.phase!=='flight'&&!dog.air) dog.ox+=(dog.hx-dog.ox)*(1-Math.exp(-2.2*dt));
   dog.squash*=Math.exp(-9*dt);
   dog.sy=1-dog.squash+0.012*Math.sin(time*3); dog.sx=1+dog.squash*0.6;
   if(ball.phase==='caught'&&!dog.air&&!ret&&resetTimer<=0) ret={stage:'pause',t:0};
@@ -4158,7 +4198,8 @@ function updateReturn(dt){
   else if(ret.stage==='move'){
     const u=Math.min(1,ret.t/ret.dur), e=ease(u);
     dog.z=lerp(ret.z0,ret.z1,e); dog.ox=lerp(ret.x0,ret.x1,e); walk();
-    if(u>=1){ dog.oy=0; dog.z=ret.z1; dog.ox=ret.x1; dog.squash=0.08; ret=null; ball.phase='ready'; }
+    if(u>=1){ dog.oy=0; dog.z=ret.z1; dog.ox=ret.x1; dog.squash=0.08; ret=null; ball.phase='ready';
+      if(pend){ const q=pend; pend=null; if(performance.now()-q.t<1200) throwBall(q.d); } }
   }
 }
 
@@ -4168,13 +4209,13 @@ function resolve(){
   dog.air=pl.kind!=='miss'&&pl.kind!=='short'; dog.vy=0;
   if(pl.kind==='catch'){
     ball.phase='caught'; dog.mood='catch'; dog.hops=2;
-    streak++; if(streak>(best[level.id]||0)){best[level.id]=streak; saveBest();}
+    streak++; const prev=best[level.id]||0, nb=streak>prev&&prev>=5; if(streak>prev){best[level.id]=streak; saveBest();}
     updateHud(); sfx.chomp(); sfx.bark(); sfx.ding(streak); fetchCatch(pl);
     { const m=proj(dog.ox,dog.oy+MOUTH_Y-MOUTH_VIS,dog.z);
       spawn('heart',m.x,m.y-0.12*m.s,6,{jx:0.3*m.s,sp:90,size:9,life:1.1,g:-40,colors:['#F06B8B','#F59AB0','#E84D74']});
       spawn('spark',m.x,m.y,10,{sp:160,size:7,life:0.6,a0:0,spread:Math.PI*2,colors:['#FFF4B8','#FFFFFF','#FFD66B']}); }
     if(streak>1&&streak%5===0){ sfx.fanfare(); spawn('confetti',W/2,-10,90,{sp:260,a0:Math.PI*0.15,spread:Math.PI*0.7,jx:W,size:7,life:2.6,g:260,colors:['#F2C14E','#E86A6A','#7FA845','#7CC3E8','#B48FD8','#FFF7EC']}); }
-    toast(streak>1&&streak%5===0?_t('fetch.streak',{n:streak}):_t('fetch.catch.'+Math.floor(Math.random()*6)));
+    toast(nb?_t('fetch.newbest',{n:streak}):streak>1&&streak%5===0?_t('fetch.streak',{n:streak}):_t('fetch.catch.'+Math.floor(Math.random()*6)));
   } else if(pl.kind==='bonk'){
     ball.phase='loose'; dog.mood='sad';
     const s=Math.sign(pl.dx)||1;
@@ -4211,9 +4252,6 @@ function poly(pts,fill,stroke){
   ctx.beginPath(); pts.forEach((p,i)=>{const q=proj(p[0],p[1],p[2]); i?ctx.lineTo(q.x,q.y):ctx.moveTo(q.x,q.y)}); ctx.closePath();
   if(fill){ctx.fillStyle=fill; ctx.fill();} if(stroke){ctx.strokeStyle=stroke; ctx.stroke();}
 }
-function line3(a,b,stroke,w){ const p=proj(...a), q=proj(...b); ctx.strokeStyle=stroke; ctx.lineWidth=w||1; ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(q.x,q.y); ctx.stroke(); }
-const wallRect=(x0,x1,y0,y1,z,fill,stroke)=>poly([[x0,y0,z],[x1,y0,z],[x1,y1,z],[x0,y1,z]],fill,stroke);
-const sideRect=(x,z0,z1,y0,y1,fill,stroke)=>poly([[x,y0,z0],[x,y0,z1],[x,y1,z1],[x,y1,z0]],fill,stroke);
 const floorRect=(x0,x1,z0,z1,fill,y)=>poly([[x0,y||0,z0],[x1,y||0,z0],[x1,y||0,z1],[x0,y||0,z1]],fill);
 const NEAR=0.3;
 
@@ -4391,11 +4429,26 @@ function drawYardSky(){
   for(const [col,amp,fq,ph] of hills){ ctx.beginPath(); ctx.moveTo(-5,fy); for(let x=-5;x<=W+5;x+=8){ ctx.lineTo(x,fy-H*amp*(0.7+0.3*Math.sin(x/W*Math.PI*fq+ph))); } ctx.lineTo(W+5,fy+4); ctx.lineTo(-5,fy+4); ctx.closePath(); ctx.fillStyle=col; ctx.fill(); ctx.lineWidth=2.2; ctx.strokeStyle=IK; ctx.lineJoin='round'; ctx.stroke(); }
 }
 const CLOUDS=[[0.18,0.1,30,0.006],[0.24,0.09,40,0.006],[0.31,0.11,28,0.006],[0.72,0.16,34,0.004],[0.79,0.15,24,0.004],[0.5,0.05,22,0.009],[0.55,0.045,30,0.009]];
+// The three cloud groups are painted once per layout into small sprites and only slid across the sky each frame.
+// A group wraps around as one piece: a second copy one sky-width back shows exactly what each cloud would do on its own.
+const CLOUD_GROUPS=[[0,3],[3,5],[5,7]];
+function buildClouds(){
+  const main=ctx; scn.cl=[];
+  try{
+    for(const [a,b] of CLOUD_GROUPS){
+      const cs=[]; let x0=1e9,x1=-1e9,y0=1e9,y1=-1e9;
+      for(let i=a;i<b;i++){ const [cx,cy,r]=CLOUDS[i], px=(cx-CLOUDS[a][0])*W, py=cy*H; cs.push([px,py,r]); x0=Math.min(x0,px-r-5); x1=Math.max(x1,px+r+5); y0=Math.min(y0,py-r-5); y1=Math.max(y1,py+r+5); }
+      const w=Math.ceil(x1-x0), h=Math.ceil(y1-y0), c=document.createElement('canvas'); c.width=Math.ceil(w*dpr); c.height=Math.ceil(h*dpr);
+      const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.lineCap='round'; g.lineJoin='round'; ctx=g;
+      blobShade(cs.map(q=>[q[0]-x0,q[1]-y0,q[2]]),CR,'#D8E9F4',2,0.1);
+      scn.cl.push({c,dx:x0,dy:y0,w,h,sp:CLOUDS[a][3],c0:CLOUDS[a][0]});
+    }
+  } finally { ctx=main; }
+}
 function drawClouds(){
-  const gs=[[0,3],[3,5],[5,7]];
-  for(const [a,b] of gs){ const sp=CLOUDS[a][3], cs=[];
-    for(let i=a;i<b;i++){ const [cx,cy,r]=CLOUDS[i]; cs.push([((cx+(lite?0:time)*sp)%1.3-0.15)*W,cy*H,r]); }
-    blobShade(cs,CR,'#D8E9F4',2,0.1); }
+  const t=lite?0:time, span=1.3*W;
+  for(const q of scn.cl){ const x=((q.c0+t*q.sp)%1.3-0.15)*W+q.dx;
+    ctx.drawImage(q.c,x,q.dy,q.w,q.h); if(x+q.w>span) ctx.drawImage(q.c,x-span,q.dy,q.w,q.h); }
 }
 function drawYardGround(){
   const D=level.dist, Z=sc.back, LW=2.4, base=proj(0,0,Z), s0=base.s;
@@ -4487,12 +4540,13 @@ function drawTrail(){
   for(let i=0;i<trail.length-1;i++){ const q=trail[i], p=proj(q.x,q.y,q.z), a=(i+1)/trail.length, r=BALL_R*p.s*(0.4+0.5*a);
     ctx.beginPath(); ctx.arc(p.x,p.y,r,0,TAU2); ctx.fillStyle=`rgba(235,245,150,${0.5*a})`; ctx.fill(); ctx.lineWidth=Math.max(1,r*0.2); ctx.strokeStyle=`rgba(46,38,32,${0.35*a})`; ctx.stroke(); }
 }
+let shadowSpr=null; // one soft ellipse, painted once; each shadow is that sprite stretched and faded (no gradient per frame)
 function shadow(x,z,rx,a){
+  if(!shadowSpr){ const c=document.createElement('canvas'); c.width=c.height=128; const g=c.getContext('2d'), gr=g.createRadialGradient(64,64,0,64,64,64);
+    gr.addColorStop(0,'rgba(46,38,32,.8)'); gr.addColorStop(.6,'rgba(46,38,32,.55)'); gr.addColorStop(1,'rgba(46,38,32,0)'); g.fillStyle=gr; g.fillRect(0,0,128,128); shadowSpr=c; }
   const p=proj(x,0,z), w=rx*p.s, h=Math.max(1,w*CAM_H/z*0.9);
-  ctx.save(); ctx.translate(p.x,p.y); ctx.scale(1,h/w); const gr=ctx.createRadialGradient(0,0,0,0,0,w); gr.addColorStop(0,`rgba(46,38,32,${(a*0.8).toFixed(3)})`); gr.addColorStop(.6,`rgba(46,38,32,${(a*0.55).toFixed(3)})`); gr.addColorStop(1,'rgba(46,38,32,0)');
-  ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(0,0,w,0,TAU2); ctx.fill(); ctx.restore();
+  ctx.globalAlpha=a; ctx.drawImage(shadowSpr,p.x-w,p.y-h,w*2,h*2); ctx.globalAlpha=1;
 }
-const LKT={g:0};
 function drawTail(g,d,worn){
   const tp=tailPose_(d,worn), b=lkP(93,83);
   g.save(); g.translate(LOX,LOY); g.scale(LK,LK); g.translate(93,83); g.rotate(tp[2]); g.translate(-93,-83); g.lineJoin='round'; g.lineCap='round';
@@ -4550,7 +4604,7 @@ function drawParticles(){
 
 // Static scenery is painted once into offscreen canvases (device-pixel sized) and blitted each frame; only clouds, fan,
 // windsock, shadows, dog, ball, light, particles and effects are drawn live, in the original order.
-const scn={key:'',sc:null,a:null,b:null,hall:[]};
+const scn={key:'',sc:null,a:null,b:null,hall:[],cl:[]};
 function sceneLayer(){ const c=document.createElement('canvas'); c.width=cv.width; c.height=cv.height; const g=c.getContext('2d'); g.setTransform(dpr,0,0,dpr,0,0); g.lineCap='round'; g.lineJoin='round'; return {c,g}; }
 function buildScene(){
   const main=ctx, A=sceneLayer(); ctx=A.g;
@@ -4563,7 +4617,7 @@ function buildScene(){
       const g=ctx.createRadialGradient(sx,sy,0,sx,sy,Math.max(W,H)*0.6);
       g.addColorStop(0,'rgba(255,248,215,.55)'); g.addColorStop(0.12,'rgba(255,240,190,.18)'); g.addColorStop(1,'rgba(255,240,190,0)');
       ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
-      const B=sceneLayer(); ctx=B.g; drawYardGround(); ctx.fillStyle=v; ctx.fillRect(0,0,W,H); scn.b=B.c;
+      const B=sceneLayer(); ctx=B.g; drawYardGround(); ctx.fillStyle=v; ctx.fillRect(0,0,W,H); scn.b=B.c; buildClouds();
     } else { ctx.fillStyle=v; ctx.fillRect(0,0,W,H); }
   } finally { ctx=main; }
   scn.hall=[];
@@ -4595,7 +4649,7 @@ function render(){
   if(ball.phase!=='ready'&&ball.phase!=='waiting') shadow(ball.x,ball.z,BALL_R*1.1,clamp(0.35-ball.y*0.15,0.06,0.35));
   ITEMS[0].z=dog.z; ITEMS[1].z=Math.max(1.8,D*0.55); ITEMS[2].z=sc.back-0.3; ITEMS[3].z=ball.phase==='caught'?0:ball.z; ITEMS[4].z=fbox?fbox.z:-1;
   drawTrail();
-  ITEMS[0].d=drawDog; ITEMS[1].d=drawFan; ITEMS[2].d=drawWindsock; ITEMS[3].d=drawBallItem; ITEMS[4].d=drawFbox; ITEMS.sort((a,b)=>b.z-a.z); for(let i=0;i<5;i++) ITEMS[i].d();
+  ITEMS.sort((a,b)=>b.z-a.z); for(let i=0;i<5;i++) ITEMS[i].d();
   drawLight();
   drawParticles();
   drawFx();
