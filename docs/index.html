@@ -7237,6 +7237,7 @@ const reduced=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)'
 const CS=100, GW=6, GH=10, BR=10, CR=21, F=10, GX=GW*CS/F, GY=GH*CS/F, BKS=50;
 const DT=1/120, VMAX=820, SHOT_V=640, FA=170, FK=0.25, REST=9;
 const SAND_A=620, SAND_K=1.5, ICE_A=26, ICE_K=0.05, SL=150, PADA=900, BW=360, MW=300, PR=15;
+const AIM_MIN=16; // px of pull below which a release is a tap / cancel, not a putt (a wasted stroke from a sloppy finger is no fun)
 const CAP0=50, CAPK=280, CLR_MIN=20, CLR_LOOSE=9;
 const K={SAND:1,ICE:2,SLOPE:3,PAD:4,BOWL:5,MOUND:6,WATER:7};
 const POWS=[0.14,0.28,0.46,0.66,0.84,1];
@@ -7326,7 +7327,7 @@ function mkHole(seed,diff,att,path,open,extras){
   for(const key in edges){
     const arr=edges[key].sort((a,b)=>a[0]-b[0]), pos=+key.slice(1), horiz=key[0]==='h';
     let cur=null;
-    const flush=()=>{ if(!cur) return; const s=horiz?{ax:cur[0],ay:pos,bx:cur[1],by:pos}:{ax:pos,ay:cur[0],bx:pos,by:cur[1]}; s.w=0; s.e=0.72; s.side=cur[2]; s.horiz=horiz; h.segs.push(s); h.edges.push(s); };
+    const flush=()=>{ if(!cur) return; const s=horiz?{ax:cur[0],ay:pos,bx:cur[1],by:pos}:{ax:pos,ay:cur[0],bx:pos,by:cur[1]}; s.w=0; s.e=0.72; s.side=cur[2]; s.horiz=horiz; s.on=horiz?0:(cur[2]?-1:1); s.oy=horiz?(cur[2]?-1:1):0; h.segs.push(s); h.edges.push(s); };
     for(const e of arr){ if(cur&&cur[1]===e[0]&&cur[2]===e[2]) cur[1]=e[1]; else { flush(); cur=e.slice(); } }
     flush();
   }
@@ -7416,7 +7417,7 @@ function finalizeHole(h){
       const lk=link.get(i); if(lk!==undefined&&D[lk]>d){ D[lk]=d; q.push(lk); }
     }
   }
-  h.D=D; h.mix=0; return h;
+  h.D=D; h.sl=h.movers.filter(m=>m.k==='slide'); h.wet=h.zones.some(z=>z.k===K.WATER); return h;
 }
 function distAt(h,x,y){
   const ix=clamp(x/F|0,0,GX-1), iy=clamp(y/F|0,0,GY-1); let d=h.D[iy*GX+ix];
@@ -7444,26 +7445,34 @@ const PLACE={
   sand(h,f,r){ const full=r()<0.5, hl=rf(r,28,46); const q0=-50, q1=full?50:rf(r,-5,25); const R=f.rect(-hl,hl,q0,q1); addRectZone(h,K.SAND,R[0],R[1],R[2],R[3]); return true; },
   ice(h,f,r,used){ let a1=50; const nx=f.i+1; if(f.straight&&nx<h.path.length-1&&!used.has(nx)&&r()<0.5){ a1=150; used.add(nx); } const R=f.rect(-50,a1,-50,50); addRectZone(h,K.ICE,R[0],R[1],R[2],R[3]); return true; },
   slope(h,f,r){ const m=(r()*4)|0; let dx,dy; if(m===0){dx=f.dout[0];dy=f.dout[1];} else if(m===1){dx=-f.ax;dy=-f.ay;} else { const s=sgn(r); dx=f.px*s; dy=f.py*s; } const R=f.rect(-50,50,-50,50); addRectZone(h,K.SLOPE,R[0],R[1],R[2],R[3],dx,dy); return true; },
-  pad(h,f,r){ const R=f.rect(-28,28,-26,26); const c=f.w(0,0); addRectZone(h,K.PAD,R[0]+0,R[1],R[2],R[3],f.dout[0],f.dout[1]); return true; },
+  pad(h,f,r){ const R=f.rect(-28,28,-26,26); addRectZone(h,K.PAD,R[0],R[1],R[2],R[3],f.dout[0],f.dout[1]); return true; },
   bowl(h,f,r){ const [x,y]=f.w(rf(r,-8,8),rf(r,-8,8)); addCircZone(h,K.BOWL,x,y,rf(r,38,46)); return true; },
   mound(h,f,r){ const [x,y]=f.w(rf(r,-8,8),rf(r,-8,8)); addCircZone(h,K.MOUND,x,y,rf(r,32,40)); return true; },
   gate(h,f,r){ if(!f.straight||!sideClosed(h,f,1)||!sideClosed(h,f,-1)) return false; const [x,y]=f.w(rf(r,-12,12),0); addGate(h,x,y,f.dout[0],f.dout[1],49.5); return true; },
   water(h,f,r){ if(!f.straight) return false; const s=sgn(r), W=rf(r,40,48), hl=rf(r,26,44); const R=f.rect(-hl,hl,s*50,s*(50-W)); addRectZone(h,K.WATER,R[0],R[1],R[2],R[3]); return true; },
   spinner(h,f,r){ const [x,y]=f.w(0,0); addSpinner(h,x,y,36,sgn(r)*rf(r,1.3,2.1),r()*TAU); return true; },
   slider(h,f,r){ if(!f.straight) return false; const [x,y]=f.w(rf(r,-10,10),0); addSlider(h,x,y,f.px,f.py,26,rf(r,2.6,3.8),r()*TAU,20,7); return true; },
-  island(h,f,r){ const ex=h.extras.find(e=>Math.abs(e.host-f.i)<=0&&true); if(!ex) return false; const hc=f.cx, hy=f.cy, ex_=(ex.c+.5)*CS, ey=(ex.r+.5)*CS; const mx=(hc+ex_)/2, my=(hy+ey)/2; addBlock(h,mx-17,my-17,mx+17,my+17); return true; },
+  island(h,f,r){ const ex=h.extras.find(e=>e.host===f.i); if(!ex) return false; const mx=(f.cx+(ex.c+.5)*CS)/2, my=(f.cy+(ex.r+.5)*CS)/2; addBlock(h,mx-17,my-17,mx+17,my+17); return true; },
+  chicane(h,f,r){ if(!f.straight||!sideClosed(h,f,1)||!sideClosed(h,f,-1)) return false; // two rail stubs from alternating sides: the line has to wiggle (or bank) through
+    const s=sgn(r), len=rf(r,30,36); for(let j=0;j<2;j++){ const sd=s*(j?-1:1), A=f.w(-30+j*60,sd*50), B=f.w(-30+j*60,sd*(50-len)); addSeg(h,A[0],A[1],B[0],B[1],4.5,0.72); h.banks.push({ax:A[0],ay:A[1],bx:B[0],by:B[1]}); } return true; },
+  bridge(h,f,r){ if(!f.straight||!sideClosed(h,f,1)||!sideClosed(h,f,-1)) return false; // a pond on both sides leaves a dry strip down the middle
+    const hl=rf(r,26,38), g=rf(r,46,54), c=rf(r,-10,10); for(const [q0,q1] of [[-50,c-g/2],[c+g/2,50]]){ const R=f.rect(-hl,hl,q0,q1); addRectZone(h,K.WATER,R[0],R[1],R[2],R[3]); } return true; },
+  current(h,f,r){ if(!f.straight) return false; // a drift toward a pond: aim a little uphill
+    const s=sgn(r), W=rf(r,24,30), R=f.rect(-34,34,s*50,s*(50-W)), S=f.rect(-50,50,-50,50); addRectZone(h,K.SLOPE,S[0],S[1],S[2],S[3],f.px*s,f.py*s); addRectZone(h,K.WATER,R[0],R[1],R[2],R[3]); return true; },
   portal(h,f,r){ const n=h.path.length, j=f.i+3+((r()*3)|0); if(j>n-2) return false; const g=frameOf(h,j); const A=f.w(0,sgn(r)*18), B=g.w(0,sgn(r)*18); addPortals(h,A,B); return true; }
 };
+const SAFE=new Set(['bumper','bank','sand','slope','bowl','mound']); // cheap to verify: what a hurried generation keeps
 function kindWeights(d){
   const w={bumper:3,bank:2.2,sand:2.2,slope:1.6,bowl:1.2};
   if(d>0.15) w.mound=1; if(d>0.25) w.island=1.4;
   if(d>0.3){ w.ice=1.6; w.pad=1.6; w.gate=1.2; } if(d>0.35) w.water=1.8;
-  if(d>0.5){ w.spinner=2.2; w.slider=1.6; w.portal=1.2; }
+  if(d>0.3) w.chicane=1.6; if(d>0.45) w.current=1.2;
+  if(d>0.5){ w.spinner=2.2; w.slider=1.6; w.portal=1.2; } if(d>0.55) w.bridge=1.2;
   return w;
 }
-function placeObstacles(h,r,diff,maxCnt){
+function placeObstacles(h,r,diff,maxCnt,safe){
   const n=h.path.length; let cnt=Math.round(diff*3.8+r()*1.6-0.4); cnt=clamp(cnt,diff<0.1?0:1,Math.min(n-2,maxCnt||6)); if(diff<0.12&&r()<0.5) cnt=0;
-  const w=kindWeights(diff), names=Object.keys(w), tot=names.reduce((s,k)=>s+w[k],0), used=new Set();
+  const w=kindWeights(diff); if(safe) for(const k in w) if(!SAFE.has(k)) delete w[k]; const names=Object.keys(w), tot=names.reduce((s,k)=>s+w[k],0), used=new Set();
   for(let k=0;k<cnt;k++) for(let at=0;at<10;at++){
     let x=r()*tot, kind=names[0]; for(const nm of names){ x-=w[nm]; if(x<=0){ kind=nm; break; } }
     let idx=1+((r()*(n-2))|0); if(kind==='island'){ const cand=h.extras.filter(e=>e.host>=1&&e.host<=n-2); if(!cand.length) continue; idx=cand[(r()*cand.length)|0].host; } if(used.has(idx)) continue;
@@ -7484,10 +7493,12 @@ function collide(b,s,ev){
   let nx,ny,d,thr,u=0,svx=0,svy=0;
   if(s.r){ const dx=b.x-s.x, dy=b.y-s.y; thr=BR+s.r; const d2=dx*dx+dy*dy; if(d2>=thr*thr) return false; d=Math.sqrt(d2); if(d<1e-6){ nx=1; ny=0; } else { nx=dx/d; ny=dy/d; } }
   else {
-    const abx=s.bx-s.ax, aby=s.by-s.ay, l2=abx*abx+aby*aby; u=((b.x-s.ax)*abx+(b.y-s.ay)*aby)/l2; u=u<0?0:u>1?1:u;
+    const abx=s.bx-s.ax, aby=s.by-s.ay, l2=abx*abx+aby*aby; u=((b.x-s.ax)*abx+(b.y-s.ay)*aby)/l2; const inner=u>=0&&u<=1; u=u<0?0:u>1?1:u;
     const px=s.ax+abx*u, py=s.ay+aby*u, dx=b.x-px, dy=b.y-py; thr=BR+s.w; const d2=dx*dx+dy*dy; if(d2>=thr*thr) return false;
     if(s.gate&&(b.vx*s.nx+b.vy*s.ny)>0) return false;
     d=Math.sqrt(d2); if(d<1e-6){ const l=Math.sqrt(l2); nx=-aby/l; ny=abx/l; } else { nx=dx/d; ny=dy/d; }
+    // a rail is a one-sided wall: a ball squeezed past its line (a moving platform crushing it against the rail) is always pushed back to the open side, never out of the table
+    if(inner&&s.on!==undefined){ nx=s.on; ny=s.oy; d=(b.x-s.ax)*nx+(b.y-s.ay)*ny; if(d>=thr) return false; }
     if(s.mv){ svx=s.vax+(s.vbx-s.vax)*u; svy=s.vay+(s.vby-s.vay)*u; }
   }
   b.x+=nx*(thr-d); b.y+=ny*(thr-d);
@@ -7538,6 +7549,13 @@ function stepBall(h,b,t,ev){
     for(let i=0;i<dy.length;i++) if(collide(b,dy[i],ev)) any=true;
     if(!any) break;
   }
+  const sl=h.sl;
+  if(sl) for(let i=0;i<sl.length;i++){ // a sliding platform that crushes the ball against a rail: squirt it out along the platform's face instead of leaving it overlapped
+    const m=sl[i], dx=b.x-m.cx, dy=b.y-m.cy; if(sdRect(b.x,b.y,m.cx-m.hw,m.cy-m.hh,m.cx+m.hw,m.cy+m.hh)>=BR-2.5) continue;
+    const ex=-m.ay, ey=m.ax, s=(dx*ex+dy*ey)>=0?1:-1, t=Math.abs(ex)*(m.hh+BR+0.6)+Math.abs(ey)*(m.hw+BR+0.6), al=dx*m.ax+dy*m.ay;
+    b.x=m.cx+m.ax*al+ex*s*t; b.y=m.cy+m.ay*al+ey*s*t;
+    const ve=(b.vx*ex+b.vy*ey)*s; if(ve<60){ b.vx+=ex*s*(60-ve); b.vy+=ey*s*(60-ve); }
+  }
   const ps=h.portals;
   for(let i=0;i<ps.length;i++){
     const p=ps[i], dx=b.x-p.x, ddy=b.y-p.y, d2=dx*dx+ddy*ddy;
@@ -7548,6 +7566,26 @@ function stepBall(h,b,t,ev){
   return 0;
 }
 const newBall=(x,y)=>({x,y,vx:0,vy:0,cool:-1,lip:1,sand:0,pad:0});
+// Moving parts sweep a lane (a platform's whole travel, a spinner's disc): a ball never rests there; one that stops inside is nudged to the nearest free spot
+function laneBad(h,x,y){
+  for(const m of h.movers){
+    if(m.k==='spin'){ if(Math.hypot(x-m.x,y-m.y)<m.L+BR+8) return true; }
+    else { const ex=-m.ay, ey=m.ax, dx=x-m.x, dy=y-m.y;
+      if(Math.abs(dx*ex+dy*ey)<Math.abs(ex)*m.hw+Math.abs(ey)*m.hh+BR+3&&Math.abs(dx*m.ax+dy*m.ay)<Math.abs(m.ax)*m.hw+Math.abs(m.ay)*m.hh+m.A+BR+3) return true; }
+  }
+  return false;
+}
+function nudgeSpot(h,x,y){
+  if(!h.movers.length||!laneBad(h,x,y)) return null;
+  for(let r=6;r<=96;r+=6) for(let k=0;k<24;k++){
+    const a=k/24*TAU, px=x+Math.cos(a)*r, py=y+Math.sin(a)*r, i=fcell(px,py);
+    if(h.clr[i]<BR+4||h.D[i]>=1e8||laneBad(h,px,py)||Math.hypot(px-h.cup.x,py-h.cup.y)<CR+BR+10) continue;
+    if(h.portals.some(q=>Math.hypot(px-q.x,py-q.y)<PR+16)) continue;
+    let ok=true; for(let u=0.2;u<1&&ok;u+=0.2) if(h.clr[fcell(x+(px-x)*u,y+(py-y)*u)]<BR+2) ok=false;
+    if(ok) return {x:px,y:py};
+  }
+  return null;
+}
 function simShot(h,b,x,y,ang,p,t0,maxSteps){
   b.x=x; b.y=y; const v=shotSpeed(p); b.vx=Math.cos(ang)*v; b.vy=Math.sin(ang)*v; b.cool=-1; b.lip=1; b.sand=0; b.pad=0;
   let t=t0;
@@ -7571,6 +7609,7 @@ function roundPars(n,seed){ const c=n===9?{2:1,3:5,4:2,5:1}:{2:3,3:9,4:4,5:2}, a
 const ANG48=Array.from({length:40},(_,i)=>i/40*TAU), CPOW=[0.18,0.3,0.42,0.55,0.7,0.85,1];
 const FPOW=Array.from({length:17},(_,i)=>0.2+i*0.05);
 const VARS=[[-0.0262,0],[0.0262,0],[0,-0.06],[0,0.06]];
+const VARS_W=[[-0.0436,0],[0.0436,0],[0,-0.08],[0,0.08]]; // holes with water must survive a wider aim error (2.5 deg, 8% power): a miss costs a stroke
 const cost1=(h,r,b)=>r===2?0:r===3?1e6:distAt(h,b.x,b.y);
 function gradAngle(h,x,y){
   let gx=x,gy=y; for(let s=0;s<14;s++){ let bd=distAt(h,gx,gy),bx=gx,by=gy; for(let dy=-1;dy<=1;dy++) for(let dx=-1;dx<=1;dx++){ if(!dx&&!dy) continue; const d=distAt(h,gx+dx*F,gy+dy*F); if(d<bd){ bd=d; bx=gx+dx*F; by=gy+dy*F; } } gx=bx; gy=by; }
@@ -7583,10 +7622,10 @@ function candAngles(h,x,y,set){
 }
 function robustEval(h,b,x,y,ang,p,t0){
   let worst=0;
-  for(const [da,dp] of VARS){ const r=simShot(h,b,x,y,ang+da,Math.min(1,p*(1+dp)),t0,1100); const c=cost1(h,r,b); if(c>worst){ worst=c; if(c>=1e6) break; } }
+  for(const [da,dp] of (h.wet?VARS_W:VARS)){ const r=simShot(h,b,x,y,ang+da,Math.min(1,p*(1+dp)),t0,1100); const c=cost1(h,r,b); if(c>worst){ worst=c; if(c>=1e6) break; } }
   return worst;
 }
-let DEADLINE=0;
+let DEADLINE=0; const TRY_MS=190;
 function beamSolve(h,t0,depth,W){
   const b=newBall(0,0); W=W||4; let states=[{x:h.tee.x,y:h.tee.y,shots:[],cost:distAt(h,h.tee.x,h.tee.y)}];
   for(let d=1;d<=depth;d++){
@@ -7598,7 +7637,7 @@ function beamSolve(h,t0,depth,W){
       list.sort((a,c)=>a.c-c.c);
       let tried=0;
       for(const c of list){ if(c.r!==2||tried++>=10) break; if(robustEval(h,b,s.x,s.y,c.ang,c.p,t0)===0) return {ok:true,n:d,shots:s.shots.concat({x:s.x,y:s.y,ang:c.ang,p:c.p,t0})}; }
-      if(d<depth){ let k=0; const taken=[]; for(const c of list){ if(c.c>=1e6) break; if(c.r===2) continue; if(c.c>=s.cost-30) break; if(k>=8) break; if(taken.some(q=>Math.hypot(q[0]-c.cx,q[1]-c.cy)<25)) continue; taken.push([c.cx,c.cy]); const wc=Math.max(c.c,robustEval(h,b,s.x,s.y,c.ang,c.p,t0)); if(wc>=1e6) continue; k++; if(wc<s.cost-30) next.push({x:c.cx,y:c.cy,cost:wc,shots:s.shots.concat({x:s.x,y:s.y,ang:c.ang,p:c.p,t0})}); } }
+      if(d<depth){ let k=0; const taken=[]; for(const c of list){ if(c.c>=1e6) break; if(c.r===2) continue; if(c.c>=s.cost-30) break; if(k>=8) break; if(taken.some(q=>Math.hypot(q[0]-c.cx,q[1]-c.cy)<25)) continue; taken.push([c.cx,c.cy]); const wc=Math.max(c.c,robustEval(h,b,s.x,s.y,c.ang,c.p,t0)); if(wc>=1e6||laneBad(h,c.cx,c.cy)) continue; k++; if(wc<s.cost-30) next.push({x:c.cx,y:c.cy,cost:wc,shots:s.shots.concat({x:s.x,y:s.y,ang:c.ang,p:c.p,t0})}); } }
     }
     next.sort((a,c)=>a.cost-c.cost); states=[]; for(const n of next){ if(states.length>=W) break; if(states.every(q=>Math.hypot(q.x-n.x,q.y-n.y)>30)) states.push(n); }
     if(!states.length) break;
@@ -7619,7 +7658,7 @@ const why=k=>{ genStat.why=genStat.why||{}; genStat.why[k]=(genStat.why[k]||0)+1
 function judge(h,P){
   const ph=h.dyn.length?[0,1.1,2.3]:[0], need=Math.ceil(ph.length*0.5); let ok=0, best=null, ace=0;
   if(P<=3){ for(const t0 of ph) ace=Math.max(ace,aceCount(h,t0)); if(ace<2||(P===3&&ace>7)) return why('ace'); if(P===2&&!(ace>=8||h.pd<=0.4*ROLL)) return why('easyace'); h.ace=ace; }
-  for(let i=0;i<ph.length;i++){ const r=beamSolve(h,ph[i],P-1); if(r.ok){ ok++; if(!best||r.n<best.n) best=r; } if(ok+(ph.length-1-i)<need) return why('robust'+P); }
+  for(let i=0;i<ph.length&&ok<need;i++){ const r=beamSolve(h,ph[i],P-1); if(r.ok){ ok++; if(!best||r.n<best.n) best=r; } if(ok+(ph.length-1-i)<need) return why('robust'+P); }
   if(ok<need) return why('robust'+P);
   if(P>=3&&best.n<P-1) return why('easy'+P);
   if(P===2&&best.n>1) return why('n'+P);
@@ -7629,7 +7668,7 @@ function judge(h,P){
 // "human" bot for balance testing: picks the best shot by a quick search, then adds aim noise
 function gauss(){ return Math.sqrt(-2*Math.log(1-Math.random()))*Math.cos(TAU*Math.random()); }
 const BOTANG=Array.from({length:32},(_,i)=>i/32*TAU), BOTPOW=[0.25,0.4,0.6,0.8,1];
-function botPlay(h){
+function botPlay(h,sa,sp){ sa=sa||0.0349; sp=sp||0.06;
   const b=newBall(0,0); let x=h.tee.x,y=h.tee.y,strokes=0;
   while(strokes<2*h.par){
     const t0=Math.random()*5, list=[];
@@ -7637,11 +7676,11 @@ function botPlay(h){
     list.sort((a,c)=>a.c-c.c);
     let pick=list[0];
     if(list[0].r===2){ let bw=1e9; for(const c of list.slice(0,12)){ if(c.r!==2) break; const w=robustEval(h,b,x,y,c.ang,c.p,t0); if(w<bw){ bw=w; pick=c; } if(w===0) break; } }
-    const ang=pick.ang+gauss()*0.0349, p=clamp(pick.p*(1+gauss()*0.06),0.04,1); strokes++;
+    const ang=pick.ang+gauss()*sa, p=clamp(pick.p*(1+gauss()*sp),0.04,1); strokes++;
     const r=simShot(h,b,x,y,ang,p,Math.random()*5,1100);
     if(r===2) return strokes;
     if(r===3){ strokes++; continue; }
-    x=b.x; y=b.y;
+    x=b.x; y=b.y; const ns=nudgeSpot(h,x,y); if(ns){ x=ns.x; y=ns.y; }
   }
   return 2*h.par+1;
 }
@@ -7649,14 +7688,13 @@ function botPlay(h){
 // =====================================================================
 //  Hole generation (to a target par)
 // =====================================================================
-const genStat={tries:0,rejects:0,noPath:0,unsolvable:0,ms:0,placeFail:0,placed:0,rangeRej:0,judgeRej:0,fallback:0};
+const genStat={tries:0,rejects:0,noPath:0,ms:0,placeFail:0,placed:0,rangeRej:0,judgeRej:0,fallback:0};
 function genHole(seed,diff,parT){
-  const t0=performance.now(), P0=parT||parFor(seed); DEADLINE=t0+420;
-  let last=null;
+  const t0=performance.now(), P0=parT||parFor(seed), END=t0+420;
   for(let att=0;att<48;att++){
-    if(performance.now()>DEADLINE) break;
+    if(performance.now()>END) break; DEADLINE=END;
     genStat.tries++;
-    const r=mkRng(seed,att), rush=performance.now()-t0>200, plain=att>=20||rush, loose=att>=40;
+    const r=mkRng(seed,att), rush=att>=12||performance.now()-t0>200, plain=att>=24, loose=att>=40;
     // a par 2 that fails the easy-ace test is retried as a par 3 on the same layout
     const tryPars=P0===2?[2,3]:[P0];
     const rg=PAR_RANGE[P0], pdT=lerp(rg[0],rg[1],r())*ROLL, n=clamp(Math.round(pdT/100)+1-(att>=20?1:0)-(att>=30?1:0),4,26);
@@ -7664,20 +7702,21 @@ function genHole(seed,diff,parT){
     const dd=P0===2?Math.min(diff,0.4):diff;
     const extras=plain?[]:addExtras(r,w,dd);
     const h=mkHole(seed,diff,att,w.path,w.open,extras);
-    if(!plain) placeObstacles(h,r,dd,P0<=3?2:6);
-    finalizeHole(h); h.pd=distAt(h,h.tee.x,h.tee.y); last=h;
+    if(!plain) placeObstacles(h,r,dd,rush?1:P0<=3?2:6,rush);
+    finalizeHole(h); h.pd=distAt(h,h.tee.x,h.tee.y);
+    DEADLINE=Math.min(END,performance.now()+(h.dyn.length?TRY_MS*2:TRY_MS)); // one hopeless layout (a slow search that never finds a robust line) must not eat the whole budget; movers need several phases
     if(!loose&&(h.pd<rg[0]*ROLL*0.85||h.pd>rg[1]*ROLL*1.15)){ genStat.rejects++; genStat.rangeRej++; continue; }
     let j=null;
     for(const P of tryPars){ if(P===3&&P0===2&&(h.pd>PAR_RANGE[3][1]*ROLL*1.05)) continue; j=judge(h,P); if(j) break; }
-    if(!j){ genStat.rejects++; genStat.judgeRej++; if(genStat.keep) genStat.keep.push(h); continue; }
+    if(!j){ genStat.rejects++; genStat.judgeRej++; continue; }
     h.sol=j.sol; h.par=j.par; h.ms=performance.now()-t0; genStat.ms+=h.ms; h.att=att; return h;
   }
-  // last resort: a plain, shorter layout of the same par; par is whatever the robust search proves
+  // last resort: a shorter layout of the same par with at most one cheap obstacle; par is whatever the robust search proves
   DEADLINE=0; genStat.fallback++;
   let h=null;
   for(let k=0;k<8&&!h;k++){
     const r=mkRng(seed,100+k), rg=PAR_RANGE[P0], n=clamp(Math.round(rg[0]*ROLL/100)+1-(k>>1),4,26), w=walkPath(r,n,0.85); if(!w) continue;
-    const q=mkHole(seed,diff,100+k,w.path,w.open,[]); finalizeHole(q); q.pd=distAt(q,q.tee.x,q.tee.y);
+    const q=mkHole(seed,diff,100+k,w.path,w.open,[]); if(k<4&&diff>0.25) placeObstacles(q,r,diff,1,true); finalizeHole(q); q.pd=distAt(q,q.tee.x,q.tee.y);
     for(let P=P0;P<=5;P++){ const s=beamSolve(q,0,P-1); if(s.ok){ q.par=P; q.sol={ok:true,n:s.n,shots:s.shots}; h=q; break; } }
   }
   if(!h){ const r=mkRng(seed,200), w=walkPath(r,4,0.9), q=mkHole(seed,diff,200,w.path,w.open,[]); finalizeHole(q); q.pd=distAt(q,q.tee.x,q.tee.y); const s=beamSolve(q,0,5); q.par=s.ok?clamp(s.n+1,2,5):4; q.sol=s.ok?{ok:true,n:s.n,shots:s.shots}:{ok:false,n:6,shots:[]}; h=q; }
@@ -7877,7 +7916,8 @@ function buildDecor(){
 //  Game state
 // =====================================================================
 let mode='random', round=null, sessionVs=0, st='idle', strokes=0, picked=false, time=0, acc=0, introP=0, introT=0;
-let lastRec=null, ball=newBall(0,0), lastRest={x:0,y:0}, trail=[], fx=[], evs=[], rollT=0, sinkT=0, sinkInfo=null, splashT=0, flagLift=0, flagA=1, lastClack=0, timers=[], aim=null, hintOn=true, restartCount=0;
+let lastRec=null, ball=newBall(0,0), lastRest={x:0,y:0}, trail=[], fx=[], evs=[], rollT=0, sinkT=0, sinkInfo=null, splashT=0, flagLift=0, flagA=1, lastClack=0, timers=[], aim=null, hintOn=true;
+let nudge=null; // a resting ball easing out of a moving part's lane
 let pf={b:0,bump:0,ice:0,portal:0,pad:0,spin:0,d0:0}, holeSplashes=0; // per-putt and per-hole achievement flags
 const later=(fn,ms)=>{ const t=L.later.set(fn,ms); timers.push(t); return t; };
 const clearTimers=()=>{ timers.forEach(L.later.clear); timers=[]; };
@@ -8253,7 +8293,7 @@ function render(){
     const bx=ball.x*S+OX, by=ball.y*S+OY, dx=aim.sx-aim.cx, dy=aim.sy-aim.cy, len=Math.hypot(dx,dy), maxPull=Math.max(120,H*0.3), p=clamp(len/maxPull,0,1);
     const R=Math.max(22,BR*S*2.6);
     g.lineCap='round'; g.lineJoin='round'; g.strokeStyle=INK; g.lineWidth=8.4; g.beginPath(); g.arc(bx,by,R,0,TAU); g.stroke(); g.strokeStyle='rgba(255,253,246,.9)'; g.lineWidth=4.2; g.stroke();
-    if(len>=12){
+    if(len>=AIM_MIN){
       const ang=Math.atan2(-dy,-dx);
       if(p>0.01){ g.strokeStyle=INK; g.lineWidth=8.4; g.beginPath(); g.arc(bx,by,R,-Math.PI/2,-Math.PI/2+TAU*p); g.stroke(); g.strokeStyle=pw2col(p); g.lineWidth=4.2; g.stroke(); }
       // dotted prediction (same physics, ~0.6 s)
@@ -8316,15 +8356,15 @@ function golfFbRoll(h){
 function golfFbGet(){ const b=gfb; if(!b||b.die!=null||!L.found.collect()) return; b.die=0.25; spawn('spark',b.x,b.y,12,{sp:120,size:2.6,life:0.7,col:'#FFE7A0'}); spawn('spark',b.x,b.y,6,{sp:90,size:2.2,life:0.6,col:'#fff'}); }
 function setupHole(h){
   gfb=null; clearTimers(); ft=null; lu.z=lu.lean=lu.sqy=0; lu.mv=false; hole=h; $('golfBanner').hidden=true; $('golfCard').hidden=true; $('golfCard').classList.remove('up');
-  strokes=0; picked=false; holeSplashes=0; hole._sp=hole.movers.filter(m=>m.k==='spin'); st='aim'; time=0; acc=0; introP=0; introT=0; fx=[]; trail=[]; aim=null; flagLift=0; flagA=1; sinkInfo=null; sinkT=0; splashT=0;
+  nudge=null; strokes=0; picked=false; holeSplashes=0; hole._sp=hole.movers.filter(m=>m.k==='spin'); st='aim'; time=0; acc=0; introP=0; introT=0; fx=[]; trail=[]; aim=null; flagLift=0; flagA=1; sinkInfo=null; sinkT=0; splashT=0;
   ball=newBall(h.tee.x,h.tee.y); ball.rot=0; lastRest={x:h.tee.x,y:h.tee.y}; for(const b of h.bumpers) b.p=0;
   layoutCamera(); golfFbRoll(h); luluPlace(); updateHud(); showIntro(); $('golfNewBtn').hidden=!!round;
   $('golfHint').hidden=!hintOn; $('golfHint').style.opacity=1; if(hintOn) later(()=>{ $('golfHint').style.opacity=0; },6000);
 }
 function restartHole(){
-  if(!hole) return; clearTimers(); restartCount++; const wasFt=!!ft; ft=null; lu.z=lu.lean=lu.sqy=0; lu.mv=false;
+  if(!hole) return; clearTimers(); const wasFt=!!ft; ft=null; lu.z=lu.lean=lu.sqy=0; lu.mv=false;
   $('golfBanner').hidden=true; $('golfCard').hidden=true; $('golfCard').classList.remove('up');
-  strokes=0; picked=false; holeSplashes=0; st='aim'; time=0; acc=0; fx=[]; trail=[]; aim=null; flagLift=0; flagA=1; sinkInfo=null; sinkT=0; introP=1; introT=2;
+  nudge=null;  strokes=0; picked=false; holeSplashes=0; st='aim'; time=0; acc=0; fx=[]; trail=[]; aim=null; flagLift=0; flagA=1; sinkInfo=null; sinkT=0; introP=1; introT=2;
   ball=newBall(hole.tee.x,hole.tee.y); ball.rot=0; lastRest={x:hole.tee.x,y:hole.tee.y}; if(round) round.res[round.idx]=null; updateHud(); if(wasFt) luluPlace();
 }
 function randomSeed(){ return 10000+((Math.random()*89999)|0); }
@@ -8418,12 +8458,12 @@ function tick(){
   if(r) endRoll(r);
 }
 function endRoll(r){
-  if(r===1){ L.sfx.click&&0; if(ball.sand) L.ach.unlock('sand_trap'); afterStop(); }
+  if(r===1){ if(ball.sand) L.ach.unlock('sand_trap');
+    const ns=nudgeSpot(hole,ball.x,ball.y); if(ns){ nudge={x0:ball.x,y0:ball.y,x1:ns.x,y1:ns.y,t:0}; st='nudge'; trail.length=0; } else afterStop(); }
   else if(r===3){
     L.sfx.splash(); spawn('drop',ball.x,ball.y,14,{sp:120,size:2.2,life:0.7,col:'#9BD1E8',g:300}); spawn('ring',ball.x,ball.y,1,{sp:0,size:20,life:0.8,col:'#FFFDF6'}); spawn('ring',ball.x,ball.y,1,{sp:0,size:34,life:1,col:'#FFFDF6'});
     L.ach.unlock('splash'); if(++holeSplashes>=3) L.ach.unlock('water_park');
     strokes++; st='splash'; splashT=0; ball.vx=ball.vy=0; trail.length=0; updateHud(); luluSad();
-    const w=hole.zones.find(z=>z.k===K.WATER&&ball.x>=z.x0&&ball.x<=z.x1&&ball.y>=z.y0&&ball.y<=z.y1);
     flash(_t('golf.splash'),_t('golf.splash.sub'));
   } else if(r===2){
     const lastv=Math.hypot(ball.vx,ball.vy);
@@ -8494,7 +8534,7 @@ cv.addEventListener('pointerdown',e=>{
 cv.addEventListener('pointermove',e=>{ if(aim&&aim.id===e.pointerId){ aim.sx=e.clientX; aim.sy=e.clientY; } });
 function releaseAim(e){
   if(!aim||aim.id!==e.pointerId) return; const a=aim; aim=null; if(st!=='aim') return;
-  const dx=a.sx-a.cx, dy=a.sy-a.cy, len=Math.hypot(dx,dy); if(len<12) return;
+  const dx=a.sx-a.cx, dy=a.sy-a.cy, len=Math.hypot(dx,dy); if(len<AIM_MIN) return;
   shoot(Math.atan2(-dy,-dx),clamp(len/Math.max(120,H*0.3),0,1));
 }
 cv.addEventListener('pointerup',e=>{ if(aim&&aim.id===e.pointerId){ aim.sx=e.clientX; aim.sy=e.clientY; } releaseAim(e); });
@@ -8529,6 +8569,8 @@ function advance(dt){
     if(!sinkInfo.plop&&sinkT>=rt){ sinkInfo.plop=true; L.sfx.plop(); spawn('spark',hole.cup.x,hole.cup.y,6,{sp:50,size:1.8,life:0.4,col:'#fff'}); }
     if(sinkT>=rt+0.3){ finishSink(); }
   }
+  if(st==='nudge'){ nudge.t+=dt; const u=ease(nudge.t/0.3); ball.x=lerp(nudge.x0,nudge.x1,u); ball.y=lerp(nudge.y0,nudge.y1,u); ball.z=Math.sin(u*Math.PI)*9;
+    if(nudge.t>=0.3){ ball.x=nudge.x1; ball.y=nudge.y1; ball.z=0; nudge=null; st='aim'; afterStop(); } }
   if(st==='splash'){ splashT+=dt; if(splashT>0.75){ ball.x=lastRest.x; ball.y=lastRest.y; ball.vx=ball.vy=0; ball.cool=-1; ball.lip=1; st='aim'; afterStop(); if(st==='aim') spawn('ring',ball.x,ball.y,1,{sp:0,size:16,life:0.6,col:'#fff'}); } }
 }
 function finishSink(){ if(st==='sink'){ const fe=sinkInfo&&sinkInfo.fetch; st='done'; finishHole(!!fe); } }
@@ -8551,36 +8593,35 @@ L.loop.add('golf',frame,0,now=>{ last=now; }); homeBest();
 L.onLang(()=>{ buildScreen(); homeBest(); if(hole) updateHud(); });
 
 // ---------- debug helpers ----------
-const OBS_KINDS=['bumper','bank','sand','slope','bowl','mound','island','ice','pad','gate','water','spinner','slider','portal'];
 window.LuluGolf={
   box:()=>gfb,
   best:()=>stats.best9, buildScreen, homeBest, start:startMode, stats:()=>stats,
   state:()=>({st,strokes,mode,round:round&&{n:round.n,idx:round.idx,res:round.res},par:hole&&hole.par,seed:hole&&hole.seed,ball:{x:ball.x,y:ball.y,vx:ball.vx,vy:ball.vy},sessionVs,cam,time,sinkInfo,flag:{lift:flagLift,a:flagA,introT},lu:{x:lu.x,y:lu.y,s:lu.s}}),
   setTime:t=>{ time=t-DT; }, hole:()=>hole, ball:()=>ball, setBall:(x,y)=>{ ball.x=x; ball.y=y; ball.vx=ball.vy=0; },
-  gen:genHole, beamSolve, judge, genStat, ROLL, parFor,
+  botPlay, gen:genHole, beamSolve, judge, genStat, ROLL, parFor, simShot, newBall, nudgeSpot,
   load:(seed,diff,par,round_)=>{ round=round_||null; mode=round?round.n:'random'; window.activeGame='golf'; L.music.setTrack('golf'); showUI(true); const h=genHole(seed,diff,par); setupHole(h); return h; },
   loadHole:h=>{ round=null; window.activeGame='golf'; L.music.setTrack('golf'); showUI(true); setupHole(h); return h; },
   putt:(deg,p)=>shoot(deg*Math.PI/180,p), puttRad:shoot,
   run:(sec)=>{ const n=Math.round(sec/DT); for(let i=0;i<n;i++) tick(); },
   advance:(sec)=>{ const n=Math.round(sec*60); for(let i=0;i<n;i++) advance(1/60); },
-  settle:(max)=>{ let n=0; while((st==='roll'||st==='splash'||st==='sink')&&n<(max||3000)){ advance(1/60); n++; } return st; },
+  settle:(max)=>{ let n=0; while((st==='roll'||st==='splash'||st==='sink'||st==='nudge')&&n<(max||3000)){ advance(1/60); n++; } return st; },
   finish:finishHole, showCard, fetchState:()=>ft&&{ph:ft.ph,t:ft.T,carry:ft.carry,plan:{thr:ft.plan.thr,spd:ft.plan.spd,P:ft.plan.P,Q:ft.plan.Q,G:ft.plan.G,C:ft.plan.C,Q2:ft.plan.Q2,X:ft.plan.X}}, fetchLog:()=>ftLog, skipFetch, planFetch, planLawn, dbg:{dijk,nearestCell,cellPt}, outside:(x,y)=>{ let m=1e9; for(const q of hole.cells) m=Math.min(m,sdRect(x,y,q.c*CS,q.r*CS,(q.c+1)*CS,(q.r+1)*CS)); return Math.max(0,m); }, restart:restartHole, next:nextHole, resultOf,
   custom:(spec)=>{ // spec: {path:[[c,r],..], extras:[[c,r],..], build:(h)=>{} }
     const open=new Int16Array(GW*GH).fill(-1); const path=spec.path.map(([c,r],i)=>{ open[r*GW+c]=i; return {c,r}; });
     const extras=(spec.extras||[]).map(([c,r,host])=>{ open[r*GW+c]=host||0; return {c,r,host:host||0}; });
     const h=mkHole(spec.seed||1,spec.diff||0.5,0,path,open,extras); if(spec.build) spec.build(h,{addBumper,addSeg,addBlock,addRectZone,addCircZone,addGate,addSpinner,addSlider,addPortals,K,frameOf,connected}); finalizeHole(h);
-    h.pd=distAt(h,h.tee.x,h.tee.y); const s=beamSolve(h,0,5); h.sol=s; h.par=s.ok?clamp(s.n+1,2,5):4; return h; },
-  bot:(n,seed0)=>{
+    h.pd=distAt(h,h.tee.x,h.tee.y); DEADLINE=0; const s=beamSolve(h,0,5); h.sol=s; h.par=s.ok?clamp(s.n+1,2,5):4; return h; },
+  bot:(n,seed0,sa,sp)=>{
     const per={}, parDist={}, ms=[]; let over2=0, tot=0; const s0={...genStat};
     for(let i=0;i<n;i++){
       const seed=(seed0||90000)+i, diff=(i%10)/9*0.95, t=performance.now(), h=genHole(seed,diff); ms.push(performance.now()-t);
-      parDist[h.par]=(parDist[h.par]||0)+1; const st=botPlay(h), q=per[h.par]||(per[h.par]={n:0,sum:0,ace:0,over2:0,pick:0,pd:0}); q.n++; q.sum+=st-h.par; q.pd+=h.pd; if(st===1) q.ace++; if(st>h.par+2){ q.over2++; over2++; } if(st===2*h.par+1) q.pick++; tot++;
+      parDist[h.par]=(parDist[h.par]||0)+1; const st=botPlay(h,sa,sp), q=per[h.par]||(per[h.par]={n:0,sum:0,ace:0,over2:0,pick:0,pd:0}); q.n++; q.sum+=st-h.par; if(st<=h.par) q.atPar=(q.atPar||0)+1; if(st<=h.par+1) q.atPar1=(q.atPar1||0)+1; q.pd+=h.pd; if(st===1) q.ace++; if(st>h.par+2){ q.over2++; over2++; } if(st===2*h.par+1) q.pick++; tot++;
     }
-    const res={n,parDist,per:{},raw:per}; for(const k in per){ const q=per[k]; res.per[k]={n:q.n,avgOver:+(q.sum/q.n).toFixed(2),acePct:+(100*q.ace/q.n).toFixed(1),over2Pct:+(100*q.over2/q.n).toFixed(1),pickupPct:+(100*q.pick/q.n).toFixed(1),avgPd:Math.round(q.pd/q.n)}; }
+    const res={n,parDist,per:{},raw:per}; for(const k in per){ const q=per[k]; res.per[k]={n:q.n,avgOver:+(q.sum/q.n).toFixed(2),parOrBetterPct:+(100*(q.atPar||0)/q.n).toFixed(0),bogeyOrBetterPct:+(100*(q.atPar1||0)/q.n).toFixed(0),acePct:+(100*q.ace/q.n).toFixed(1),over2Pct:+(100*q.over2/q.n).toFixed(1),pickupPct:+(100*q.pick/q.n).toFixed(1),avgPd:Math.round(q.pd/q.n)}; }
     res.over2Pct=+(100*over2/tot).toFixed(1); ms.sort((a,b)=>a-b); res.ms={avg:+(ms.reduce((a,b)=>a+b)/n).toFixed(0),p50:Math.round(ms[n>>1]),p95:Math.round(ms[Math.floor(n*0.95)]),max:Math.round(ms[n-1])};
-    res.tries=genStat.tries-s0.tries; res.rejects=genStat.rejects-s0.rejects; res.rejPct=+(100*res.rejects/res.tries).toFixed(1); res.fallback=genStat.fallback-s0.fallback; res.holesRejectedAtLeastOnce=null; return res; },
+    res.tries=genStat.tries-s0.tries; res.rejects=genStat.rejects-s0.rejects; res.rejPct=+(100*res.rejects/res.tries).toFixed(1); res.fallback=genStat.fallback-s0.fallback; return res; },
   genTest:(n,seed0)=>{
-    const S0=JSON.stringify(genStat); const res={n:n,ms:[],par:{},kinds:{},holesWith:{},rejects:0,tries:0,sol:{},bad:[],maxMs:0}; const t0=performance.now();
+    const res={n:n,ms:[],par:{},kinds:{},holesWith:{},rejects:0,tries:0,sol:{},bad:[],maxMs:0}; const t0=performance.now();
     const st0={...genStat};
     for(let i=0;i<n;i++){
       const seed=(seed0||20000)+i, diff=(i%20)/19*0.95+0.02, h=genHole(seed,diff);
@@ -8591,7 +8632,7 @@ window.LuluGolf={
       for(const s of h.sol.shots){ const r=simShot(h,b,s.x,s.y,s.ang,s.p,s.t0,1500); last=r; if(Math.hypot(s.x-x,s.y-y)>1.5) ok=false; x=b.x; y=b.y; }
       if(!ok||last!==2||!connected(h)) res.bad.push(seed);
     }
-    res.tries=genStat.tries-st0.tries; res.rejects=genStat.rejects-st0.rejects; res.unsolvable=genStat.unsolvable-st0.unsolvable; res.noPath=genStat.noPath-st0.noPath; res.placeAttempts=genStat.placed-st0.placed; res.placeFail=genStat.placeFail-st0.placeFail;
+    res.tries=genStat.tries-st0.tries; res.rejects=genStat.rejects-st0.rejects; res.noPath=genStat.noPath-st0.noPath; res.placeAttempts=genStat.placed-st0.placed; res.placeFail=genStat.placeFail-st0.placeFail;
     res.avgMs=res.ms.reduce((a,b)=>a+b,0)/n; res.p95=res.ms.slice().sort((a,b)=>a-b)[Math.floor(n*0.95)]; res.fallback=genStat.fallback-st0.fallback; res.judgeRej=genStat.judgeRej-st0.judgeRej; res.rangeRej=genStat.rangeRej-st0.rangeRej; res.total=performance.now()-t0; delete res.ms; return res; }
 };
 })();
