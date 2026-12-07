@@ -5821,7 +5821,7 @@ function ringSpot(cur,vs,start,pins,r,rCap){ // r: the radius this level wants; 
   if(!list.length) return null; list.sort((a,b)=>a.r-b.r); return list[Math.floor(Math.random()*Math.min(list.length,Math.max(1,Math.ceil(list.length*0.3))))];
 }
 function build(D,relax,nPlan){
-  const triv=Math.random()<D.triv, nR=triv?2:ri(...D.ropes), nP=triv?0:Math.min(nPlan,relax>=1?1:9), win=D.win*(relax>=2?0.8:1), skipNaive=triv||relax>=3, need=Math.ceil(win*50-1e-9); // need: half the timing window in 0.01 s steps
+  const triv=Math.random()<D.triv, nR=triv?2:ri(...D.ropes), nP=triv?0:Math.min(nPlan,relax>=1?1:9), win=Math.max(0.12,D.win), skipNaive=triv||relax>=3, need=Math.ceil(win*50-1e-9); // need: half the timing window in 0.01 s steps
   const tx=rf(0.3,0.7), ty=rf(0.16,0.3), ropes=[];
   for(let i=0;i<nR;i++){ for(let k=0;k<40;k++){ const ax=rf(0.06,0.94), ay=rf(0.03,ty-0.08), d=dist(ax,ay,tx,ty);
       if(d<0.16||d>0.38) continue; if(ropes.some(r=>dist(r.ax,r.ay,ax,ay)<0.15)) continue; ropes.push(makeRope(ax,ay,tx,ty,rf(1.0,1.22))); break; } }
