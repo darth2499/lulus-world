@@ -35,7 +35,7 @@ html,body,button,canvas{touch-action:manipulation}
 html.app-shell,html.app-shell body{height:100%;height:100lvh;overflow:hidden;overscroll-behavior:none}
 body{position:relative}
 /* In the installed app, full-screen layers hang off body (100lvh), not the viewport: a fixed layer follows iOS's short viewport after a fold/rotate and leaves a dark strip at the bottom. */
-html.app-shell :is(#result,#hopResult,#gmenu,#settings,#saveConfirm,#daily,#book,#ward,#box,.hud,.bottom,#golfCard,#achToast,#hint,#hopHint,#golfHint){position:absolute}
+html.app-shell :is(#result,#hopResult,#hopPow,#gmenu,#settings,#saveConfirm,#daily,#book,#ward,#box,.hud,.bottom,#golfCard,#achToast,#hint,#hopHint,#golfHint){position:absolute}
 html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;background:var(--yard);color:var(--ink);font-family:var(--body);font-weight:800;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .ik-btn{pointer-events:auto;display:inline-flex;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;min-height:42px;min-width:42px;padding:8px 15px;font:900 15px/1.15 var(--body);color:var(--ink);background:var(--cream);border:var(--ol) solid var(--ink);border-radius:var(--r);box-shadow:0 var(--sh) 0 var(--ink);cursor:pointer;text-align:center;overflow-wrap:anywhere;-webkit-tap-highlight-color:transparent;transition:transform .08s,box-shadow .08s}
 .ik-btn:active:not(:disabled){transform:translateY(var(--sh));box-shadow:0 0 0 var(--ink)}
@@ -6350,13 +6350,33 @@ const saveStats=()=>{ try{ localStorage.setItem('luluHopStats',JSON.stringify(st
 
 // ---------- generation (pure: only touches the state and output it is given) ----------
 // Guaranteed chain: normal / sliding / vertical-sliding / bed / cloud platforms, each at most 0.8 jumps above the last
-// (counting slide extremes) and within REACH sideways (centre distance with wrap-around, plus both slide amplitudes).
+// (counting slide extremes) and within REACH sideways (centre distance with wrap-around, plus both slide amplitudes), and never
+// further sideways than a jump of that height can cover with a safety factor (latCap).
 // Crackers, popcorn and cat perches are never part of the chain. Every enemy has a bounding box (its whole range of motion,
 // or the tub's pull radius) that never touches a chain landing zone: chain steps are routed around enemies already placed.
-function newGen(y0){ return {y:y0,x:0.5,amp:0,ay:0,id:1,pow:{},lastEn:-99,first:true,rec:[],avoid:[],lastBed:false,lastV:false}; }
+// On top of that every chain jump that an enemy could get near is flown by the reachability bot (trial, below) from several
+// takeoff times: a candidate platform or enemy is rejected unless enough sloppy steering recipes still make it (clearJ).
+// The climb is cut into short "set pieces" (zigzag, wrap-around wall, trampolines, cloud stairs, sliders, narrow, bee swarm)
+// that unlock with height, separated by free stretches and, after the hard ones, a calm rest stretch.
+const platX=(p,t)=>p.amp?p.cx+p.amp*Math.sin(p.ph+t*p.om):p.cx, platY=(p,t)=>p.ay?p.by+p.ay*Math.sin(p.ph+t*p.om):p.by;
+const enX=(e,t)=>e.amp?e.cx+e.amp*Math.sin(e.ph+t*e.om):e.cx, enY=(e,t)=>e.type==='bee'?e.by+0.03*Math.sin(t*2.3+e.ph):e.type==='vac'?e.by+0.01*Math.sin(t*2.2+e.ph):e.by;
+const jumpV=mult=>V0*Math.sqrt(mult);
+const swd=(a,b)=>{ let d=(b-a)%1; if(d>0.5) d-=1; else if(d<-0.5) d+=1; return d; };
+function newGen(y0){ return {y:y0,x:0.5,amp:0,ay:0,id:1,pow:{},lastEn:-99,first:true,rec:[],ch:[],avoid:[],lastBed:false,lastV:false,theme:'free',left:0,lastSet:'',flip:1}; }
 const hit=(a,b)=>a.x1>b.x0&&a.x0<b.x1&&a.y1>b.y0&&a.y0<b.y1;
 const zoneOf=p=>({x0:p.cx-p.amp-p.w/2-0.05,x1:p.cx+p.amp+p.w/2+0.05,y0:p.by-p.ay-0.04,y1:p.by+p.ay+BODY});
-function minSpace(y){ const m=y*10; return m<1500?lerp(3.0,1.8,clamp(m/1500,0,1)):lerp(1.8,0.9,clamp((m-1500)/1000,0,1)); }
+function minSpace(y){ const m=y*10; return m<1500?lerp(3.0,1.6,clamp(m/1500,0,1)):lerp(1.6,0.8,clamp((m-1500)/1000,0,1)); }
+// sideways distance a jump over `gap` can cover from a standing start, with a 25% safety factor (steer starts late, thumb is not perfect)
+const latCap=gap=>0.75*VMAX*((V0+Math.sqrt(Math.max(0,V0*V0-2*G*gap)))/G-1/12);
+const SETS=[['zig',120,6,10],['tramp',250,3,5],['wall',300,5,8],['cloud',450,5,8],['slide',650,4,7],['narrow',900,6,9],['swarm',1100,6,9]], HARD={slide:1,narrow:1,swarm:1};
+const rint=n=>(Math.random()*n)|0;
+function nextTheme(st,m,d){
+  if(HARD[st.theme]){ st.theme='rest'; st.left=4+rint(3); return; }
+  if(st.theme!=='free'&&st.theme!=='rest'){ st.theme='free'; st.left=Math.round(lerp(9,4,d))+rint(4); return; }
+  const open=SETS.filter(h=>m>=h[1]); if(!open.length){ st.theme='free'; st.left=8; return; }
+  let h=open[rint(open.length)]; if(h[0]===st.lastSet&&open.length>1) h=open[rint(open.length)];
+  st.theme=st.lastSet=h[0]; st.left=h[2]+rint(h[3]-h[2]+1);
+}
 function mkEnemy(st,type,x,y){
   const e={id:st.id++,type,cx:x,x,by:y,y,amp:0,om:rf(1.2,2),ph:rf(0,6.28),dir:1,dead:false,vx:0,vy:0,rot:0,hw:0.06,y0:0,top:0};
   if(type==='bee'){ e.amp=rf(0.12,0.28); e.hw=0.055; e.box={x0:x-e.amp-0.07,x1:x+e.amp+0.07,y0:y-0.08,y1:y+0.08}; }
@@ -6366,87 +6386,192 @@ function mkEnemy(st,type,x,y){
   return e;
 }
 function dropEnemy(st,out,e){ const i=out.enemies.indexOf(e); if(i>=0) out.enemies.splice(i,1); if(e.perch){ const j=out.plats.indexOf(e.perch); if(j>=0) out.plats.splice(j,1); } st.avoid=st.avoid.filter(a=>a.e!==e); }
-function gen(st,yTo,out){
-  while(st.y<yTo){
+// the enemies a jump off pillow a could meet (a bounce off a trampoline or a squeaky toy flies much higher)
+function nearJump(out,a,extra){ const lo=a.by-a.ay-0.15, hi=a.by+a.ay+(a.type==='bed'?0.77:a.toy?0.64:0.32)+BODY+0.08, E=[]; for(const e of out.enemies) if(!e.dead&&e.by>lo&&e.by<hi) E.push(e); if(extra&&extra.by>lo&&extra.by<hi) E.push(extra); return E; }
+const SLOPPY=[]; for(const delay of [0,0.15,0.3]) for(const o of [0,-0.5,0.5]) SLOPPY.push({delay,o}); const PHASES=[]; for(let i=0;i<24;i++){ const k=(i*5)%24; PHASES.push([0.3+(k<20?0.32*k:6.4+1.8*(k-19)),[0,0.6,-0.6][k%3],[0,0.85,-0.85][((k/3)|0)%3]]); } // [takeoff time, sideways speed Lulu arrives with, where on the pillow she stands (share of its landing half-width)]: a full swing of the fast movers in fine steps (a bee crosses a pillow column in well under a second), a stretch of the slow ones; visited in a scrambled order so a bad one is found early
+// does the jump a -> b stay doable when enemy `extra` (and everything already placed) is around? Fly it from 24 takeoff times/entry speeds with 9 sloppy recipes (screening flights use twice the physics step: plenty exact, half the cost).
+function clearJ(out,a,b,extra,need,bInOut){
+  const E=nearJump(out,a,extra); if(!E.length) return true; // nothing to dodge: the chain geometry already guarantees the jump
+  // only pillows a flight can touch (a fall past 0.5 below the takeoff counts as a miss)
+  const y0=a.by-0.55, y1=a.by+(a.type==='bed'?1.0:a.toy?0.9:0.6), P=[]; for(const p of out.plats) if(!p.dead&&p.by>y0&&p.by<y1) P.push(p); if(!bInOut) P.push(b); if(extra&&extra.perch) P.push(extra.perch);
+  for(let i=0;i<PHASES.length;i++){ const [t0,vx0,ox]=PHASES[i], nd=i<12?need:2, toy=a.toy&&i%2===1; let n=0; // (a pillow with a squeaky toy: every other takeoff is the high toy bounce)
+    const s={x:((platX(a,t0)+(toy?a.toy.dx:ox*(a.w/2+PAWH)))%1+1)%1,y:platY(a,t0),vx:vx0,vy:a.type==='bed'?jumpV(BED):toy?jumpV(TOY):V0,t:t0,cb:a.by,fl:0.5};
+    for(const q of SLOPPY){ const r=trial(P,E,s,{tgt:b,off:q.o*b.w/2*0.7,delay:q.delay,iv:0.1,db:0.03,dt:2*DT}); if(r.k==='up'&&++n>=nd) break; }
+    if(n<nd) return false; } // the first 12 (evenly spread) takeoff times need the full margin, the fine ones in between only need a way through
+  return true;
+}
+const needAt=m=>m<600?5:4; // of 9 sloppy recipes that must still make a jump, at every sampled takeoff time (5 below 600 m, 4 above)
+function gen(st,yTo,out,cap){ // cap: at most this many pillows per call (keeps a frame cheap; the world is built far ahead of the camera)
+  for(let n=0;st.y<yTo&&!(cap&&n>=cap);n++){
     const m=st.y*10, d=clamp(m/1000,0,1), d2=clamp(m/2000,0,1);
     st.avoid=st.avoid.filter(a=>a.box.y1>st.y-1);
     if(st.first){ st.first=false;
-      const p={id:st.id++,type:'normal',cx:0.5,x:0.5,amp:0,ay:0,by:0.5*0+st.y,om:0,ph:0,y:st.y,py:st.y,w:0.62,h:0.07,color:COLORS[2],guar:true,sq:0,state:'',fade:1,ct:0,start:true};
-      out.plats.push(p); st.rec.push({cx:0.5,amp:0,by:st.y,ay:0,w:0.62}); continue; }
+      const p={id:st.id++,type:'normal',cx:0.5,x:0.5,amp:0,ay:0,by:st.y,om:0,ph:0,y:st.y,py:st.y,w:0.62,h:0.07,color:COLORS[2],guar:true,sq:0,state:'',fade:1,ct:0,start:true};
+      out.plats.push(p); st.rec.push({cx:0.5,amp:0,by:st.y,ay:0,w:0.62}); st.ch.push(p); continue; }
+    if(--st.left<0) nextTheme(st,m,d);
+    const th=st.theme, rest=th==='rest';
     // pick the next chain platform
     let gap=Math.min(MAXGAP,Math.max(0.15,lerp(0.15,MAXGAP,d)*rf(0.9,1.0)));
     if(m<60) gap=Math.max(gap,0.15+rf(0,0.03));
+    if(rest) gap=Math.min(gap,0.55*MAXGAP); else if(th==='narrow') gap=Math.min(gap,0.92*MAXGAP);
     let type='normal'; const r=Math.random();
-    const pB=m>60&&!st.lastBed?0.04+0.03*d:0, pS=m>100?0.12+0.2*d:0, pV=m>400&&!st.lastV?0.12+0.1*d:0, pC=m>200?0.1+0.15*d:0;
+    let pB=m>60&&!st.lastBed?0.04+0.03*d:0, pS=m>100?0.12+0.3*d:0, pV=m>400&&!st.lastV?0.12+0.14*d:0, pC=m>200?0.1+0.15*d:0;
+    if(rest||th==='narrow'||th==='wall') pB=pV=pC=0; if(rest) pS=0; if(th==='narrow') pS*=0.4; if(th==='wall') pS*=0.5;
+    if(th==='cloud'){ pB=pS=pV=0; pC=0.85; } else if(th==='slide'){ pB=0; pS=0.7; pV=pV?0.15:0; pC=0.1; } else if(th==='tramp'){ pB=st.lastBed?0:0.5; pS=pV=0; pC=0.05; }
     if(r<pB) type='bed'; else if(r<pB+pS) type='sliding'; else if(r<pB+pS+pV) type='vslide'; else if(r<pB+pS+pV+pC) type='cloud';
-    const amp=type==='sliding'?0.11:0, ay=type==='vslide'?0.075:0, w=type==='bed'?0.24:(type==='cloud'?0.2:lerp(0.22,0.16,d2));
+    const amp=type==='sliding'?0.11:0, ay=type==='vslide'?0.075:0, w=type==='bed'?0.24:(type==='cloud'?0.2:rest?0.27:Math.max(0.14,lerp(0.22,0.15,d2)-(th==='narrow'?0.012:0)));
     gap=Math.min(gap,MAXGAP-ay-st.ay); if(gap<0.1) gap=0.1;
-    const ny=st.y+gap, opening=m<60;
-    const lim=Math.min(lerp(0.18,0.32,d),REACH-st.amp-amp);
+    const ny=st.y+gap, opening=m<60, prev=st.ch[st.ch.length-1], NEED=needAt(m);
+    const lim=Math.min(lerp(0.18,0.32,d),REACH-st.amp-amp,latCap(gap+ay+st.ay)-st.amp-amp+0.04);
+    const limW=Math.min(REACH-st.amp-amp,Math.max(lim,0.27)); // the wall lane hops the 0.24 across the screen edge
+    const xl=Math.max(0.12,w/2)+amp, xh=1-xl;
     const zoneAt=x=>({x0:x-amp-w/2-0.05,x1:x+amp+w/2+0.05,y0:ny-ay-0.04,y1:ny+ay+BODY});
-    let nx=null, cand=0;
+    const mkPlat=x=>({id:0,type,cx:x,x,amp,om:0,ph:0,ay,y:ny,by:ny,py:ny,w,h:type==='bed'?0.08:(type==='cloud'?0.065:PH),color:'',guar:true,sq:0,state:'',fade:1,ct:0});
+    let nx=null, cand=0, cp=null;
+    const wallT=st.flip>0?0.88:0.12;
     for(let k=0;k<40&&nx===null;k++){
-      const mag=opening?rf(0.15,Math.max(0.15,Math.min(lim,0.25))):lim*rf(0.3,1);
-      const off=(Math.random()<0.5?-1:1)*Math.min(mag,Math.max(0,lim));
-      let x=st.x+off;
-      if(Math.random()<0.4){ const wx=((x%1)+1)%1; if(wx>=0.12+amp&&wx<=0.88-amp&&wdist(wx,st.x)+st.amp+amp<=REACH) x=wx; }
-      x=clamp(x,0.12+amp,0.88-amp);
-      if(wdist(x,st.x)+st.amp+amp>REACH) x=clamp(st.x+off,0.12+amp,0.88-amp);
+      const th2=k<24?th:'free'; let x;
+      if(th2==='wall'){ const toward=swd(st.x,wallT); x=st.x+clamp(toward,-limW,limW)+rf(-0.02,0.02); if(x<xl||x>xh){ const wx=((x%1)+1)%1; x=wx>=xl&&wx<=xh?wx:clamp(x,xl,xh); } }
+      else {
+        let off;
+        if(th2==='zig'){ off=st.flip*Math.max(0.1,lim)*rf(0.75,1); if(st.x+off<xl||st.x+off>xh){ st.flip=-st.flip; off=-off; } }
+        else { const mag=opening?rf(0.15,Math.max(0.15,Math.min(lim,0.25))):lim*rf(0.3,1); off=(Math.random()<0.5?-1:1)*Math.min(mag,Math.max(0,lim)); }
+        if(rest) off*=0.6;
+        x=st.x+off;
+        if(th2!=='zig'&&Math.random()<0.4){ const wx=((x%1)+1)%1; if(wx>=xl&&wx<=xh&&wdist(wx,st.x)+st.amp+amp<=REACH) x=wx; }
+        x=clamp(x,xl,xh);
+        if(wdist(x,st.x)+st.amp+amp>REACH) x=clamp(st.x+off,xl,xh);
+      }
       if(opening&&wdist(x,st.x)<0.15-1e-9) continue;
-      cand=x; if(!st.avoid.some(a=>hit(zoneAt(x),a.box))) nx=x;
+      if(wdist(x,st.x)+st.amp+amp>REACH+1e-9) continue;
+      const pc=mkPlat(x); pc.ph=rf(0,6.28); pc.om=ay?rf(1.1,1.1+1.0*d):rf(1.2,1.2+1.4*d); cand=x; cp=pc;
+      if(!st.avoid.some(a=>hit(zoneAt(x),a.box))&&clearJ(out,prev,pc,null,NEED,false)){ nx=x; }
     }
-    if(nx===null){ nx=cand||clamp(st.x,0.12+amp,0.88-amp); const z=zoneAt(nx); for(const a of st.avoid.slice()) if(hit(z,a.box)) dropEnemy(st,out,a.e); }
-    const p={id:st.id++,type,cx:nx,x:nx,amp,om:rf(1.2,1.2+1.4*d),ph:rf(0,6.28),ay,y:ny,by:ny,py:ny,w,h:type==='bed'?0.08:(type==='cloud'?0.065:PH),color:type==='sliding'?'#E6A94B':type==='vslide'?'#9C86D8':COLORS[(Math.random()*4)|0],guar:true,sq:0,state:'',fade:1,ct:0};
-    if(ay) p.om=rf(1.1,1.1+1.0*d);
-    if(type==='normal'&&m>50&&Math.random()<0.08) p.toy={dx:rf(-0.05,0.05),sq:0};
+    if(nx===null){ nx=cand||clamp(st.x,xl,xh); const z=zoneAt(nx); for(const a of st.avoid.slice()) if(hit(z,a.box)) dropEnemy(st,out,a.e);
+      if(cp&&!clearJ(out,prev,cp,null,NEED,false)) for(const e of nearJump(out,prev)) dropEnemy(st,out,e); } // nothing clean found: clear the way instead
+    if(th==='wall'&&wdist(nx,wallT)<0.06) st.flip=-st.flip; else if(th==='zig') st.flip=-st.flip;
+    const p=cp&&cp.cx===nx?cp:mkPlat(nx); p.id=st.id++; if(!p.ph){ p.ph=rf(0,6.28); p.om=ay?rf(1.1,1.1+1.0*d):rf(1.2,1.2+1.4*d); }
+    p.color=type==='sliding'?'#E6A94B':type==='vslide'?'#9C86D8':COLORS[(Math.random()*4)|0];
+    if(type==='normal'&&m>50&&!rest&&Math.random()<0.08) p.toy={dx:rf(-0.05,0.05),sq:0};
     out.plats.push(p);
     const rz={cx:nx,amp,by:ny,ay,w};
     // decoys: crackers, and from 600 m popcorn cushions that pop after a short fuse
-    const nd=(Math.random()<lerp(0.3,0.65,d)?1:0)+(Math.random()<0.3*d?1:0);
+    const nd=rest?0:(Math.random()<lerp(0.3,0.65,d)?1:0)+(Math.random()<0.3*d?1:0);
     for(let k=0;k<nd;k++){
       const cy=st.y+gap*rf(0.25,0.75), cx=rf(0.12,0.88);
       if((Math.abs(cx-st.x)<0.26+st.amp&&Math.abs(cy-st.y)<0.07+st.ay)||(Math.abs(cx-nx)<0.26+amp&&Math.abs(cy-ny)<0.07+ay)) continue;
       const pop=m>600&&Math.random()<0.4;
       out.plats.push({id:st.id++,type:pop?'popcorn':'cracker',cx,x:cx,amp:0,ay:0,om:0,ph:0,y:cy,by:cy,py:cy,w:pop?0.2:0.21,h:pop?PH:0.04,color:'',guar:false,sq:0,state:'',fade:1,ct:0,fuse:-1});
     }
-    st.rec.push(rz); if(st.rec.length>6) st.rec.shift();
+    st.rec.push(rz); if(st.rec.length>6) st.rec.shift(); st.ch.push(p); if(st.ch.length>5) st.ch.shift();
     // enemies and hazards
-    if(m>150&&Math.random()<0.05+0.35*clamp((m-150)/1800,0,1)){
-      const kinds=[['bee',1,150]]; if(m>300) kinds.push(['cat',0.7,300]); if(m>500) kinds.push(['vac',0.8,500]); if(m>800) kinds.push(['tub',0.4,800]);
+    const swarm=th==='swarm', pe=rest?0:Math.min(0.85,(0.06+0.5*clamp((m-150)/1700,0,1))*(swarm?1.7:th==='tramp'?0.5:1));
+    if(m>150&&Math.random()<pe){
+      const kinds=swarm?[['bee',1,150],['cat',0.4,300]]:[['bee',1,150]]; if(!swarm){ if(m>300) kinds.push(['cat',0.7,300]); if(m>500) kinds.push(['vac',0.8,500]); if(m>800) kinds.push(['tub',0.4,800]); }
       let tot=0; for(const k of kinds) tot+=k[1]; let rr=Math.random()*tot, kind='bee'; for(const k of kinds){ if((rr-=k[1])<=0){ kind=k[0]; break; } }
-      for(let k=0;k<8;k++){
-        let ex,ey; ey=ny+rf(0.06,0.2);
-        if(kind==='tub') ex=nx<0.5?rf(0.74,0.9):rf(0.1,0.26);
-        else if(kind==='cat') ex=rf(0.2,0.8);
-        else ex=rf(0.2,0.8);
-        if(ey-st.lastEn<minSpace(ey)) break;
-        const e=mkEnemy(st,kind,ex,ey);
-        if(kind==='cat'){ e.perch={id:st.id++,type:'perch',cx:ex,x:ex,amp:0,ay:0,om:0,ph:0,y:ey,by:ey,py:ey,w:0.3,h:PH,color:'#B7ABC9',guar:false,sq:0,state:'',fade:1,ct:0}; }
-        if(e.box.x0<0||e.box.x1>1) continue;
-        if(st.rec.some(z=>hit(zoneOf(z),e.box))) continue;
-        out.enemies.push(e); if(e.perch) out.plats.push(e.perch);
-        st.avoid.push({e,box:e.box}); st.lastEn=ey; break;
+      const zs=st.rec.slice(-2).map(zoneOf); // landing zones of the pillows Lulu is arriving on: no enemy sweeps through them (later pillows keep clear of it through st.avoid)
+      for(let k=0,done=false;k<3&&!done;k++){
+        const ey=ny+rf(0.06,0.2); if(ey-st.lastEn<minSpace(ey)*(swarm?0.6:1)) break;
+        const e=mkEnemy(st,kind,0.5,ey), bw=(e.box.x1-e.box.x0)/2, lo=Math.max(bw,kind==='tub'?(nx<0.5?0.74:0.1):0.2), hi=Math.min(1-bw,kind==='tub'?(nx<0.5?0.9:0.26):0.8);
+        if(lo>hi) continue;
+        for(let q=0,tried=0;q<12&&tried<2;q++){ // sample where its whole sweep box clears those zones, then let the bot judge the few that do
+          const ex=rf(lo,hi); e.cx=e.x=ex; e.box.x0=ex-bw; e.box.x1=ex+bw; if(zs.some(z=>hit(z,e.box))) continue; tried++;
+          const ch=st.ch; let fair=true; // every recent jump the enemy could reach (a trampoline jump reaches far) must stay doable with it there
+          if(kind==='cat') e.perch={id:0,type:'perch',cx:ex,x:ex,amp:0,ay:0,om:0,ph:0,y:ey,by:ey,py:ey,w:0.3,h:PH,color:'#B7ABC9',guar:false,sq:0,state:'',fade:1,ct:0};
+          for(let i=1;i<ch.length&&fair;i++) fair=clearJ(out,ch[i-1],ch[i],e,NEED,true);
+          if(!fair) continue;
+          if(e.perch){ e.perch.id=st.id++; out.plats.push(e.perch); }
+          out.enemies.push(e); st.avoid.push({e,box:e.box}); st.lastEn=ey; done=true; break; }
       }
     }
-    // pickups
-    if(Math.random()<0.14) out.picks.push({kind:'treat',x:clamp(nx+rf(-0.04,0.04),0.08,0.92),y:ny+0.12+ay,got:false,id:st.id++});
+    // pickups: a rest stretch is generous with treats
+    if(Math.random()<(rest?0.4:0.14)) out.picks.push({kind:'treat',x:clamp(nx+rf(-0.04,0.04),0.08,0.92),y:ny+0.12+ay,got:false,id:st.id++});
     const pu=[['balloon',200,0.03,25],['boots',300,0.03,15],['shield',400,0.025,20],['rocket',600,0.012,50]]; let roll=Math.random();
-    for(const [k,mm,pr,cd] of pu){ if(m>mm&&ny-(st.pow[k]||-99)>cd){ if(roll<pr){ st.pow[k]=ny; out.picks.push({kind:k,x:clamp(nx+rf(-0.05,0.05),0.1,0.9),y:ny+0.17+ay,got:false,id:st.id++}); break; } roll-=pr; } }
+    for(const [k,mm,pr,cd] of pu){ if(m>mm&&ny-(st.pow[k]||-99)>cd){ if(roll<pr*(rest?2:1)){ st.pow[k]=ny; out.picks.push({kind:k,x:clamp(nx+rf(-0.05,0.05),0.1,0.9),y:ny+0.17+ay,got:false,id:st.id++}); break; } roll-=pr; } }
     st.y=ny; st.x=nx; st.amp=amp; st.ay=ay; st.lastBed=type==='bed'; st.lastV=type==='vslide';
   }
 }
-function checkFair(maxM){
-  const st=newGen(0), out={plats:[],picks:[],enemies:[]}, bad=[];
-  gen(st,maxM/10+1,out);
-  const chain=out.plats.filter(p=>p.guar);
+function enemyHit(e,y){ return {hw:e.hw,y0:e.type==='cat'?e.by:e.type==='bee'?y-0.04:y,top:e.type==='cat'?e.by+0.12:e.type==='bee'?y+0.045:y+VHT}; }
+
+// ---------- reachability bot: flies generated levels with the real jump physics (same constants and rules as stepPhys) ----------
+// A "recipe" is a steering plan for one jump: wait `delay` s, then steer (re-deciding every `iv` s, dead-band `db`) toward pillow `tgt` + `off`.
+// simBot: per jump tries recipes until one reaches a higher chain pillow alive (none works = the level is unfair there); in 'robust' mode
+//   it also flies 20 sloppy recipes per jump and records the share that make it (the real margin).
+// simHuman: one sloppy recipe per jump, no replanning or dodging, dies like a player would: success curve by height.
+function lowerBound(a,y){ let lo=0,hi=a.length; while(lo<hi){ const m=(lo+hi)>>1; if(a[m].by<y) lo=m+1; else hi=m; } return lo; }
+const SC={px:[],py:[],pp:[],ex:[],ey:[]};
+function trial(P,E,s,pol){ // one jump from state s ({x,y,vx,vy,t,cb: base height of the pillow left}); returns {k:'up'|'slip'|'death'|'fall', p?, s?, ded}
+  const np=P.length, ne=E.length, T=pol.tgt, px=SC.px, py=SC.py, pp=SC.pp, ex=SC.ex, ey=SC.ey, ded=[], dt=pol.dt||DT;
+  let t=s.t,x=s.x,y=s.y,vx=s.vx,vy=s.vy,dir=0,nc=t,used=null;
+  for(let i=0;i<np;i++){ py[i]=platY(P[i],t); }
+  for(let n=0;n<720;n++){
+    t+=dt; for(let i=0;i<np;i++){ const p=P[i]; pp[i]=py[i]; px[i]=platX(p,t); py[i]=platY(p,t); } for(let i=0;i<ne;i++){ const e=E[i]; ex[i]=enX(e,t); ey[i]=enY(e,t); }
+    if(t>=nc){ nc=t+pol.iv; if(t-s.t<pol.delay) dir=0; else { const a=swd(x,platX(T,t)+pol.off)-vx*0.1; dir=Math.abs(a)<pol.db?0:a>0?1:-1; } }
+    vx+=(dir*VMAX-vx)*Math.min(1,12*dt); const oy=y; vy-=G*dt;
+    for(let i=0;i<ne;i++){ const e=E[i]; if(e.type!=='tub') continue; const dx=ex[i]-x, dy=ey[i]+0.06-(y+0.09), d=Math.hypot(dx,dy);
+      if(d<0.2){ const k=1-d/0.2; x+=dx/Math.max(d,0.01)*0.9*k*dt; vy+=dy/Math.max(d,0.01)*5*k*dt; if(d<0.05) return {k:'death',e}; } }
+    y+=vy*dt; x+=vx*dt; if(x<0) x+=1; else if(x>=1) x-=1;
+    if(vy<0){ for(let i=0;i<np;i++){ const p=P[i]; if(used&&used.has(p)) continue;
+      if(oy>=pp[i]-1e-6&&y<=py[i]&&wdist(x,px[i])<p.w/2+PAWH){
+        y=py[i];
+        if(p.guar){ const nv=p.type==='bed'?jumpV(BED):(p.toy&&wdist(x,px[i]+p.toy.dx)<0.05?jumpV(TOY):V0);
+          return {k:p.by>s.cb+1e-9?'up':'slip',p,ded,s:{x,y,vx,vy:nv,t,cb:p.by}}; }
+        (used||(used=new Set())).add(p); if(p.type!=='cracker') vy=V0; // a cracker crumbles and drops Lulu through
+        break; } } }
+    for(let i=0;i<ne;i++){ const e=E[i]; if(e.type==='tub'||ded.includes(e)) continue; const h=enemyHit(e,ey[i]), dx=wdist(x,ex[i]);
+      if(vy<0&&oy>=h.top-0.02&&y<=h.top+0.01&&dx<h.hw+PAWH){ ded.push(e); y=Math.max(y,h.top); vy=V0; continue; }
+      if(dx<h.hw+0.06&&y+BODY>h.y0&&y+0.01<h.top) return {k:'death',e}; }
+    if(y<s.y-(s.fl||1.4)) return {k:'fall'};
+  }
+  return {k:'fall'};
+}
+function simWorld(maxM){
+  const st=newGen(0), out={plats:[],picks:[],enemies:[]}; gen(st,maxM/10+1.5,out);
+  const chain=out.plats.filter(p=>p.guar); chain.forEach((p,i)=>p.ci=i);
+  const by=(a,b)=>a.by-b.by; return {chain,p:out.plats.slice().sort(by),e:out.enemies.slice().sort(by),out};
+}
+function winOf(W,y){ const a=lowerBound(W.p,y-1.5), b=lowerBound(W.p,y+1.2), c=lowerBound(W.e,y-1.5), d=lowerBound(W.e,y+1.2); return [W.p.slice(a,b),W.e.slice(c,d).filter(e=>!e.dead)]; }
+function planPols(W,s,wide){ // recipes to try for the jump from chain index s.ci
+  const c=W.chain, pols=[]; const nt=Math.min(c.length-1-s.ci,wide?4:2);
+  for(let k=1;k<=nt;k++){ const T=c[s.ci+k], hw=T.w/2*0.7; for(const delay of [0,0.2,0.4,0.6]) for(const o of [0,-0.5,0.5,-0.9,0.9]) pols.push({tgt:T,off:o*hw,delay,iv:0.01,db:0.015}); }
+  return pols;
+}
+const ROBUST=[]; for(const delay of [0,0.1,0.2,0.3]) for(const o of [-0.6,-0.3,0,0.3,0.6]) ROBUST.push({delay,o});
+function simBot(maxM,mode,W0){ // -> {stuck:[{m,id,type}],jumps,robust:[share per jump],rt:[type per jump]}
+  const W=W0||simWorld(maxM), c=W.chain, res={stuck:[],jumps:0,robust:[],rt:[]};
+  let s={x:0.5,y:0,vx:0,vy:V0,t:0,ci:0,cb:0}; const top=maxM/10;
+  while(s.ci<c.length-1&&c[s.ci].by<top){
+    res.jumps++; let ok=null; const [P,E]=winOf(W,s.y);
+    for(const pol of planPols(W,s,s.vy>V0*1.1)){ const r=trial(P,E,s,pol); if(r.k==='up'){ ok=r; break; } }
+    if(mode==='robust'){ const T=c[s.ci+1]; let n=0; for(const q of ROBUST){ const r=trial(P,E,s,{tgt:T,off:q.o*T.w/2*0.7,delay:q.delay,iv:0.1,db:0.03}); if(r.k==='up') n++; } res.robust.push(n/ROBUST.length); res.rt.push(T.type+(c[s.ci].type==='bed'?'<bed':'')); }
+    if(!ok){ const T=c[s.ci+1]; res.stuck.push({m:Math.round(T.by*10),id:T.id,type:T.type}); s={x:T.cx,y:T.by,vx:0,vy:V0,t:s.t+1,ci:s.ci+1,cb:T.by}; }
+    else{ for(const e of ok.ded) e.dead=true; s=Object.assign({ci:ok.p.ci},ok.s); }
+  }
+  return res;
+}
+function simHuman(maxM,rng){ // one sloppy player: returns {m: metres reached, death: what ended it (null = made it)}
+  const W=simWorld(maxM), c=W.chain, gauss=()=>{ let a=0; for(let i=0;i<4;i++) a+=rng(); return (a-2)*1.73; };
+  let s={x:0.5,y:0,vx:0,vy:V0,t:0,ci:0,cb:0}, slips=0; const top=maxM/10;
+  while(s.ci<c.length-1&&c[s.ci].by<top){
+    const T=c[s.ci+1], [P,E]=winOf(W,s.y), r=trial(P,E,s,{tgt:T,off:gauss()*0.45*T.w/2,delay:rng()*0.25,iv:0.12,db:0.04});
+    if(r.k==='death') return {m:Math.round(s.y*10),death:r.e.type};
+    if(r.k==='fall') return {m:Math.round(s.y*10),death:'fall'};
+    if(r.k==='slip'&&++slips>400) return {m:Math.round(s.y*10),death:'stuck'};
+    for(const e of r.ded) e.dead=true; s=Object.assign({ci:r.p.ci},r.s);
+  }
+  return {m:maxM,death:null};
+}
+function checkFair(maxM,deep){
+  const W=simWorld(maxM), out=W.out, bad=[], chain=W.chain;
   for(let i=1;i<chain.length;i++){ const a=chain[i-1], b=chain[i], gap=b.by-a.by, gmax=(b.by+b.ay)-(a.by-a.ay), hd=wdist(a.cx,b.cx)+a.amp+b.amp;
     if(!(gap>0&&gmax<=MAXGAP+1e-9)) bad.push('gap '+gmax.toFixed(3)+' at #'+b.id);
     if(hd>REACH+1e-9) bad.push('reach '+hd.toFixed(3)+' at #'+b.id);
     if(b.cx-b.amp-b.w/2<-1e-9||b.cx+b.amp+b.w/2>1+1e-9) bad.push('off board #'+b.id); }
   if(out.plats.some(p=>p.guar&&(p.type==='cracker'||p.type==='popcorn'||p.type==='perch'))) bad.push('decoy in chain');
-  for(const e of out.enemies) for(const p of chain){ if(Math.abs(p.by-e.by)>1) continue; if(hit(zoneOf(p),e.box)) bad.push(e.type+' on landing zone #'+e.id+'/#'+p.id); }
+  for(const e of out.enemies) for(const p of chain){ if(p.by<e.by-0.45||p.by>e.by+1) continue; if(hit(zoneOf(p),e.box)) bad.push(e.type+' on landing zone #'+e.id+'/#'+p.id); }
   const es=out.enemies.slice().sort((a,b)=>a.by-b.by);
-  for(let i=1;i<es.length;i++) if(es[i].by-es[i-1].by<minSpace(es[i].by)-1e-9) bad.push('enemy spacing #'+es[i].id);
+  for(let i=1;i<es.length;i++) if(es[i].by-es[i-1].by<minSpace(es[i].by)*0.6-1e-9) bad.push('enemy spacing #'+es[i].id);
+  if(deep) for(const s of simBot(maxM,'planner',W).stuck) bad.push('no way up to '+s.type+' #'+s.id+' at '+s.m+' m'); // the bot flew the real physics and found no recipe
   return bad;
 }
 
@@ -6490,7 +6615,7 @@ function reset(m){
   rn=newRun(); rn.mi=MS.findIndex(x=>x[0]>startY*10); if(rn.mi<0) rn.mi=MS.length;
   lulu={x:0.5,y:startY,vx:0,vy:0,rot:0,spin:-1}; maxY=startY; bonus=0; squash=0; treatN=0; deadT=0; shownScore=-1; barkCd=0; mouthT=0; pw=null; bootsLeft=0; shield=0; ride=null; paused=false;
   camB=startY-0.26*VH; t=0; acc=0;
-  state='ready'; $('hopResult').hidden=true; $('hopHint').hidden=false; $('hopPow').hidden=true; updateHud();
+  touchId=null; touchDir=0; tap=null; tap2=null; state='ready'; $('hopResult').hidden=true; $('hopHint').hidden=false; $('hopPow').hidden=true; updateHud();
 }
 function start(m){
   window.activeGame='hop'; L.music.setTrack('hop'); L.ach.played('hop'); showUI(true); L.audio(); askTilt();
@@ -6542,29 +6667,38 @@ addEventListener('keyup',e=>{
   if(e.key==='ArrowLeft'||e.key==='a'||e.key==='A') keyL=false;
   if(e.key==='ArrowRight'||e.key==='d'||e.key==='D') keyR=false;
 });
-addEventListener('blur',()=>{ keyL=keyR=false; touchDir=0; touchId=null; });
+addEventListener('blur',()=>{ keyL=keyR=false; touchDir=0; touchId=null; tap=tap2=null; });
 document.addEventListener('visibilitychange',()=>{ if(document.hidden&&window.activeGame==='hop'&&state==='play') L.gameMenu.open('hop'); });
 const steerByTouch=()=>ctlMode==='touch'||!haveTilt;
-const zoneDir=x=>x<W*0.4?-1:x>W*0.6?1:0;
+// Thumb steering: the further the finger sits from the middle, the faster Lulu drifts (a dead band in the middle holds still); the first
+// instant of a press is gentle, so a quick bark tap does not shove Lulu sideways. A second finger only barks, the first keeps steering.
+const zoneDir=x=>{ const k=(x/W-0.5)*2, a=Math.abs(k); return a<0.2?0:(k<0?-1:1)*Math.min(1,0.45+0.55*(a-0.2)/0.5); };
+const aim=e=>({x:(e.clientX-OX)/S,y:camB+(H-e.clientY)/S});
+let tap2=null;
+function barkAt(e){ const q=aim(e); bark(q.x,q.y); }
 cv.addEventListener('pointerdown',e=>{ L.audio();
   if(fbox&&fbox.die==null&&state==='play'&&!paused&&Math.hypot(e.clientX-X(fbox.x),e.clientY-Y(fbox.y))<=fbR()&&hopFbGet()) return; // a tap on the box only collects it: no steering, no bark
-  touchId=e.pointerId; tap={t:performance.now(),x:e.clientX,y:e.clientY,moved:false}; touchDir=steerByTouch()?zoneDir(e.clientX):0; try{cv.setPointerCapture(e.pointerId)}catch(err){} });
+  const began=state==='ready'; if(began) begin(); // a press starts the climb at once, no waiting for the click
+  if(touchId!==null&&touchId!==e.pointerId){ tap2={id:e.pointerId,t:performance.now(),x:e.clientX,y:e.clientY,began}; return; }
+  touchId=e.pointerId; tap={t:performance.now(),x:e.clientX,y:e.clientY,moved:false,began}; touchDir=steerByTouch()?zoneDir(e.clientX):0; try{cv.setPointerCapture(e.pointerId)}catch(err){} });
 cv.addEventListener('pointermove',e=>{ if(e.pointerId!==touchId) return; if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>14) tap.moved=true; touchDir=steerByTouch()?zoneDir(e.clientX):0; });
-cv.addEventListener('pointerup',e=>{ if(e.pointerId!==touchId) return; touchId=null; touchDir=0;
-  if(tap&&!tap.moved&&performance.now()-tap.t<200&&state==='play'&&!paused) bark(((e.clientX-OX)/S),camB+(H-e.clientY)/S); tap=null; });
-cv.addEventListener('pointercancel',e=>{ if(e.pointerId===touchId){ touchId=null; touchDir=0; tap=null; } });
-cv.addEventListener('click',()=>{ if(state==='ready') begin(); });
-function inputDir(){
+cv.addEventListener('pointerup',e=>{
+  if(tap2&&e.pointerId===tap2.id){ if(!tap2.began&&performance.now()-tap2.t<250&&Math.hypot(e.clientX-tap2.x,e.clientY-tap2.y)<=14&&state==='play'&&!paused) barkAt(e); tap2=null; return; }
+  if(e.pointerId!==touchId) return; touchId=null; touchDir=0;
+  if(tap&&!tap.moved&&!tap.began&&performance.now()-tap.t<250&&state==='play'&&!paused) barkAt(e); tap=null; });
+cv.addEventListener('pointercancel',e=>{ if(e.pointerId===touchId){ touchId=null; touchDir=0; tap=null; } if(tap2&&e.pointerId===tap2.id) tap2=null; });
+let tiltS=0;
+function inputDir(dt){
   if(keyL!==keyR){ rn.steered=true; return keyL?-1:1; }
-  if(touchDir){ rn.steered=true; return touchDir; }
-  if(ctlMode==='tilt'&&haveTilt){ const g=Math.abs(tiltG)<2.5?0:tiltG; return clamp(g/20,-1,1); }
+  if(touchDir){ rn.steered=true; return touchDir*(tap?0.45+0.55*Math.min(1,(performance.now()-tap.t)/110):1); }
+  if(ctlMode==='tilt'&&haveTilt){ tiltS+=(tiltG-tiltS)*Math.min(1,dt/0.06); const g=Math.abs(tiltS)<2.5?0:tiltS-Math.sign(tiltS)*2.5; return clamp(g/17,-1,1); } // light smoothing against hand tremor; the dead band is eased in
   return 0;
 }
 $('hopCtl').addEventListener('click',()=>{ L.sfx.click(); setMode(ctlMode==='tilt'?'touch':'tilt',true); if(ctlMode==='tilt'){ tiltAsked=false; askTilt(); } });
 const toMenu=()=>{ L.sfx.click(); state='idle'; paused=false; showUI(false); L.showMenu('home'); };
 $('hopMenuBtn').addEventListener('click',()=>{ L.sfx.click(); L.gameMenu.open('hop'); }); $('hopResultMenu').addEventListener('click',toMenu);
 L.gameMenu.register('hop',{get name(){ return _t('game.hop.title'); },canKey:()=>state==='play'||state==='ready',
-  onOpen(){ paused=true; keyL=keyR=false; touchDir=0; touchId=null; tap=null; },
+  onOpen(){ paused=true; keyL=keyR=false; touchDir=0; touchId=null; tap=null; tap2=null; },
   onResume(){ paused=false; if(state==='play'&&++rn.pauses>=5) L.ach.unlock('pause_master'); },
   onBack:toMenu});
 $('hopAgain').addEventListener('click',()=>{ L.sfx.click(); reset(0); });
@@ -6585,7 +6719,6 @@ function activate(kind){
 }
 function endPower(){ pw=null; ride=null; shield=0; bootsLeft=0; }
 function knock(e,dirx){ e.dead=true; e.vx=dirx*0.6; e.vy=0.9; }
-function jumpV(mult){ return V0*Math.sqrt(mult); }
 function land(p){
   lulu.y=p.y; squash=0.3; p.sq=1; achLand(p);
   if(p.type==='cracker'){ p.state='crumble'; p.ct=0; L.sfx.crumble(); burst(p.x,p.y,10,'crumb','#E2B872'); return; }
@@ -6611,13 +6744,12 @@ function showResult(){
   if(nb) L.sfx.fanfare(); else L.sfx.aww();
   $('homeHopBest').textContent=stats.best;
 }
-function enemyHit(e){ return {hw:e.hw,y0:e.type==='cat'?e.by:e.type==='bee'?e.y-0.04:e.y,top:e.type==='cat'?e.by+0.12:e.type==='bee'?e.y+0.045:e.y+VHT}; }
 function stepPhys(dt){
   t+=dt; if(barkCd>0) barkCd-=dt; if(mouthT>0) mouthT-=dt; if(shieldFlash>0) shieldFlash-=dt;
   for(const p of world.plats){
     p.py=p.y;
-    if(p.amp) p.x=p.cx+p.amp*Math.sin(p.ph+t*p.om);
-    if(p.ay) p.y=p.by+p.ay*Math.sin(p.ph+t*p.om);
+    if(p.amp) p.x=platX(p,t);
+    if(p.ay) p.y=platY(p,t);
     p.sq*=Math.exp(-9*dt); if(p.toy) p.toy.sq*=Math.exp(-9*dt);
     if(p.state==='fade'){ p.fade-=dt*2.2; if(p.fade<=0) p.dead=true; }
     if(p.state==='crumble'){ p.ct+=dt; if(p.ct>0.7) p.dead=true; }
@@ -6626,9 +6758,7 @@ function stepPhys(dt){
   for(const e of world.enemies){
     if(e.dead){ e.x+=e.vx*dt; e.y+=e.vy*dt; e.vy-=G*dt; e.rot+=e.vx*8*dt+dt*3; continue; }
     const px=e.x;
-    if(e.type==='bee'){ e.x=e.cx+e.amp*Math.sin(e.ph+t*e.om); e.y=e.by+0.03*Math.sin(t*2.3+e.ph); }
-    else if(e.type==='vac'){ e.x=e.cx+e.amp*Math.sin(e.ph+t*e.om); e.y=e.by+0.01*Math.sin(t*2.2+e.ph); }
-    else if(e.type==='cat'){ e.x=e.cx+e.amp*Math.sin(e.ph+t*e.om); }
+    if(e.type!=='tub'){ e.x=enX(e,t); e.y=enY(e,t); }
     const dx=e.x-px; if(Math.abs(dx)>1e-6) e.dir=dx>0?1:-1;
   }
   for(let i=parts.length-1;i>=0;i--){ const q=parts[i]; q.life+=dt; if(q.life>q.max){ parts.splice(i,1); continue; } q.x+=q.vx*dt; q.y+=q.vy*dt; if(q.k==='crumb') q.vy-=G*0.8*dt; }
@@ -6636,7 +6766,7 @@ function stepPhys(dt){
   if(lulu.spin>=0){ lulu.spin+=dt; if(lulu.spin>0.62) lulu.spin=-1; }
   // rings
   for(let i=rings.length-1;i>=0;i--){ const r=rings[i]; r.life+=dt; r.x+=r.vx*dt; r.y+=r.vy*dt; let gone=r.life>1.5||r.x<-0.1||r.x>1.1||r.y<camB-0.2||r.y>camB+VH+0.2;
-    if(!gone) for(const e of world.enemies){ if(e.dead||e.type==='tub') continue; const h=enemyHit(e); if(Math.abs(r.x-e.x)<h.hw+0.05&&r.y>h.y0-0.05&&r.y<h.top+0.05){ knock(e,r.vx>=0?1:-1); kill(e,'bark'); bonus+=50; L.sfx.bonk(); floatText(e.x,h.top+0.05,'+50'); burst(e.x,e.y,8,'spark','#FFE7A0'); updateHud(); gone=true; break; } }
+    if(!gone) for(const e of world.enemies){ if(e.dead||e.type==='tub') continue; const h=enemyHit(e,e.y); if(Math.abs(r.x-e.x)<h.hw+0.05&&r.y>h.y0-0.05&&r.y<h.top+0.05){ knock(e,r.vx>=0?1:-1); kill(e,'bark'); bonus+=50; L.sfx.bonk(); floatText(e.x,h.top+0.05,'+50'); burst(e.x,e.y,8,'spark','#FFE7A0'); updateHud(); gone=true; break; } }
     if(gone) rings.splice(i,1); }
   if(state==='ready') return;
   if(state==='dead'){
@@ -6646,7 +6776,7 @@ function stepPhys(dt){
     return;
   }
   if(state!=='play') return;
-  const dir=inputDir(); lulu.vx+=(dir*VMAX-lulu.vx)*Math.min(1,12*dt);
+  const dir=inputDir(dt); lulu.vx+=(dir*VMAX-lulu.vx)*Math.min(1,12*dt);
   const py=lulu.y;
   if(ride){ ride.t-=dt; pw.t=pw.max-ride.t; const tv=ride.kind==='rocket'?3.8:2.3; lulu.vy+=(tv-lulu.vy)*Math.min(1,6*dt);
     if(ride.kind==='rocket'&&Math.random()<(L.lite?0.4:0.8)) parts.push({k:'spark',x:lulu.x+rf(-0.03,0.03),y:lulu.y-0.01,vx:rf(-0.1,0.1),vy:rf(-0.6,-0.2),life:0,max:rf(0.3,0.6),size:rf(0.008,0.016),col:Math.random()<0.5?'#FFD36B':'#FF8A5B'});
@@ -6668,7 +6798,7 @@ function stepPhys(dt){
   }
   // enemies
   for(const e of world.enemies){ if(e.dead||e.type==='tub') continue;
-    const h=enemyHit(e), dx=wdist(lulu.x,e.x), top=h.top;
+    const h=enemyHit(e,e.y), dx=wdist(lulu.x,e.x), top=h.top;
     if(lulu.vy<0&&!ride&&py>=top-0.02&&lulu.y<=top+0.01&&dx<h.hw+PAWH){
       knock(e,lulu.x<e.x?1:-1); kill(e,'stomp'); bonus+=50; lulu.y=Math.max(lulu.y,top); lulu.vy=V0; squash=0.3; L.sfx.bonk(); floatText(e.x,top+0.05,'+50'); burst(e.x,top,8,'spark','#FFE7A0'); updateHud(); continue; }
     if(dx<h.hw+0.06&&lulu.y+BODY>h.y0&&lulu.y+0.01<top){
@@ -6689,11 +6819,12 @@ function stepPhys(dt){
   const target=maxY-0.6*VH; if(target>camB) camB+=(target-camB)*Math.min(1,(ride?16:12)*dt);
   if(lulu.y+LH<camB) die('fall');
 }
+function keep(a,f){ let j=0; for(let i=0;i<a.length;i++){ const o=a[i]; if(f(o)) a[j++]=o; } a.length=j; } // filter in place: no new arrays every frame
 function advance(dt){
   acc+=dt; while(acc>=DT*0.75){ acc-=DT; stepPhys(DT); }
-  gen(gst,camB+VH*1.8+0.5,world);
-  const lo=camB-0.5;
-  world.plats=world.plats.filter(p=>!p.dead&&p.y>lo); world.picks=world.picks.filter(k=>!k.got&&k.y>lo); world.enemies=world.enemies.filter(e=>(e.dead?e.y>lo:e.by>lo-0.3)&&e.by<camB+VH*3);
+  gen(gst,camB+VH*1.8+0.5,world,gst.y>camB+VH*1.3?1:4); // one pillow a frame while there is plenty built ahead
+  const lo=camB-0.5, top=camB+VH*3;
+  keep(world.plats,p=>!p.dead&&p.y>lo); keep(world.picks,k=>!k.got&&k.y>lo); keep(world.enemies,e=>(e.dead?e.y>lo:e.by>lo-0.3)&&e.by<top);
 }
 let lastPowW='';
 function updatePowHud(){
@@ -6713,10 +6844,9 @@ function frame(now){
 L.loop.add('hop',frame,0,now=>{ last=now; });
 
 // ---------- drawing helpers (inked style) ----------
-const hexC=new Map(), shadeC=new Map(), dkC=new Map();
+const hexC=new Map(), dkC=new Map();
 function hex(c){ let v=hexC.get(c); if(!v){ v=[parseInt(c.slice(1,3),16),parseInt(c.slice(3,5),16),parseInt(c.slice(5,7),16)]; hexC.set(c,v); } return v; }
 function mix(a,b,k){ const A=hex(a),B=hex(b); return 'rgb('+A.map((v,i)=>Math.round(lerp(v,B[i],k))).join(',')+')'; }
-function shade(c,f){ const k=c+f; let v=shadeC.get(k); if(v===undefined){ v=f>=0?mix(c,'#FFFFFF',f):mix(c,'#000000',-f); shadeC.set(k,v); } return v; }
 // the single darker shadow tone of a fill: pulled toward a warm plum-brown
 function dk(c){ let v=dkC.get(c); if(v===undefined){ v=mix(c,'#6B3F4E',0.3); dkC.set(c,v); } return v; }
 function rr(x,y,w,h,r){ r=Math.min(r,w/2,h/2); ctx.beginPath(); ctx.moveTo(x+r,y); ctx.arcTo(x+w,y,x+w,y+h,r); ctx.arcTo(x+w,y+h,x,y+h,r); ctx.arcTo(x,y+h,x,y,r); ctx.arcTo(x,y,x+w,y,r); ctx.closePath(); }
@@ -6743,6 +6873,10 @@ function buildBG(){
   // bedroom wallpaper: warm stripes, tiny star motifs
   r.wall=mk(W,H,sc,g=>{ g.fillStyle='#F8E1BE'; g.fillRect(0,0,W,H); g.fillStyle='#F1CFA2'; const sw=S*0.12; for(let x=OX%sw-sw;x<W;x+=sw) g.fillRect(x,0,sw*0.5,H);
     g.fillStyle='#E7B98B'; for(let y=S*0.1;y<H;y+=S*0.2){ const off=(Math.round(y/(S*0.2))%2)*sw*0.5; for(let x=OX%sw-sw+off+sw*0.25;x<W;x+=sw){ g.beginPath(); g.arc(x,y,Math.max(1.4,S*0.006),0,TAU); g.fill(); } } });
+  // window glass
+  r.win=mk(0.3*S,0.62*S,sc,g=>{ const ww=0.3*S, wh=0.62*S, x=ww/2, sg=g.createLinearGradient(0,0,0,wh); sg.addColorStop(0,'#8CCBEE'); sg.addColorStop(1,'#DDF1FA'); g.fillStyle=sg; g.fillRect(0,0,ww,wh);
+    g.fillStyle='#fff'; g.beginPath(); g.ellipse(x-ww*0.15,wh*0.3,ww*0.2,ww*0.07,0,0,TAU); g.ellipse(x+ww*0.12,wh*0.38,ww*0.16,ww*0.06,0,0,TAU); g.fill();
+    g.fillStyle='#7DBB5C'; g.beginPath(); g.ellipse(x-ww*0.25,wh,ww*0.55,wh*0.18,0,Math.PI,0); g.fill(); g.fillStyle='#5E9A42'; g.beginPath(); g.ellipse(x+ww*0.3,wh,ww*0.5,wh*0.13,0,Math.PI,0); g.fill(); });
   // two skyline layers for the sunset zone
   const city=(col,off,hs,lit)=>mk(W,H,sc,g=>{ const base=H*0.97; g.fillStyle=col; g.strokeStyle='rgba(46,38,32,.55)'; g.lineWidth=2; g.lineJoin='round'; let x=-20-hash(off)*40, i=off;
     while(x<W+40){ const w=50+hash(i)*60, h=(40+hash(i+50)*80)*hs; g.beginPath();
@@ -6751,6 +6885,7 @@ function buildBG(){
       g.fill(); g.stroke();
       if(lit){ g.fillStyle='#FFD678'; for(let k=0;k<3;k++) if(hash(i*7+k)<0.5) g.fillRect(x+8+k*(w/3.3),base-h*0.55,6,8); g.fillStyle=col; }
       x+=w+hash(i+11)*14; i++; } });
+  const sr=m*0.55; r.sunR=sr; r.sun=mk(sr*2,sr*2,Math.min(sc,1),g=>{ const rg=g.createRadialGradient(sr,sr,0,sr,sr,sr); rg.addColorStop(0,'rgba(255,240,170,.95)'); rg.addColorStop(0.2,'rgba(255,200,120,.55)'); rg.addColorStop(1,'rgba(255,170,100,0)'); g.fillStyle=rg; g.fillRect(0,0,sr*2,sr*2); });
   r.cityFar=city('#8E73A6',0,0.8,false); r.cityNear=city('#4F3770',200,1.1,true);
   // clouds (3 shapes)
   r.cloud=[0,1,2].map(v=>mk(240,120,sc,g=>{ cloudPath(g,v); g.strokeStyle='rgba(46,38,32,.45)'; g.lineWidth=7; g.lineJoin='round'; g.stroke(); g.fillStyle='#FFFFFF'; g.fill();
@@ -6770,10 +6905,7 @@ function sparkle(g,x,y,r){ g.beginPath(); g.moveTo(x,y-r); g.quadraticCurveTo(x,
 // room furniture, anchored to the world
 function drawWindow(wx,wtop){
   const ww=0.3*S, wh=0.62*S, x=wx; if(wtop>=H||wtop+wh<=0) return;
-  const sg=ctx.createLinearGradient(0,wtop,0,wtop+wh); sg.addColorStop(0,'#8CCBEE'); sg.addColorStop(1,'#DDF1FA'); ctx.fillStyle=sg; rr(x-ww/2,wtop,ww,wh,8); ctx.fill();
-  ctx.save(); rr(x-ww/2,wtop,ww,wh,8); ctx.clip();
-  ctx.fillStyle='#fff'; ctx.beginPath(); ctx.ellipse(x-ww*0.15,wtop+wh*0.3,ww*0.2,ww*0.07,0,0,TAU); ctx.ellipse(x+ww*0.12,wtop+wh*0.38,ww*0.16,ww*0.06,0,0,TAU); ctx.fill();
-  ctx.fillStyle='#7DBB5C'; ctx.beginPath(); ctx.ellipse(x-ww*0.25,wtop+wh,ww*0.55,wh*0.18,0,Math.PI,0); ctx.fill(); ctx.fillStyle='#5E9A42'; ctx.beginPath(); ctx.ellipse(x+ww*0.3,wtop+wh,ww*0.5,wh*0.13,0,Math.PI,0); ctx.fill(); ctx.restore();
+  ctx.save(); rr(x-ww/2,wtop,ww,wh,8); ctx.clip(); ctx.drawImage(BG.win,x-ww/2,wtop,ww,wh); ctx.restore(); // the glass (sky, clouds, hills) is painted once
   ink(ctx,OLW*1.4); rr(x-ww/2,wtop,ww,wh,8); ctx.stroke(); ctx.beginPath(); ctx.moveTo(x,wtop); ctx.lineTo(x,wtop+wh); ctx.moveTo(x-ww/2,wtop+wh*0.45); ctx.lineTo(x+ww/2,wtop+wh*0.45); ctx.stroke();
   for(const sx of [-1,1]){ const cx=x+sx*ww*0.63; ctx.fillStyle='#F3A0C0'; rr(cx-ww*0.15,wtop-6,ww*0.3,wh+10,10); ctx.fill(); ctx.fillStyle='#E2557A'; ctx.fillRect(cx-sx*ww*0.04-1.5,wtop-4,3,wh+6); ink(ctx,OLW); rr(cx-ww*0.15,wtop-6,ww*0.3,wh+10,10); ctx.stroke(); }
   ctx.fillStyle=CR; rr(x-ww*0.62,wtop+wh,ww*1.24,8,3); ctx.fill(); ink(ctx,OLW); ctx.stroke();
@@ -6823,18 +6955,20 @@ function drawRoom(){
 const glowC=new Map();
 function glow(x,y,rad,rgb){ let c=glowC.get(rgb); if(!c){ c=document.createElement('canvas'); c.width=c.height=64; const g=c.getContext('2d'), gr=g.createRadialGradient(32,32,0,32,32,32); gr.addColorStop(0,'rgba('+rgb+',.7)'); gr.addColorStop(1,'rgba('+rgb+',0)'); g.fillStyle=gr; g.fillRect(0,0,64,64); glowC.set(rgb,c); } ctx.drawImage(c,x-rad,y-rad,rad*2,rad*2); }
 let skyG=null, skyCt='', skyCb='', skyH=0;
+// sky colours change slowly: look them up per half metre, not per frame
+let skyM=-1, skyV=null; const skyCached=m=>{ const k=Math.floor(m*2); if(k!==skyM){ skyM=k; skyV=skyAt(m); } return skyV; };
 window.__hopEdge=()=>{ const m=Math.max(0,(camB+VH*0.5)*10)||0; if(m<250) return '#F8E1BE'; const s=skyAt(m), a=EDGE.hx(s[0]), b=EDGE.hx(s[1]); return a&&b?EDGE.css(EDGE.blend(a,b,.5)):'#8CCBEE'; };
 function drawBackground(time){
   const m=Math.max(0,(camB+VH*0.5)*10), key=W+'|'+H+'|'+dpr+'|'+S+'|'+(L.lite?1:0);
   if(!BG||key!==bgKey){ BG=buildBG(); bgKey=key; }
   const aRoom=1-sm(150,450,m), aSun=sm(300,600,m)*(1-sm(1000,1450,m)), aCloud=sm(1100,1600,m)*(1-0.65*sm(2800,3300,m)), aStar=sm(2500,3200,m), aPlanet=sm(3000,3700,m);
-  if(aRoom<1){ const [ct,cb]=skyAt(m); if(!skyG||ct!==skyCt||cb!==skyCb||H!==skyH){ skyG=ctx.createLinearGradient(0,0,0,H); skyG.addColorStop(0,ct); skyG.addColorStop(1,cb); skyCt=ct; skyCb=cb; skyH=H; } ctx.fillStyle=skyG; ctx.fillRect(0,0,W,H); }
+  if(aRoom<1){ const [ct,cb]=skyCached(m); if(!skyG||ct!==skyCt||cb!==skyCb||H!==skyH){ skyG=ctx.createLinearGradient(0,0,0,H); skyG.addColorStop(0,ct); skyG.addColorStop(1,cb); skyCt=ct; skyCb=cb; skyH=H; } ctx.fillStyle=skyG; ctx.fillRect(0,0,W,H); }
   if(aStar>0){ ctx.globalAlpha=aStar; const oy=(camB*S*0.05)%H; ctx.drawImage(BG.stars,0,oy,W,H); ctx.drawImage(BG.stars,0,oy-H,W,H);
     ctx.fillStyle='#FFF6D6'; for(let i=0,ns=L.lite?6:12;i<ns;i++){ const x=hash(i+500)*W, y=((hash(i+700)*H+camB*S*0.07)%H+H)%H, tw=0.5+0.5*Math.sin(time*2+i*3.1); ctx.globalAlpha=aStar*(0.25+0.75*tw); sparkle(ctx,x,y,3+hash(i+9)*3.5); }
     ctx.globalAlpha=aStar; ctx.drawImage(BG.moon,W*0.8-BG.moonR-4,H*0.16-BG.moonR-4,BG.moonR*2+8,BG.moonR*2+8);
     if(aPlanet>0){ ctx.globalAlpha=aPlanet; const pw=BG.planetR*3.4, ph=BG.planetR*2.4, py=H*0.42+((camB*S*0.02)%(H*0.2)); ctx.drawImage(BG.planet,W*0.2-pw/2,py-ph/2,pw,ph); }
     ctx.globalAlpha=1; }
-  if(aSun>0){ ctx.globalAlpha=aSun; const sy=H*0.74+(m-500)*0.2, mm=Math.min(W,H), rg=ctx.createRadialGradient(W*0.7,sy,0,W*0.7,sy,mm*0.55); rg.addColorStop(0,'rgba(255,240,170,.95)'); rg.addColorStop(0.2,'rgba(255,200,120,.55)'); rg.addColorStop(1,'rgba(255,170,100,0)'); ctx.fillStyle=rg; ctx.fillRect(0,0,W,H);
+  if(aSun>0){ ctx.globalAlpha=aSun; const sy=H*0.74+(m-500)*0.2, mm=Math.min(W,H); ctx.drawImage(BG.sun,W*0.7-BG.sunR,sy-BG.sunR,BG.sunR*2,BG.sunR*2);
     ctx.fillStyle='#FFF1B8'; ctx.beginPath(); ctx.arc(W*0.7,sy,mm*0.07,0,TAU); ctx.fill(); ctx.strokeStyle='rgba(46,38,32,.5)'; ctx.lineWidth=2.2; ctx.stroke();
     ctx.drawImage(BG.cityFar,0,(m-450)*0.1,W,H); ctx.drawImage(BG.cityNear,0,(m-450)*0.16,W,H); ctx.globalAlpha=1; }
   if(aCloud>0){ for(let i=0,nc=L.lite?5:9;i<nc;i++){ const sc=0.7+hash(i+5)*0.9, cw=(70+hash(i)*70)*sc*(S/400+0.6)*0.6, per=W+cw*2;
@@ -7040,6 +7174,7 @@ function drawPowIcon(g,kind){
   else { g.beginPath(); g.arc(0,0,10,0,TAU); g.strokeStyle=HI; g.lineWidth=1.7; g.stroke(); g.fillStyle='rgba(155,209,232,.55)'; g.fill(); g.strokeStyle='rgba(255,253,246,.95)'; g.lineWidth=2; g.beginPath(); g.arc(0,0,6.6,3.6,4.8); g.stroke(); }
   g.restore();
 }
+let shG=null, shR=0; // shield bubble gradient, rebuilt only when the board size changes
 function drawLulu(time,wx){
   const k=LH*S/360, st=clamp(lulu.vy/1.6,0,1)*0.12*(state==='play'?1:0), sq=squash;
   const sx=(1-st*0.6+sq*0.5)*k, sy=(1+st-sq)*k, x=X(lulu.x+wx), y=Y(lulu.y), dead=state==='dead'||state==='over';
@@ -7053,7 +7188,7 @@ function drawLulu(time,wx){
   ctx.restore();
   if(ride&&ride.kind==='balloon'&&!dead){ const fl=ride.t<0.7&&Math.sin(time*30)>0; if(!fl) drawBalloon(x+Math.sin(time*3)*4,y-LH*S-0.12*S,0.055*S,Math.sin(time*3)*0.12); }
   if(shield>0&&!dead){ const r=LH*S*0.72, wob=1+0.03*Math.sin(time*5), fl=shield<2&&Math.sin(time*20)>0; if(!fl){ ctx.save(); ctx.translate(x,y-cyo); ctx.scale(wob,1/wob);
-    const bg=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.2,0,0,r); bg.addColorStop(0,'rgba(200,235,255,.06)'); bg.addColorStop(0.8,'rgba(155,209,232,.22)'); bg.addColorStop(1,'rgba(155,209,232,.5)'); ctx.fillStyle=bg; ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill();
+    if(!shG||shR!==r){ shR=r; shG=ctx.createRadialGradient(-r*0.3,-r*0.3,r*0.2,0,0,r); shG.addColorStop(0,'rgba(200,235,255,.06)'); shG.addColorStop(0.8,'rgba(155,209,232,.22)'); shG.addColorStop(1,'rgba(155,209,232,.5)'); } ctx.fillStyle=shG; ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.fill();
     ctx.strokeStyle='rgba(46,38,32,.85)'; ctx.lineWidth=OLW; ctx.beginPath(); ctx.arc(0,0,r,0,TAU); ctx.stroke(); ctx.strokeStyle='rgba(255,253,246,.95)'; ctx.lineWidth=OLW*1.1; ctx.lineCap='round'; ctx.beginPath(); ctx.arc(0,0,r*0.8,3.6,4.7); ctx.stroke(); ctx.restore(); } }
 }
 function drawRings(){
@@ -7091,7 +7226,8 @@ function render(time){
 }
 function drawPowIconAt(kind){ drawPowIcon(ctx,kind); }
 
-window.LuluHop={best:()=>stats.best,start,checkFair,box:()=>fbox,rollBox:hopFbRoll,
+window.LuluHop={best:()=>stats.best,start,checkFair,simBot,simHuman,
+  genCost:maxM=>{ const st=newGen(0), out={plats:[],picks:[],enemies:[]}, ts=[]; while(st.y<maxM/10){ const t0=performance.now(); gen(st,st.y+0.01,out,1); ts.push(performance.now()-t0); } ts.sort((a,b)=>a-b); return {n:ts.length,avg:ts.reduce((a,b)=>a+b,0)/ts.length,p99:ts[Math.floor(ts.length*0.99)],max:ts[ts.length-1]}; }, // per-pillow generation time (ms)box:()=>fbox,rollBox:hopFbRoll,
   sample:maxM=>{ const st=newGen(0),out={plats:[],picks:[],enemies:[]}; gen(st,maxM/10+1,out); return out; },
   debug:()=>({state,deadKind,lulu,maxY,camB,bonus,ride,pw,shield,bootsLeft,score:score(),ctlMode,VH,S,paused,barkCd,rings:rings&&rings.length,
     die:k=>{ if(state==='ready') begin(); die(k||'fall'); if((k||'fall')==='fall') lulu.y=camB-1; },
