@@ -457,7 +457,7 @@ table.card9 .blank{opacity:.3}
   background:radial-gradient(circle at 20% 90%,#BACB78 0 14%,transparent 15%),radial-gradient(circle at 86% 80%,#BACB78 0 10%,transparent 11%),var(--yard)}
 .wd-rug{position:absolute;left:50%;bottom:3%;width:78%;height:15%;transform:translateX(-50%);border-radius:50%;border:var(--ol) solid var(--ink);background:#FFF1E2;box-sizing:border-box}
 .wd-rug::after{content:"";position:absolute;left:50%;top:50%;width:62%;height:56%;transform:translate(-50%,-50%);border-radius:50%;background:var(--pink-l);opacity:.75}
-.wd-photo canvas{position:absolute;inset:0;display:block;width:100%;height:100%}
+.wd-photo canvas{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:contain;object-position:50% 100%} /* never stretch Lulu when the photo box is taller or wider than her canvas */
 .wd-side{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:8px}
 .wd-cap{font:800 13px/1.3 var(--body);color:var(--cream);background:var(--ink);padding:8px 12px;border-radius:14px;min-height:3.9em;overflow:hidden;box-sizing:content-box}
 .wd-cap b{font:900 15px var(--body)}
@@ -4748,15 +4748,32 @@ const gm=(()=>{
 //   lulu.heal.log / lulu.heal.guard (sessionStorage only: rotation auto-heal), lulu.vpgood.v1 (legacy, removed on load),
 //   luluZoom* (removed game, scrubbed on load). Everything else the app writes is listed here. ----
 const SAVE_KEYS=['poodleFetchBest','poodleFetchMute','poodleFetchMusic','luluLang','luluBattery','luluWardrobe','luluDaily','luluFound','luluAch','luluAchCounters','luluAchRetro','luluDropStats','luluHopStats','luluHopCtl','luluGolfStats','lulu.yardHint'];
+// The file is sealed so it can't be casually edited: the data is scrambled (not readable JSON) and signed with a keyed hash.
+// A changed byte makes the signature fail and the import is refused. (Anyone who reads this code could still forge one: it deters, it can't truly lock.)
+const SAVE_SALT='lulu~apricot~0313~fluff';
+const svHash=(str,seed)=>{ let h1=0xdeadbeef^seed, h2=0x41c6ce57^seed; for(let i=0;i<str.length;i++){ const c=str.charCodeAt(i); h1=Math.imul(h1^c,2654435761); h2=Math.imul(h2^c,1597334677); }
+  h1=Math.imul(h1^(h1>>>16),2246822507)^Math.imul(h2^(h2>>>13),3266489909); h2=Math.imul(h2^(h2>>>16),2246822507)^Math.imul(h1^(h1>>>13),3266489909);
+  return (h2>>>0).toString(16).padStart(8,'0')+(h1>>>0).toString(16).padStart(8,'0'); };
+const svSign=(ex,d)=>svHash(SAVE_SALT+'|'+ex+'|'+d,7)+svHash(d+'|'+ex+'|'+SAVE_SALT,13);
+const svXor=(bytes,ex)=>{ let x=(parseInt(svHash(SAVE_SALT+ex,3).slice(0,8),16)|1)>>>0; const out=new Uint8Array(bytes.length);
+  for(let i=0;i<bytes.length;i++){ x^=x<<13; x>>>=0; x^=x>>>17; x^=x<<5; x>>>=0; out[i]=bytes[i]^(x&255); } return out; };
+const svB64=u=>{ let s=''; for(let i=0;i<u.length;i+=0x8000) s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000)); return btoa(s); };
+const svUnB64=b=>{ const s=atob(b), u=new Uint8Array(s.length); for(let i=0;i<s.length;i++) u[i]=s.charCodeAt(i); return u; };
 const SaveIO={
   keys:SAVE_KEYS,
-  build(st,now){ st=st||localStorage; const data={}; for(const k of SAVE_KEYS){ let v=null; try{ v=st.getItem(k); }catch(e){} if(typeof v==='string') data[k]=v; } return {app:'lulus-world',v:1,exported:(now||new Date()).toISOString(),data}; },
+  build(st,now){ st=st||localStorage; const data={}; for(const k of SAVE_KEYS){ let v=null; try{ v=st.getItem(k); }catch(e){} if(typeof v==='string') data[k]=v; } return {app:'lulus-world',v:2,exported:(now||new Date()).toISOString(),data}; },
+  // the text that goes in the file (synchronous, so iOS keeps the tap gesture for the share sheet)
+  pack(st,now){ const b=SaveIO.build(st,now), d=svB64(svXor(new TextEncoder().encode(JSON.stringify(b.data)),b.exported));
+    return JSON.stringify({app:'lulus-world',v:2,exported:b.exported,d,s:svSign(b.exported,d)}); },
   fileName(now){ const d=now||new Date(), p=n=>String(n).padStart(2,'0'); return 'lulus-world-save-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json'; },
-  // returns {ok:true,data,exported} (data = only known keys, string values) or {ok:false}
+  // returns {ok:true,data,exported} (data = only known keys, string values) or {ok:false}. Unsealed or edited files are refused.
   parse(text){ let o; try{ o=JSON.parse(text); }catch(e){ return {ok:false}; }
-    if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='lulus-world'||typeof o.v!=='number'||!isFinite(o.v)||o.v>1||!o.data||typeof o.data!=='object'||Array.isArray(o.data)) return {ok:false};
-    const data={}; let n=0; for(const k of Object.keys(o.data)){ const v=o.data[k]; if(typeof v!=='string') return {ok:false}; if(v.length>2e6) return {ok:false}; if(SAVE_KEYS.indexOf(k)>=0){ data[k]=v; n++; } }
-    if(!n) return {ok:false}; return {ok:true,data,exported:typeof o.exported==='string'?o.exported:''}; },
+    if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='lulus-world'||o.v!==2||typeof o.exported!=='string'||typeof o.d!=='string'||typeof o.s!=='string') return {ok:false};
+    if(o.d.length>8e6||svSign(o.exported,o.d)!==o.s) return {ok:false};
+    let raw; try{ raw=JSON.parse(new TextDecoder().decode(svXor(svUnB64(o.d),o.exported))); }catch(e){ return {ok:false}; }
+    if(!raw||typeof raw!=='object'||Array.isArray(raw)) return {ok:false};
+    const data={}; let n=0; for(const k of Object.keys(raw)){ const v=raw[k]; if(typeof v!=='string') return {ok:false}; if(v.length>2e6) return {ok:false}; if(SAVE_KEYS.indexOf(k)>=0){ data[k]=v; n++; } }
+    if(!n) return {ok:false}; return {ok:true,data,exported:o.exported}; },
   apply(data,st){ st=st||localStorage; for(const k of SAVE_KEYS) st.removeItem(k); for(const k of Object.keys(data)) st.setItem(k,data[k]); }
 };
 window.SaveIO=SaveIO;
@@ -4792,7 +4809,7 @@ const setw=(()=>{
   $('setUpdate').addEventListener('click',()=>{ sfx.click(); forceUpdate(); });
   function cfClose(){ cf=null; $('saveConfirm').hidden=true; try{ $('setImport').focus({preventScroll:true}); }catch(e){} }
   function doExport(){ // everything here is synchronous: navigator.share must run inside the tap's user gesture
-    sfx.click(); let file; try{ const now=new Date(); file=new File([JSON.stringify(SaveIO.build(null,now))],SaveIO.fileName(now),{type:'application/json'}); }catch(e){ toast(_t('save.bad.toast')); return; }
+    sfx.click(); let file; try{ const now=new Date(); file=new File([SaveIO.pack(null,now)],SaveIO.fileName(now),{type:'application/json'}); }catch(e){ toast(_t('save.bad.toast')); return; }
     const done=()=>toast(_t('save.ok.toast'));
     if(navigator.canShare&&navigator.canShare({files:[file]})){
       navigator.share({files:[file],title:'Lulu\'s World save'}).then(done,err=>{ if(err&&err.name==='AbortError') return; download(file,done); });
