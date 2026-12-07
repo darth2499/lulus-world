@@ -62,8 +62,6 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .ik-chk{appearance:none;-webkit-appearance:none;flex:none;width:30px;height:30px;margin:0;border:var(--ol) solid var(--ink);border-radius:9px;background:var(--cream);box-shadow:0 2px 0 var(--ink);cursor:pointer;display:grid;place-items:center}
 .ik-chk:checked{background:var(--lav) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M5 12.500l4.500 4.500L19 7' fill='none' stroke='%232E2620' stroke-width='3.400' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/20px no-repeat}
 .ik-sel{appearance:none;-webkit-appearance:none;font:900 15px var(--body);color:var(--ink);background:var(--cream) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M6 9l6 6 6-6' fill='none' stroke='%232E2620' stroke-width='3.200' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") right 8px center/16px no-repeat;border:var(--ol) solid var(--ink);border-radius:12px;box-shadow:0 2px 0 var(--ink);padding:7px 30px 7px 12px;min-height:42px;max-width:160px;cursor:pointer}
-.ik-heart path{fill:var(--paper);stroke:var(--ink);stroke-width:1.700;stroke-linejoin:round}
-.ik-heart.got path{fill:var(--pink)}
 /* ----- game chrome: HUD, bottom bar, hints ----- */
 #game,#drop,#hop,#golf{width:100%;height:100%}
 #game{position:absolute;inset:0;display:block;touch-action:none;cursor:grab}
@@ -301,7 +299,6 @@ table.card9 .blank{opacity:.3}
 .ach-lbl{font:900 10px/1.2 var(--body);letter-spacing:.12em;text-transform:uppercase;color:var(--lav-d)}
 .ach-nm{font:900 18px/1.15 var(--body)}
 .ach-ds{font:800 13px/1.3 var(--body);opacity:.75}
-.bk-badge{position:absolute;top:-4px;right:-4px;min-width:17px;height:17px;padding:0 4px;box-sizing:border-box;border-radius:9px;background:var(--pink);color:var(--ink);border:2px solid var(--ink);font:900 10px/13px var(--body);text-align:center;font-variant-numeric:tabular-nums}
 /* scrapbook: a cream paper spread on a lavender cloth cover */
 #book{position:fixed;inset:0;z-index:900;display:flex;flex-direction:column;color:var(--ink);overflow:hidden;
   padding:calc(var(--sat) + 8px) max(10px,var(--sar)) calc(var(--sab) + 8px) max(10px,var(--sal));
@@ -591,13 +588,11 @@ table.card9 .blank{opacity:.3}
 .y-tt{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .y-orn{flex:none;display:block;line-height:0}.y-orn:empty{display:none}.y-orn svg{width:22px;height:22px;display:block}
 #yDeco .tw{animation:ytw 2.6s ease-in-out infinite}
-#yDeco .wv{transform-box:fill-box;animation:ywv 2.9s ease-in-out infinite}
 #yDeco .sw{transform-box:fill-box;transform-origin:50% 0;animation:ysw 3.4s ease-in-out infinite}
 #yDeco .hs{opacity:0;transition:opacity .8s}
 #yard[data-tod="morning"] #yDeco .hs{opacity:1}
 #yard.lite #yDeco *{animation-play-state:paused}
 @keyframes ytw{0%,100%{opacity:1}50%{opacity:.28}}
-@keyframes ywv{0%,100%{transform:rotate(-4deg) skewY(-4deg)}50%{transform:rotate(4deg) skewY(4deg)}}
 @keyframes ysw{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(6deg)}}
 @media (prefers-reduced-motion:reduce){#yDeco *{animation:none!important}}
 .y-badge{position:absolute;top:-8px;right:-8px;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:10px;background:#E2557A;color:#2E2620;border:2px solid #2E2620;font:900 11px/16px var(--body);text-align:center;font-variant-numeric:tabular-nums}
@@ -966,7 +961,6 @@ const I18N={en:{
   "drop.intro":"Swipe across a rope to cut it. Grab all three hearts on the way down if you can.",
   "drop.hearts.aria":"Hearts collected","drop.making":"Making a new level…","drop.level":"Level {n}","drop.hint":"Swipe across a rope to cut it",
   "drop.diff.easy":"Easy","drop.diff.medium":"Medium","drop.diff.hard":"Hard",
-  "drop.blurb.easy":"A few ropes, a spike bar, maybe a grab ring.","drop.blurb.medium":"Grab rings, more spikes and tight timing.","drop.blurb.hard":"Three ropes, two grab rings, a field of spikes.",
   "drop.card.sub":"{blurb} {n} hearts so far.",
   "drop.res.perfect":"Perfect!","drop.res.yum":"Yum!","drop.res.crunch":"Crunch!","drop.res.missed":"Missed",
   "drop.res.perfect.text":"Every heart and the treat. Good pup, Lulu!","drop.res.won.text":"Lulu got the treat with {n} of 3 hearts.",
@@ -1113,9 +1107,6 @@ I18N.ja={
   "drop.diff.easy":"かんたん",
   "drop.diff.medium":"ふつう",
   "drop.diff.hard":"むずかしい",
-  "drop.blurb.easy":"ロープは\u200b少なめ、\u200bトゲのバー、\u200bときどき\u200bつかまりリング。",
-  "drop.blurb.medium":"つかまりリングと\u200bトゲが\u200bいっぱい。\u200bタイミングが\u200b大事。",
-  "drop.blurb.hard":"ロープ3本、\u200bリング2つ、\u200bトゲだらけ。",
   "drop.card.sub":"{blurb}\u200b集めたハート\u200b{n}個。",
   "drop.res.perfect":"パーフェクト！",
   "drop.res.yum":"おいしい！",
@@ -3415,7 +3406,7 @@ const ach=(()=>{
     card.querySelector('.ach-ds').textContent=it.summary?_t('ach.tapbook'):it.d.desc;
     card.setAttribute('aria-label',it.summary?_t(it.n===1?'ach.aria.summary.one':'ach.aria.summary.many',{n:it.n}):_t('ach.aria',{name:it.d.name,desc:it.d.desc}));
     void card.offsetWidth; card.classList.add('show');
-    api.dbg.shown.push(it.summary?'(summary)':it.id);
+    api.dbg.shown.push(it.summary?'(summary)':it.id); if(api.dbg.shown.length>40) api.dbg.shown.shift();
     sound(songUntil<performance.now());
     hideT=setTimeout(hide,3500);
   }
@@ -4693,6 +4684,7 @@ function showMenu(screen){
   if(window.LuluHop) $('homeHopBest').textContent=window.LuluHop.best();
   if(window.LuluGolf){ window.LuluGolf.homeBest(); if(screen==='golf') window.LuluGolf.buildScreen(); }
   ach.refreshHome(); setAmbience(); if(window.__yard) __yard.show();
+  if(screen==='home'&&window.__dailyTry) window.__dailyTry();
 }
 $('roomsBtn').addEventListener('click',()=>{ sfx.click(); gm.open('fetch'); });
 $('pickFetch').addEventListener('click',()=>{ sfx.click(); showMenu('fetch'); });
@@ -4843,14 +4835,14 @@ const yard=(()=>{
 const INK='#2E2620', CREAM='#FFFDF6';
 const E={
   en:{
-    "yard.best":"Best {n}","yard.go.aria":"Play {game}","yard.tile.fetch":"Fetch","yard.tile.drop":"Treat Drop","yard.tile.hop":"Pillow Hop","yard.tile.golf":"Paw Putt","yard.pill.boxes":"Boxes ×{n}","yard.pill.boxes.aria":"Mystery boxes: {n}","yard.pill.ach.aria":"Achievements: {n} of {total}","yard.pill.items.aria":"Outfit items: {n} of {total}",
+    "yard.go.aria":"Play {game}","yard.tile.fetch":"Fetch","yard.tile.drop":"Treat Drop","yard.tile.hop":"Pillow Hop","yard.tile.golf":"Paw Putt","yard.pill.boxes":"Boxes ×{n}","yard.pill.boxes.aria":"Mystery boxes: {n}","yard.pill.ach.aria":"Achievements: {n} of {total}","yard.pill.items.aria":"Outfit items: {n} of {total}",
     "yard.say.wander":"Lulu is exploring the yard","yard.say.sit":"Lulu is sitting in the sun","yard.say.sit.night":"Lulu is gazing at the stars","yard.say.sit.rain":"Lulu is listening to the rain",
     "yard.say.sniff.flower":"Lulu is sniffing a flower","yard.say.sniff.pumpkin":"Lulu is sniffing a pumpkin","yard.say.sniff.snowman":"Lulu is sniffing the snowman",
     "yard.say.nap":"Lulu is napping by her bed","yard.say.chase.leaf":"Lulu is chasing a leaf","yard.say.chase.petal":"Lulu is chasing a petal","yard.say.chase.snow":"Lulu is chasing a snowflake",
     "yard.say.go":"Off to play {game}!","yard.say.hi":"Lulu says hi!","yard.go.aria.best":"Play {game}, best {n}","yard.hint":"Tap the ball, jar, bed or flag to play!",
     "yard.toy.aria":"Capy Burger","yard.say.cbe.door":"Lulu opens the door…","yard.say.cbe.found":"Lulu found her Capy Burger!","yard.say.cbe.trot":"Lulu parades her Capy Burger around","yard.say.cbe.toss":"Toss and catch!","yard.say.cbe.pounce":"Lulu pounces on her Capy Burger","yard.say.cbe.roll":"Lulu rolls around with it","yard.say.cbe.shake":"Shake, shake, squeak!","yard.say.cbe.drop":"Lulu leaves it on the lawn","yard.say.cbe.sniff":"Lulu is sniffing her Capy Burger","yard.say.cbe.carry":"Lulu carries her Capy Burger","yard.say.cbe.nap":"Lulu naps with her Capy Burger","yard.say.cbe.run":"Lulu runs to her Capy Burger!"},
   ja:{
-    "yard.best":"ベスト{n}","yard.go.aria":"{game}であそぶ","yard.tile.fetch":"とってこい","yard.tile.drop":"おやつドロップ","yard.tile.hop":"まくらジャンプ","yard.tile.golf":"わんわんゴルフ","yard.pill.boxes":"ボックス×{n}","yard.pill.boxes.aria":"ミステリーボックス：{n}個","yard.pill.ach.aria":"実績：{total}個中{n}個","yard.pill.items.aria":"アイテム：{total}個中{n}個",
+    "yard.go.aria":"{game}であそぶ","yard.tile.fetch":"とってこい","yard.tile.drop":"おやつドロップ","yard.tile.hop":"まくらジャンプ","yard.tile.golf":"わんわんゴルフ","yard.pill.boxes":"ボックス×{n}","yard.pill.boxes.aria":"ミステリーボックス：{n}個","yard.pill.ach.aria":"実績：{total}個中{n}個","yard.pill.items.aria":"アイテム：{total}個中{n}個",
     "yard.say.wander":"ルル、お庭を探検中","yard.say.sit":"ルル、ひなたぼっこ中","yard.say.sit.night":"ルル、お星さまをながめてるよ","yard.say.sit.rain":"ルル、雨の音に耳をすませてるよ",
     "yard.say.sniff.flower":"ルル、お花をくんくん中","yard.say.sniff.pumpkin":"ルル、かぼちゃをくんくん中","yard.say.sniff.snowman":"ルル、雪だるまをくんくん中",
     "yard.say.nap":"ルル、ベッドでおひるね中","yard.say.chase.leaf":"ルル、落ち葉を追いかけてるよ","yard.say.chase.petal":"ルル、花びらを追いかけてるよ","yard.say.chase.snow":"ルル、雪を追いかけてるよ",
@@ -5593,7 +5585,7 @@ Loop.kick();
 (()=>{
   let card=null, lastDay='', lastFocus=null;
   const free=()=>{ const q=id=>document.getElementById(id); const hid=id=>{ const e=q(id); return !e||e.hidden; };
-    return mode==='menu'&&!$('menu').hidden&&!$('homeScreen').hidden&&hid('book')&&hid('box')&&hid('ward')&&hid('gmenu')&&hid('settings')&&!(q('toast')&&q('toast').classList.contains('show')); };
+    return mode==='menu'&&!$('menu').hidden&&!$('homeScreen').hidden&&!$('menu').classList.contains('pickmode')&&hid('book')&&hid('box')&&hid('ward')&&hid('gmenu')&&hid('settings')&&!(q('toast')&&q('toast').classList.contains('show')); };
   function close(){ if(!card) return; card.hidden=true; removeEventListener('keydown',onKey,true); try{ if(lastFocus&&lastFocus.focus) lastFocus.focus({preventScroll:true}); }catch(e){} }
   function onKey(e){ if(e.key==='Escape'){ e.preventDefault(); e.stopPropagation(); sfx.click(); close(); }
     else if(e.key==='Tab'){ e.stopPropagation(); const f=[...card.querySelectorAll('button')]; const i=f.indexOf(document.activeElement); if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i===f.length-1||i<0)){ e.preventDefault(); f[0].focus(); } } }
@@ -5606,10 +5598,13 @@ Loop.kick();
       card.querySelector('#dailyGo').addEventListener('click',()=>{ sfx.click(); audio(); close(); mbox.open(()=>{ showMenu('home'); }); }); }
     card.querySelector('#dailyN').textContent=n>1?_t('daily.many',{n}):''; card.querySelector('#dailyN').hidden=n<2;
     lastFocus=document.activeElement; card.hidden=false; addEventListener('keydown',onKey,true); try{ card.querySelector('#dailyGo').focus({preventScroll:true}); }catch(e){} }
-  function tryShow(left){ if(card&&!card.hidden) return; if(free()) show(); else if(left>0) setTimeout(()=>tryShow(left-1),700); }
+  let retryT=0;
+  function tryShow(left){ clearTimeout(retryT); retryT=0; if(card&&!card.hidden) return; if(free()) show(); else if(left>0) retryT=setTimeout(()=>tryShow(left-1),700); }
+  // never missed: showMenu('home') (back from a picker or a game) asks again; show() itself does nothing when there is no box or it was already offered today
+  window.__dailyTry=()=>{ if(dayStr()!==lastDay) tryShow(6); };
   const start=()=>setTimeout(()=>tryShow(6),900);
   if(document.readyState==='complete') start(); else addEventListener('load',start);
-  document.addEventListener('visibilitychange',()=>{ if(document.hidden||dayStr()===lastDay) return; if(free()) show(); });
+  document.addEventListener('visibilitychange',()=>{ if(document.hidden||dayStr()===lastDay) return; tryShow(6); });
 })();
 // one-time retro unlock of what saved stats already prove, shortly after the menu has painted
 { const boot=()=>setTimeout(()=>{ ach.retro(); ach.holidayCheck(); },500); if(document.readyState==='complete') boot(); else addEventListener('load',boot); }
