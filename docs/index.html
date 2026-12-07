@@ -106,7 +106,7 @@ html,body{height:100%;margin:0;overflow:hidden;overscroll-behavior:none;backgrou
 .lives svg{width:22px;height:21px}.lives svg path{fill:var(--paper);opacity:.55}.lives svg.got path{fill:#F2A65A;opacity:1}
 #resultText{white-space:pre-line}
 #dropLabel{font:900 17px/1.1 var(--body)}
-#result,#hopResult,#gmenu,#settings,#daily{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--scrim);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:0 max(16px,var(--sar)) 0 max(16px,var(--sal))}
+#result,#hopResult,#gmenu,#settings,#saveConfirm,#daily{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:var(--scrim);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);padding:0 max(16px,var(--sar)) 0 max(16px,var(--sal))}
 .card{padding:20px 24px;display:grid;gap:12px;justify-items:center;width:min(100%,320px);max-height:calc(100% - 24px);overflow-y:auto;text-align:center}
 .card h2{margin:0;font:900 32px/1.05 var(--body);color:var(--ink);text-wrap:balance}
 .card p{margin:0;font:800 15px/1.4 var(--body);opacity:.78}
@@ -173,7 +173,14 @@ html:lang(ja) .pk-sub{letter-spacing:.06em;text-transform:none}
 #settings{z-index:250;touch-action:none;overscroll-behavior:contain}
 #settings .card{width:min(100%,350px);justify-items:stretch;gap:10px;text-align:left;touch-action:pan-y;overscroll-behavior:contain}
 #settings h2{font-size:26px;line-height:1.1;justify-self:center;text-align:center}
-#settings .ik-btn{min-height:46px}
+#settings .ik-btn,#saveConfirm .ik-btn{min-height:46px}
+#saveConfirm{z-index:260;touch-action:none}
+#saveConfirm .card{width:min(100%,330px);justify-items:stretch;gap:12px;text-align:center;grid-template-columns:1fr 1fr}
+#saveConfirm h2{grid-column:1/-1;font-size:24px;line-height:1.1}
+#saveConfirm p{grid-column:1/-1;margin:0;font:800 15px/1.4 var(--body)}
+.set-row.sav{grid-template-columns:1fr 1fr;gap:6px 8px;padding-bottom:8px}
+.set-row.sav .set-lbl{grid-column:1/-1}
+.set-row.sav .ik-btn{padding:8px 6px}
 .set-list{display:grid;gap:4px}
 .set-row{display:grid;grid-template-columns:1fr auto;align-items:center;gap:1px 12px;min-height:50px;padding:4px 2px;margin:0;font:900 15px/1.25 var(--body);border-bottom:2px dashed var(--ink-15)}
 .set-row:last-child{border-bottom:0}
@@ -728,9 +735,18 @@ html:lang(ja) #yard .y-tile{font-size:12px;letter-spacing:-.02em}
       <div class="set-row"><span class="set-lbl" id="setSoundL" data-i18n="settings.sound">Sound effects</span><button class="ik-sw set-tg" id="setSound" type="button" role="switch" aria-pressed="true" aria-labelledby="setSoundL"><span class="sw-on" data-i18n="settings.on">On</span><span class="sw-off" data-i18n="settings.off">Off</span></button></div>
       <label class="set-row"><span class="set-lbl" data-i18n="settings.battery">Battery saver</span><input class="ik-chk set-chk" id="setBattery" type="checkbox"><small data-i18n="settings.battery.desc">Draws at 60 fps with fewer effects and a lower resolution.</small></label>
       <label class="set-row"><span class="set-lbl" data-i18n="settings.lang">Language</span><select class="ik-sel set-sel" id="setLang"><option value="en" lang="en">English</option><option value="ja" lang="ja">日本語</option></select></label>
+      <div class="set-row sav"><span class="set-lbl" data-i18n="settings.save">Save data</span><button class="ik-btn btn" id="setExport" type="button" data-i18n="settings.export">Export save</button><button class="ik-btn btn" id="setImport" type="button" data-i18n="settings.import">Import save</button><small data-i18n="settings.save.desc">Back up your progress to a file, or restore it from one.</small><input type="file" id="setFile" accept="application/json,.json" hidden></div>
       <div class="set-row upd"><button class="ik-btn btn" id="setUpdate" type="button" data-i18n="settings.update">Check for updates</button><small id="setVer"></small></div>
     </div>
     <button class="ik-btn btn primary" id="setClose" type="button" data-i18n="settings.close">Close</button>
+  </div>
+</div>
+<div id="saveConfirm" hidden>
+  <div class="ik-card card" role="alertdialog" aria-modal="true" aria-labelledby="saveCfT" aria-describedby="saveCfX">
+    <h2 id="saveCfT" data-i18n="save.confirm.title">Import this save?</h2>
+    <p id="saveCfX"></p>
+    <button class="ik-btn btn" id="saveCfNo" type="button" data-i18n="save.confirm.no">Cancel</button>
+    <button class="ik-btn btn primary" id="saveCfYes" type="button" data-i18n="save.confirm.yes">Import</button>
   </div>
 </div>
 <div id="hint" class="ik-bubble" hidden data-i18n="fetch.hint">Flick toward Lulu. Harder goes farther. Aim into the wind.</div>
@@ -939,6 +955,8 @@ const I18N={en:{
   // settings and game menu
   "settings.title":"Settings","settings.music":"Music","settings.sound":"Sound effects","settings.on":"On","settings.off":"Off",
   "settings.battery":"Battery saver","settings.battery.desc":"Draws at 60 fps with fewer effects and a lower resolution.",
+  "settings.save":"Save data","settings.export":"Export save","settings.import":"Import save","settings.save.desc":"Back up your progress to a file, or restore it from one.",
+  "save.ok.toast":"Save exported!","save.bad.toast":"That isn’t a Lulu’s World save file.","save.confirm.title":"Import this save?","save.confirm.text":"This replaces your current progress with the save exported on {date}. It can’t be undone.","save.confirm.date.unknown":"an unknown date","save.confirm.yes":"Import","save.confirm.no":"Cancel",
   "settings.lang":"Language","settings.update":"Check for updates","settings.close":"Close","settings.version":"Version {v}",
   "gm.paused":"{name} · Paused","gm.resume":"Resume","gm.book":"Lulu’s Scrapbook","gm.back":"Back to title",
   // Fetch the Ball
@@ -1052,6 +1070,17 @@ I18N.ja={
   "settings.battery":"省電力モード",
   "settings.battery.desc":"60fpsで\u200b描画し、\u200bエフェクトと\u200b解像度を\u200b抑えます。",
   "settings.lang":"言語",
+  "settings.save":"セーブデータ",
+  "settings.export":"書き出す",
+  "settings.import":"読み込む",
+  "settings.save.desc":"進行状況を\u200bファイルに\u200b保存したり、\u200bファイルから\u200b復元したり\u200bできます。",
+  "save.ok.toast":"セーブを書き出しました！",
+  "save.bad.toast":"ルルのせかいの\u200bセーブデータでは\u200bありません。",
+  "save.confirm.title":"読み込みますか？",
+  "save.confirm.text":"いまの進行状況は、\u200b{date}に\u200b書き出した\u200bセーブデータで\u200b置き換えられます。\u200b元には\u200b戻せません。",
+  "save.confirm.date.unknown":"日付不明",
+  "save.confirm.yes":"読み込む",
+  "save.confirm.no":"キャンセル",
   "settings.update":"更新を確認",
   "settings.close":"閉じる",
   "settings.version":"バージョン {v}",
@@ -1238,14 +1267,14 @@ I18N.ja={
   "ward.locked":"{rar}の\u200b{cat}。\u200b未入手。\u200bボックスを\u200b開けてね！",
   "ward.locked.hol":"{rar}の\u200b{cat}。\u200b入手条件：\u200b{hint}",
   "rar.holiday":"季節限定",
-  "ach.hol_newyear.name":"あけおめワンコ","ach.hol_newyear.desc":"元日（1月1日）に遊ぶ。",
-  "ach.hol_christmas.name":"メリークリスマス！","ach.hol_christmas.desc":"クリスマス（12月25日）に遊ぶ。",
-  "ach.hol_thanks.name":"感謝の気持ち","ach.hol_thanks.desc":"感謝祭（11月の第4木曜日）に遊ぶ。",
-  "ach.hol_halloween.name":"トリック・オア・トリート","ach.hol_halloween.desc":"ハロウィン（10月31日）に遊ぶ。",
-  "ach.hol_valentine.name":"大好きだワン","ach.hol_valentine.desc":"バレンタインデー（2月14日）に遊ぶ。",
+  "ach.hol_newyear.name":"あけおめワンコ","ach.hol_newyear.desc":"お正月の元日に遊ぶ。",
+  "ach.hol_christmas.name":"メリークリスマス！","ach.hol_christmas.desc":"クリスマスの日に遊ぶ。",
+  "ach.hol_thanks.name":"感謝の気持ち","ach.hol_thanks.desc":"感謝祭の日に遊ぶ。",
+  "ach.hol_halloween.name":"トリック・オア・トリート","ach.hol_halloween.desc":"ハロウィンの日に遊ぶ。",
+  "ach.hol_valentine.name":"大好きだワン","ach.hol_valentine.desc":"バレンタインデーに遊ぶ。",
   "ach.hol_easter.name":"たまごさがし名人","ach.hol_easter.desc":"イースター（復活祭の日曜日）に遊ぶ。",
-  "ach.hol_july4.name":"花火だワン！","ach.hol_july4.desc":"アメリカ独立記念日（7月4日）に遊ぶ。",
-  "ach.hol_bday.name":"ルル、お誕生日おめでとう！","ach.hol_bday.desc":"ルルのお誕生日（3月13日）に遊ぶ。",
+  "ach.hol_july4.name":"花火だワン！","ach.hol_july4.desc":"アメリカ独立記念日に遊ぶ。",
+  "ach.hol_bday.name":"ルル、お誕生日おめでとう！","ach.hol_bday.desc":"ルルのお誕生日に遊ぶ。",
   "item.clothes_happi_coat":"法被","item.ears_tsumami_flowers":"つまみ細工の髪飾り",
   "item.hat_santa_hat":"サンタ帽","item.clothes_red_knit_sweater":"赤いセーター",
   "item.hat_pilgrim_hat":"バックルハット","item.collar_autumn_leaf_bandana":"もみじ柄のバンダナ",
@@ -1723,7 +1752,7 @@ function setLang(l){ if(l!=='en'&&l!=='ja') return; LANG=l; try{ localStorage.se
 // ----- Japanese labels: one line, never broken; if a label doesn't fit its box, its font steps down (to 62%) until it does -----
 // Re-fitted when a label's text changes, when it is added or first shown (ResizeObserver), on rotation/resize and on a language change.
 const FIT_SEL=['.ik-btn','#roomName','#making','#golfMaking','.hud .label','#dropLabel','.y-tt','#yard .y-tile b','#yard .y-pill','.pk-title','.room>b','.room .best span','#golfStats',
-  '#setTitle','.set-lbl','.ik-sw span','#gmTitle','#resultTitle','#hopTitle','#hopBestText','#golfIntro','#golfBannerT','#golfBannerS','#golfPaper h3','#golfPaper .big','#golfPaper .prev','#golfPaper .newbest','#golfPaper th',
+  '#setTitle','#saveCfT','.set-lbl','.ik-sw span','#gmTitle','#resultTitle','#hopTitle','#hopBestText','#golfIntro','#golfBannerT','#golfBannerS','#golfPaper h3','#golfPaper .big','#golfPaper .prev','#golfPaper .newbest','#golfPaper th',
   '.bk-title','.bk-ch h3','.bk-cnt','.bk-all','.bk-pn','.bk-list b','.bk-tab .tl','.bk-list .dt','.bk-list .pr','.wd-title','.wd-count','.wd-tab small','.bx-skip','.bx-new','.bx-rar','.bx-nm','.bx-ct','.bx-card b','.bx-big b','.ach-lbl','.ach-nm'].join(',');
 const fitLabels=(()=>{
   const st=document.createElement('style'); st.textContent='html:lang(ja) :is('+FIT_SEL+'){white-space:nowrap;overflow-wrap:normal}'; document.head.appendChild(st);
@@ -3182,14 +3211,14 @@ const ach=(()=>{
       ['completionist','Completionist','Fill every single page.'],
       ['night_owl','Night Owl','Play a game between midnight and 4 am.'],
       ['early_bird','Early Bird','Play a game between 5 and 7 am.'],
-      ['hol_newyear','Akemashite!','Play on New Year’s Day (January 1).'],
-      ['hol_christmas','Jingle Paws','Play on Christmas Day (December 25).'],
-      ['hol_thanks','Grateful Pup','Play on Thanksgiving Day (the fourth Thursday of November).'],
-      ['hol_halloween','Trick or Treat','Play on Halloween (October 31).'],
-      ['hol_valentine','Puppy Love','Play on Valentine’s Day (February 14).'],
+      ['hol_newyear','Akemashite!','Play on New Year’s Day.'],
+      ['hol_christmas','Jingle Paws','Play on Christmas Day.'],
+      ['hol_thanks','Grateful Pup','Play on Thanksgiving Day.'],
+      ['hol_halloween','Trick or Treat','Play on Halloween.'],
+      ['hol_valentine','Puppy Love','Play on Valentine’s Day.'],
       ['hol_easter','Egg Hunter','Play on Easter Sunday.'],
-      ['hol_july4','Star-Spangled Pup','Play on the Fourth of July.'],
-      ['hol_bday','Happy Birthday, Lulu!','Play on Lulu’s birthday (March 13).'],
+      ['hol_july4','Star-Spangled Pup','Play on Independence Day.'],
+      ['hol_bday','Happy Birthday, Lulu!','Play on Lulu’s birthday.'],
       ['capy_door','Who’s At The Door?','Find Lulu’s Capy Burger.',{s:'Knock knock…'}]],
     fetch:[
       ['first_fetch','First Fetch','Catch your very first ball.'],
@@ -3915,7 +3944,7 @@ const wardrobe=(()=>{
     const hop=barking?Math.sin(u*Math.PI)*22:0, sq=barking&&u<0.15?0.05:0;
     cg.setTransform(1,0,0,1,0,0); cg.clearRect(0,0,cv.width,cv.height);
     cg.setTransform(K,0,0,K,PADX*K,PADT*K);
-    cg.fillStyle='rgba(90,50,15,.18)'; cg.beginPath(); cg.ellipse(150,358,104-hop*0.8,9-hop*0.15,0,0,TAU_); cg.fill();
+    // the rug (CSS .wd-rug) is the only thing under her feet: no extra shadow ellipse on top of it
     cg.translate(150,360-hop); cg.scale(1+sq,1-sq); cg.translate(-150,-360);
     drawLuluSaved(cg,{mood:barking?'catch':'happy',look:barking?0:Math.sin(time*0.8)*0.5,blink:!barking&&(time%3.7)<0.13,wag:Math.sin(time*(barking?24:11))});
   }
@@ -4456,8 +4485,8 @@ function drawTrail(){
 }
 function shadow(x,z,rx,a){
   const p=proj(x,0,z), w=rx*p.s, h=Math.max(1,w*CAM_H/z*0.9);
-  ctx.fillStyle=`rgba(46,38,32,${a*0.75})`; ctx.beginPath(); ctx.ellipse(p.x,p.y,w,h,0,0,TAU2); ctx.fill();
-  ctx.fillStyle=`rgba(46,38,32,${a*0.7})`; ctx.beginPath(); ctx.ellipse(p.x,p.y,w*0.6,h*0.6,0,0,TAU2); ctx.fill();
+  ctx.save(); ctx.translate(p.x,p.y); ctx.scale(1,h/w); const gr=ctx.createRadialGradient(0,0,0,0,0,w); gr.addColorStop(0,`rgba(46,38,32,${(a*0.8).toFixed(3)})`); gr.addColorStop(.6,`rgba(46,38,32,${(a*0.55).toFixed(3)})`); gr.addColorStop(1,'rgba(46,38,32,0)');
+  ctx.fillStyle=gr; ctx.beginPath(); ctx.arc(0,0,w,0,TAU2); ctx.fill(); ctx.restore();
 }
 const LKT={g:0};
 function drawTail(g,d,worn){
@@ -4729,8 +4758,24 @@ const gm=(()=>{
 // ---------- settings window: music, sound effects, battery saver, language, update check ----------
 // Sits above the game menu (z-index) and over the title screen. It does not touch the frame loop: opened from a game it is already paused by the menu,
 // opened from the title screen the portrait simply keeps animating.
+// ---- save export / import (all state is localStorage; works offline). Transient keys are NOT saved:
+//   lulu.heal.log / lulu.heal.guard (sessionStorage only: rotation auto-heal), lulu.vpgood.v1 (legacy, removed on load),
+//   luluZoom* (removed game, scrubbed on load). Everything else the app writes is listed here. ----
+const SAVE_KEYS=['poodleFetchBest','poodleFetchMute','poodleFetchMusic','luluLang','luluBattery','luluWardrobe','luluDaily','luluFound','luluAch','luluAchCounters','luluAchRetro','luluDropStats','luluHopStats','luluHopCtl','luluGolfStats','lulu.yardHint'];
+const SaveIO={
+  keys:SAVE_KEYS,
+  build(st,now){ st=st||localStorage; const data={}; for(const k of SAVE_KEYS){ let v=null; try{ v=st.getItem(k); }catch(e){} if(typeof v==='string') data[k]=v; } return {app:'lulus-world',v:1,exported:(now||new Date()).toISOString(),data}; },
+  fileName(now){ const d=now||new Date(), p=n=>String(n).padStart(2,'0'); return 'lulus-world-save-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json'; },
+  // returns {ok:true,data,exported} (data = only known keys, string values) or {ok:false}
+  parse(text){ let o; try{ o=JSON.parse(text); }catch(e){ return {ok:false}; }
+    if(!o||typeof o!=='object'||Array.isArray(o)||o.app!=='lulus-world'||typeof o.v!=='number'||!isFinite(o.v)||o.v>1||!o.data||typeof o.data!=='object'||Array.isArray(o.data)) return {ok:false};
+    const data={}; let n=0; for(const k of Object.keys(o.data)){ const v=o.data[k]; if(typeof v!=='string') return {ok:false}; if(v.length>2e6) return {ok:false}; if(SAVE_KEYS.indexOf(k)>=0){ data[k]=v; n++; } }
+    if(!n) return {ok:false}; return {ok:true,data,exported:typeof o.exported==='string'?o.exported:''}; },
+  apply(data,st){ st=st||localStorage; for(const k of SAVE_KEYS) st.removeItem(k); for(const k of Object.keys(data)) st.setItem(k,data[k]); }
+};
+window.SaveIO=SaveIO;
 const setw=(()=>{
-  const root=$('settings'); let isOpen=false, from=null, onClose=null;
+  const root=$('settings'); let isOpen=false, from=null, onClose=null, cf=null;
   function sync(){
     $('setMusic').setAttribute('aria-pressed',String(musicOn)); $('setSound').setAttribute('aria-pressed',String(!muted));
     $('setBattery').checked=lite; $('setLang').value=LANG; version();
@@ -4738,6 +4783,7 @@ const setw=(()=>{
   function version(){ const v=$('setVer'); v.textContent=''; try{ if(window.caches&&caches.keys) caches.keys().then(ks=>{ const k=ks.find(x=>x.indexOf('lulus-fetch-')===0); if(k) v.textContent=_t('settings.version',{v:k.slice(12)}); }).catch(()=>{}); }catch(e){} }
   function onKey(e){
     e.stopPropagation(); // modal: no key reaches the game menu or the game underneath
+    if(cf){ if(e.key==='Escape'){ e.preventDefault(); sfx.click(); cfClose(); } else if(e.key==='Tab'){ e.preventDefault(); const f=[$('saveCfNo'),$('saveCfYes')], i=f.indexOf(document.activeElement); f[(i+(e.shiftKey?-1:1)+2)%2].focus(); } return; }
     if(e.key==='Escape'){ e.preventDefault(); sfx.click(); close(); }
     else if(e.key==='Tab'){ const f=[...root.querySelectorAll('button,input,select')].filter(b=>!b.disabled&&b.offsetParent); if(!f.length) return; const i=f.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus(); } else if(!e.shiftKey&&(i===f.length-1||i<0)){ e.preventDefault(); f[0].focus(); } }
@@ -4758,6 +4804,24 @@ const setw=(()=>{
   $('setBattery').addEventListener('change',e=>{ sfx.click(); setLite(e.target.checked); });
   $('setLang').addEventListener('change',e=>{ sfx.click(); setLang(e.target.value); version(); });
   $('setUpdate').addEventListener('click',()=>{ sfx.click(); forceUpdate(); });
+  function cfClose(){ cf=null; $('saveConfirm').hidden=true; try{ $('setImport').focus({preventScroll:true}); }catch(e){} }
+  function doExport(){ // everything here is synchronous: navigator.share must run inside the tap's user gesture
+    sfx.click(); let file; try{ const now=new Date(); file=new File([JSON.stringify(SaveIO.build(null,now))],SaveIO.fileName(now),{type:'application/json'}); }catch(e){ toast(_t('save.bad.toast')); return; }
+    const done=()=>toast(_t('save.ok.toast'));
+    if(navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file],title:'Lulu\'s World save'}).then(done,err=>{ if(err&&err.name==='AbortError') return; download(file,done); });
+    } else download(file,done);
+  }
+  function download(file,done){ try{ const u=URL.createObjectURL(file), a=document.createElement('a'); a.href=u; a.download=file.name; a.style.display='none'; document.body.appendChild(a); a.click(); setTimeout(()=>{ a.remove(); URL.revokeObjectURL(u); },1500); done(); }catch(e){ toast(_t('save.bad.toast')); } }
+  function dateText(iso){ const d=new Date(iso); if(!iso||isNaN(d)) return _t('save.confirm.date.unknown'); try{ return d.toLocaleDateString(LANG==='ja'?'ja-JP':'en-US',{year:'numeric',month:'long',day:'numeric'}); }catch(e){ return iso.slice(0,10); } }
+  function askImport(r){ cf=r; $('saveCfX').textContent=_t('save.confirm.text',{date:dateText(r.exported)}); $('saveConfirm').hidden=false; try{ $('saveCfNo').focus({preventScroll:true}); }catch(e){} }
+  $('setExport').addEventListener('click',doExport);
+  $('setImport').addEventListener('click',()=>{ sfx.click(); const f=$('setFile'); f.value=''; f.click(); });
+  $('setFile').addEventListener('change',e=>{ const f=e.target.files&&e.target.files[0]; if(!f) return; if(f.size>8e6){ toast(_t('save.bad.toast')); return; }
+    const done=t=>{ const r=SaveIO.parse(t); if(r.ok) askImport(r); else toast(_t('save.bad.toast')); };
+    if(f.text) f.text().then(done,()=>toast(_t('save.bad.toast'))); else { const fr=new FileReader(); fr.onload=()=>done(String(fr.result)); fr.onerror=()=>toast(_t('save.bad.toast')); fr.readAsText(f); } });
+  $('saveCfNo').addEventListener('click',()=>{ sfx.click(); cfClose(); });
+  $('saveCfYes').addEventListener('click',()=>{ const r=cf; if(!r) return; try{ SaveIO.apply(r.data); }catch(e){ toast(_t('save.bad.toast')); return; } location.reload(); });
   return {open,close,isOpen:()=>isOpen,sync};
 })();
 gm.register('fetch',{get name(){ return _t('game.fetch.title'); },onOpen(){ drag=null; },onBack(){ showMenu('fetch'); }});
@@ -5330,7 +5394,7 @@ function updParts(dt){
   for(let i=rip.length-1;i>=0;i--){ rip[i].t+=dt; if(rip[i].t>0.9) rip.splice(i,1); }
 }
 // ---- 2.5D helpers: Lulu's flattened silhouette (for her cast shadow), her underside shade / rim light, and the gentle parallax camera ----
-let silC=null; function silhouette(){ if(silC) return silC; try{ const c=document.createElement('canvas'); c.width=150; c.height=180; const g=c.getContext('2d'); g.drawImage(dogSprite,0,0,150,180); g.globalCompositeOperation='source-in'; g.fillStyle='#2F3A1C'; g.fillRect(0,0,150,180); silC=c; }catch(e){ silC=null; } return silC; }
+let shC=null; let silC=null; function silhouette(){ if(silC) return silC; try{ const c=document.createElement('canvas'); c.width=150; c.height=180; const g=c.getContext('2d'); g.drawImage(dogSprite,0,0,150,180); g.globalCompositeOperation='source-in'; g.fillStyle='#2F3A1C'; g.fillRect(0,0,150,180); silC=c; }catch(e){ silC=null; } return silC; }
 let curlC=null; function curls(){ if(curlC) return curlC; try{ const c=document.createElement('canvas'); c.width=600; c.height=720; const g=c.getContext('2d'); g.scale(2,2); g.lineCap='round'; let sd=7; const r=()=>{ sd=(sd*16807)%2147483647; return sd/2147483647; };
     for(let i=0;i<190;i++){ const x=40+r()*220, y=60+r()*290, rad=4+r()*5, a0=r()*6.283;
       g.lineWidth=1.5; g.strokeStyle='rgba(255,246,228,.55)'; g.beginPath(); g.arc(x,y,rad,Math.PI*1.05,Math.PI*1.75); g.stroke();
@@ -5365,8 +5429,15 @@ function draw(dt){
   // shadow
   const nap=lu.st==='nap';
   if(!nap&&lu.alpha>.05){ const lie=Math.abs(lu.tilt)>.5, LT=LTS[LTOD()];
-    if(!lite&&LT.k&&!lie){ const sil=silhouette(); if(sil){ const q=LS*lu.sx*lu.sc; g.save(); g.translate(lu.x,lu.y+1); g.transform(1,0,-LT.s,-LT.k,0,0); g.scale(q,q); g.translate(-150,-356); g.globalAlpha=LT.a*1.25*lu.alpha*(1-Math.min(.5,lu.hop/40)); g.drawImage(sil,0,0,300,360); g.restore(); } }
-    g.fillStyle='rgba(46,38,32,'+(.2*lu.alpha).toFixed(3)+')'; g.beginPath(); g.ellipse(lu.x+(lie?Math.sin(lu.tilt)*30:0),lu.y+1,lie?58:33-lu.hop*.3,lie?5:5.5-lu.hop*.12,0,0,6.283); g.fill(); }
+    const ex=lu.x+(lie?Math.sin(lu.tilt)*30:0), erx=lie?58:33-lu.hop*.3, ery=lie?5:5.5-lu.hop*.12, sil=(!lite&&LT.k&&!lie)?silhouette():null;
+    if(sil){ // ONE shadow: the contact ellipse and the sheared cast silhouette are merged into a single shape on a scratch canvas, then laid down once at one alpha
+      const q=LS*lu.sx*lu.sc, r=dpr*s, BW=300, BH=240, ox=lu.x-BW/2, oy=lu.y-BH+24; if(!shC){ shC=document.createElement('canvas'); }
+      const pw=Math.ceil(BW*r), ph=Math.ceil(BH*r); if(shC.width!==pw||shC.height!==ph){ shC.width=pw; shC.height=ph; }
+      const sg=shC.getContext('2d'); sg.setTransform(1,0,0,1,0,0); sg.clearRect(0,0,pw,ph); sg.setTransform(r,0,0,r,-ox*r,-oy*r);
+      sg.save(); sg.translate(lu.x,lu.y+1); sg.transform(1,0,-LT.s,-LT.k,0,0); sg.scale(q,q); sg.translate(-150,-356); sg.drawImage(sil,0,0,300,360); sg.restore();
+      sg.fillStyle='#2F3A1C'; sg.beginPath(); sg.ellipse(ex,lu.y+1,erx,ery,0,0,6.283); sg.fill();
+      g.save(); g.setTransform(1,0,0,1,0,0); g.globalAlpha=Math.max(.2,LT.a*1.25)*lu.alpha*(1-Math.min(.5,lu.hop/40)); g.drawImage(shC,(ox-wx0)*s*dpr,(oy-wy0)*s*dpr); g.restore(); }
+    else { g.fillStyle='rgba(46,38,32,'+(.2*lu.alpha).toFixed(3)+')'; g.beginPath(); g.ellipse(ex,lu.y+1,erx,ery,0,0,6.283); g.fill(); } }
   if(chaseLeaf){ const c=chaseLeaf, u=Math.min(1,c.t/c.dur), x=lerp(c.x,c.tx,u)+Math.sin(u*9)*14*(1-u), y=lerp(c.y,c.ty,u*u*0.6+u*0.4); drawBit(g,{k:EV.season==='winter'?'snow':EV.season==='spring'?'petal':'leaf',x,y,r:u*9,c:c.c,sz:1.5}); }
   if(zs.length){ g.fillStyle='#FFFDF6'; g.strokeStyle=INK; g.lineWidth=2.4; g.font='900 16px '+FONT_B; g.textAlign='center'; for(const z of zs){ g.globalAlpha=Math.min(1,z.t*3)*(1-Math.max(0,(z.t-1.5)/0.7)); const sz=1+z.t*0.25; g.save(); g.translate(z.x+Math.sin(z.t*3)*4,z.y); g.scale(sz,sz); g.strokeText('z',0,0); g.fillText('z',0,0); g.restore(); } g.globalAlpha=1; }
   for(const p of parts) if(p.k!=='rain') drawBit(g,p);
