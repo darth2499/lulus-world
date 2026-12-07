@@ -163,7 +163,7 @@ html:lang(ja) .pk-sub{letter-spacing:.06em;text-transform:none}
 #settings .card{width:min(100%,350px);justify-items:stretch;gap:10px;text-align:left;touch-action:pan-y;overscroll-behavior:contain}
 #settings h2{font-size:26px;line-height:1.1;justify-self:center;text-align:center}
 #settings .ik-btn,#saveConfirm .ik-btn{min-height:46px}
-#saveConfirm{z-index:260;touch-action:none}
+#saveConfirm{z-index:1100;touch-action:none} /* above every pop-up (the daily box shows on a fresh install, exactly when a save gets imported) */
 #saveConfirm .card{width:min(100%,330px);justify-items:stretch;gap:12px;text-align:center;grid-template-columns:1fr 1fr}
 #saveConfirm h2{grid-column:1/-1;font-size:24px;line-height:1.1}
 #saveConfirm p{grid-column:1/-1;margin:0;font:800 15px/1.4 var(--body)}
