@@ -4696,7 +4696,7 @@ $('menuPortrait').addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' 
 document.addEventListener('dblclick',e=>e.preventDefault(),{passive:false});
 document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
 let lastTouchEnd=0;
-document.addEventListener('touchend',e=>{ const now=Date.now(); if(now-lastTouchEnd<350&&e.target.closest&&!e.target.closest('input,textarea,#menuPortrait')) e.preventDefault(); lastTouchEnd=now; },{passive:false});
+document.addEventListener('touchend',e=>{ const now=Date.now(); if(now-lastTouchEnd<350&&e.target.closest&&!e.target.closest('input,textarea,select,button,a,label,[role=button],[role=tab],#menuPortrait')) e.preventDefault(); lastTouchEnd=now; },{passive:false});
 function showMenu(screen){
   gm.reset(); window.activeGame=null; fbox=null; music.setTrack('home'); mode='menu'; buildMenu();
   for(const id of ['hud','bottom','hint','drop','dropHud','dropBottom','result','making','hop','hopHud','hopBottom','hopResult','hopHint','hopPow','golf','golfHud','golfBottom','golfIntro','golfBanner','golfCard','golfMaking','golfHint']) $(id).hidden=true; $('game').hidden=false;
@@ -4792,7 +4792,9 @@ const SaveIO={
     if(!raw||typeof raw!=='object'||Array.isArray(raw)) return {ok:false};
     const data={}; let n=0; for(const k of Object.keys(raw)){ const v=raw[k]; if(typeof v!=='string') return {ok:false}; if(v.length>2e6) return {ok:false}; if(SAVE_KEYS.indexOf(k)>=0){ data[k]=v; n++; } }
     if(!n) return {ok:false}; return {ok:true,data,exported:o.exported}; },
-  apply(data,st){ st=st||localStorage; for(const k of SAVE_KEYS) st.removeItem(k); for(const k of Object.keys(data)) st.setItem(k,data[k]); }
+  apply(data,st){ st=st||localStorage; const old={}; for(const k of SAVE_KEYS){ const v=st.getItem(k); if(typeof v==='string') old[k]=v; }
+    try{ for(const k of SAVE_KEYS) st.removeItem(k); for(const k of Object.keys(data)) st.setItem(k,data[k]); }
+    catch(e){ try{ for(const k of SAVE_KEYS) st.removeItem(k); for(const k of Object.keys(old)) st.setItem(k,old[k]); }catch(e2){} throw e; } } // a full disk must not leave a half-wiped save: put the old one back
 };
 window.SaveIO=SaveIO;
 const setw=(()=>{
@@ -5438,6 +5440,8 @@ function camApply(){ const f=(e,k)=>{ e.style.translate=(cam.x*k).toFixed(2)+'px
 function camStep(dt){ if(el.root.classList.contains('lite')!==!!lite) el.root.classList.toggle('lite',!!lite); const t=camTarget(), a=1-Math.exp(-2.4*Math.min(dt,.05)); if(Math.abs(t[0]-cam.x)<.03&&Math.abs(t[1]-cam.y)<.03){ if(cam.x!==t[0]||cam.y!==t[1]){ cam.x=t[0]; cam.y=t[1]; camApply(); } return false; }
   cam.x+=(t[0]-cam.x)*a; cam.y+=(t[1]-cam.y)*a; camApply(); return true; }
 // ---- drawing ----
+// Lulu's warm night glow: a soft ellipse drawn once at full strength, then stamped with globalAlpha (no gradient allocated per frame)
+let glowC=null; function glowSprite(){ if(glowC) return glowC; try{ const c=document.createElement('canvas'); c.width=264; c.height=224; const g=c.getContext('2d'); g.scale(2,2); const gr=g.createRadialGradient(66,52,4,66,52,64); gr.addColorStop(0,'rgba(255,200,130,1)'); gr.addColorStop(.6,'rgba(255,190,120,.4)'); gr.addColorStop(1,'rgba(255,190,120,0)'); g.fillStyle=gr; g.beginPath(); g.ellipse(66,56,66,56,0,0,6.283); g.fill(); glowC=c; }catch(e){ glowC=null; } return glowC; }
 const WASH={morning:'rgba(255,214,168,.08)',day:'',evening:'rgba(255,150,90,.2)',night:'rgba(72,88,170,.22)'};
 function draw(dt){
   if(!view||!cg) return; const {s,wx0,wy0,W,H}=view, g=cg;
@@ -5475,7 +5479,7 @@ function draw(dt){
   fg.restore();
   if(toy.mode==='air'||(toy.mode==='ground'&&toy.y>lu.y+1)) drawToyWorld(fg,true);
   fg.setTransform(dpr*s,0,0,dpr*s,-wx0*s*dpr,-wy0*s*dpr); fg.globalCompositeOperation='destination-over';
-  if(EV.tod==='night'||EV.tod==='evening'){ const a=(EV.tod==='night'?.5:.22)*lu.alpha, cx=lu.x, cy=lu.y-34, gr=fg.createRadialGradient(cx,cy,4,cx,cy,64); gr.addColorStop(0,'rgba(255,200,130,'+a+')'); gr.addColorStop(.6,'rgba(255,190,120,'+(a*.4).toFixed(2)+')'); gr.addColorStop(1,'rgba(255,190,120,0)'); fg.fillStyle=gr; fg.beginPath(); fg.ellipse(cx,cy+4,66,56,0,0,6.283); fg.fill(); }
+  if(EV.tod==='night'||EV.tod==='evening'){ const a=(EV.tod==='night'?.5:.22)*lu.alpha, cx=lu.x, cy=lu.y-34, gs=glowSprite(); if(gs){ fg.globalAlpha=a; fg.drawImage(gs,cx-66,cy+4-56,132,112); fg.globalAlpha=1; } }
   for(const f of fw){ const u=f.t/1.5; fg.globalAlpha=Math.max(0,1-u); f.p.forEach((v,i)=>{ fg.fillStyle=f.c[i%2]; fg.beginPath(); fg.arc(f.x+v[0]*f.t*(1-.3*u),f.y+v[1]*f.t*(1-.3*u)+26*f.t*f.t,2.3*(1-u*.55),0,6.283); fg.fill(); }); if(f.t<.18){ fg.globalAlpha=1-f.t/.18; fg.fillStyle='#FFFDF6'; fg.beginPath(); fg.arc(f.x,f.y,6,0,6.283); fg.fill(); } } fg.globalAlpha=1;
   fg.globalCompositeOperation='source-over';
   fg.setTransform(dpr*s,0,0,dpr*s,-wx0*s*dpr,-wy0*s*dpr);
